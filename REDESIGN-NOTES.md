@@ -412,3 +412,8 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 - Owner (with a photo of printed bases): logo and text are no longer movable or resizable. Each base has one fixed spot and size: bottom of the round cake base (logo with the name under it), bottom-right of the square cake base, on the handle of the cake base with handle (name on the bottom rim), on the tab of the pastry bases, front wall of the white container.
 - One-colour print: the logo is turned into a single-ink mask (a white or light background drops out) and printed black on white, gold and natural boards, gold on black boards. Text uses the same ink and shrinks to fit its fixed width.
 - Removed drag, pinch, rotate, size and rotate sliders, and the Centre/Print spot buttons; the toolbar now has Remove logo / Remove text. One logo and one line of text per base.
+
+## v5.11 — Amazon-style photo zoom on product pages
+- Owner: desktop with a mouse (two-column layout, 900px and up): hovering the product photo shows a lens and a 2.5x zoomed view covering the details column; it disappears when the mouse leaves.
+- Touch screens and narrower widths: tap the photo to zoom in place (2.2x), drag to look around, tap again to zoom out. A small "Hover to zoom" / "Tap to zoom" hint sits on the photo.
+- Photos are the existing catalogue images (about 500-900 px), so the zoomed view is somewhat soft; higher-resolution originals would make it sharper.
