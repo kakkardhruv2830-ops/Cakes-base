@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, imgOf, inr } from "../data.js";
-import { packs, Qty } from "../components/ProductCard.jsx";
+import { byId, COLOURS, fixQty, imgOf, inr, perOf, startQty } from "../data.js";
+import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { useStore } from "../store.jsx";
 
 /* logo-base designer (touch: drag; pinch to resize; twist to rotate).
@@ -12,7 +12,7 @@ function Designer({ p, onReset }) {
   const avail = p.colours.filter(c => p.img[c]);
   const [size, setSize] = useState(p.sizes[p.sizes.length > 4 ? 3 : 0][0]);
   const [colour, setColour] = useState(avail[0]);
-  const [qty, setQty] = useState(2);
+  const [qty, setQty] = useState(() => startQty(p));
   const [sel, setSel] = useState(null);            /* { t, text } of the selected item, for the panel */
   const [count, setCount] = useState(0);
   const bw = useRef(null), area = useRef(null), scl = useRef(null), rot = useRef(null), ctl = useRef(null);
@@ -123,11 +123,12 @@ function Designer({ p, onReset }) {
             <label className="l" htmlFor="rot">Rotate</label><input type="range" id="rot" ref={rot} min="-180" max="180" defaultValue="0" onInput={e => ctl.current.setRot(e.target.value)} />
             <p className="hint">PNG, JPG or SVG · max 5 MB. On a computer you can also drop a file on the board.</p></div>
           <div className="panel"><h2>3 · Quantity</h2>
-            <div className="buy" style={{ marginTop: 0, paddingTop: 0, border: 0 }}><div><small>Packs (min. 2)</small><Qty id="dq" value={qty} onChange={setQty} /></div>
-              <div className="est"><small>From {inr(p.from)} / pack <span className="sample">SAMPLE</span></small><b>{inr(p.from * packs(qty))}</b></div></div>
+            <div className="buy" style={{ marginTop: 0, paddingTop: 0, border: 0 }}><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="dq" value={qty} onChange={setQty} /></div>
+              <div className="est"><small>From {inr(p.from)} / {perOf(p)} <span className="sample">SAMPLE</span></small><b>{inr(p.from * fixQty(p, qty))}</b></div></div>
+            <BulkCall p={p} />
             <p className="hint">Printing charges are not included in this prototype.</p>
             <div className="two" style={{ marginTop: 14 }}>
-              <button className="btn btn-p" type="button" onClick={() => addToCart({ id: p.id, size, colour, packs: packs(qty), custom: count > 0 })}>Add to cart</button>
+              <button className="btn btn-p" type="button" onClick={() => addToCart({ id: p.id, size, colour, packs: fixQty(p, qty), custom: count > 0 })}>Add to cart</button>
               <button className="btn btn-o" type="button" onClick={onReset}>Reset</button></div></div>
         </div>
       </div>

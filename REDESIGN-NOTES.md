@@ -374,3 +374,8 @@ Backup of v4 before this change: `../backups/storefront-v3-2026-12-13/index-v4-b
 ## v5.4 — prototype bar removed
 - Owner request: the green "Prototype · Sample prices · no real orders" bar at the top of every page is gone; the header now sits at the very top.
 - Still in place: SAMPLE on every price, the cart's "Sample prices. No real orders or payments in this prototype" note, and the forms only prepare an email.
+
+## v5.5 — piece quantities for cake & pastry bases
+- Owner: cake bases are ordered in 100 / 500 / 1,000 / 1,500 pieces and pastry bases in 50 / 100 / 200 / 500 pieces. Product page and designer show these as buttons; the cart shows a pieces dropdown. Larger orders: "Need more than … pieces? For bulk orders call +91 98118 64847" (tap to call).
+- Prices for these bases now read "per piece" (still SAMPLE). The sample numbers were per-pack placeholders, so the estimates look high until the owner sends real per-piece prices.
+- Drum boards and paper containers are unchanged (packs, min. 2). Rules live in `MOQ` in `frontend/src/data.js`.

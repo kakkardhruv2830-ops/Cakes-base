@@ -69,7 +69,7 @@ export function Shop() {
               </button>
             ))}
           </div>
-          <div className="shop-meta"><span aria-live="polite">{list.length} product{list.length === 1 ? "" : "s"} · sample prices per pack</span>
+          <div className="shop-meta"><span aria-live="polite">{list.length} product{list.length === 1 ? "" : "s"} · sample prices (per piece for bases, per pack for the rest)</span>
             <label className="shop-sort">Sort: <select aria-label="Sort products" value={sort} onChange={e => { setSort(e.target.value); setNonce(n => n + 1); }}>
               <option value="feat">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A–Z</option>
             </select></label></div>

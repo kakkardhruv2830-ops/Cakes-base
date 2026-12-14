@@ -57,6 +57,14 @@ const FORCE=new URLSearchParams(location.search).has("motion");
    device asks for reduced motion. Set to true to bring back the still, reduced-motion layout. */
 export const RESPECT_REDUCED_MOTION=false;
 export const REDUCE=()=>RESPECT_REDUCED_MOTION&&!FORCE&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Order quantities (owner, Dec 2026): cake and pastry bases are ordered in pieces, in these
+   fixed minimum-quantity steps; anything bigger is a bulk order by phone. Other products keep packs (min. 2). */
+export const MOQ={"Cake Bases":[100,500,1000,1500],"Pastry Bases":[50,100,200,500]};
+export const tiersOf=p=>MOQ[p.cat]||null;
+export const unitOf=(p,n=2)=>tiersOf(p)?(n===1?"piece":"pieces"):(n===1?"pack":"packs");
+export const perOf=p=>tiersOf(p)?"piece":"pack";
+export const startQty=p=>tiersOf(p)?tiersOf(p)[0]:2;
+export const fixQty=(p,v)=>{const t=tiersOf(p);if(!t)return Math.max(2,+v||2);v=+v||0;return t.includes(v)?v:t[0]};
 export const PHONE="+91 98118 64847",TEL="tel:+919811864847",EMAIL="balajiagroinds@gmail.com";
 
 /* restart a one-shot CSS animation class on an element */

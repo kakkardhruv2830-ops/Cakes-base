@@ -1,4 +1,4 @@
-import { CARD_BG, CAT_L, COLOURS, defOf, imgOf, inr } from "../data.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, imgOf, inr, perOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -6,7 +6,7 @@ import { useStore } from "../store.jsx";
 export function ProductCard({ p, i = 0, feat, anim }) {
   const { wish, toggleWish, addToCart } = useStore();
   const on = wish.includes(p.id), cat = CAT_L[p.cat] || p.cat;
-  const quickAdd = () => { const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: 2 }); };
+  const quickAdd = () => { const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: startQty(p) }); };
   const style = { "--bg": CARD_BG[p.id] || CARD_BG[p.cat], "--d": `${i * 0.04}s` };
 
   const heart = (
@@ -18,7 +18,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
       {feat ? "Add to cart" : <><Plus />Add</>}
     </button>
   );
-  const price = <span className="pr"><b>{inr(p.from)}</b><span><span className="sample">SAMPLE</span> / pack</span></span>;
+  const price = <span className="pr"><b>{inr(p.from)}</b><span><span className="sample">SAMPLE</span> / {perOf(p)}</span></span>;
   const media = (tag) => (
     <div className="pc-m">
       <img className="im" src={imgOf(p, p.colours[0])} alt="" loading="lazy" decoding="async" />
@@ -66,3 +66,20 @@ export function Qty({ id, value, onChange }) {
   );
 }
 export const packs = v => Math.max(2, +v || 2);
+
+/* quantity for any product: fixed piece steps for cake & pastry bases, the pack counter otherwise */
+export function QtyPick({ p, id, value, onChange }) {
+  const t = tiersOf(p);
+  if (!t) return <Qty id={id} value={value} onChange={onChange} />;
+  return (
+    <div className="moq" role="group" aria-label="Quantity in pieces">
+      {t.map(n => <button key={n} type="button" aria-pressed={+value === n} onClick={() => onChange(n)}>{n.toLocaleString("en-IN")}</button>)}
+    </div>
+  );
+}
+export const qtyLabel = p => tiersOf(p) ? "Quantity (pieces)" : "Packs (min. 2)";
+/* bulk orders above the largest step go by phone */
+export function BulkCall({ p }) {
+  const t = tiersOf(p); if (!t) return null;
+  return <p className="moq-call">Need more than {t[t.length - 1].toLocaleString("en-IN")} pieces? For bulk orders call <a href={TEL}>{PHONE}</a></p>;
+}

@@ -780,3 +780,12 @@ form.q .btn{margin-top:16px}
 
 /* reduced motion: html.rm is set by main.jsx only when RESPECT_REDUCED_MOTION is on and the device asks for it */
 html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition-duration:.01ms!important}
+
+/* piece-quantity steps for cake & pastry bases (owner, Dec 2026) */
+.moq{display:flex;flex-wrap:wrap;gap:8px}
+.moq button{min-width:64px;height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:700;font-size:15px}
+.moq button[aria-pressed="true"]{background:var(--g);border-color:var(--g);color:#fff}
+.moq button:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.moq-call{margin:12px 0 0;font-size:14px;color:var(--mut)}
+.moq-call a{display:inline-block;padding:12px 0;margin:-12px 0;font-weight:700;color:var(--g);white-space:nowrap}
+.ci-moq{height:44px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;background:#fff;font:inherit;font-weight:700;color:var(--ink)}

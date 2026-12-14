@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { A, byId, COLOURS, defOf, FACTS, imgOf, inr, P, PHONE, REDUCE, TEL } from "../data.js";
-import { packs, Qty } from "../components/ProductCard.jsx";
+import { A, byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, P, perOf, PHONE, REDUCE, startQty, TEL, unitOf } from "../data.js";
+import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Chev, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -11,11 +11,11 @@ export function Product({ p }) {
   const { addToCart, setBuybar } = useStore();
   const photos = Object.keys(p.img);
   const [st, setSt] = useState(() => { const d = defOf(p); return { ...d, view: p.mixed ? photos[0] : d.colour }; });
-  const [qty, setQty] = useState(2);
+  const [qty, setQty] = useState(() => startQty(p));
   const [tab, setTab] = useState(0);
   const szRefs = useRef({}), tabRefs = useRef([]), sizePicked = useRef(false);
 
-  const n = packs(qty);
+  const n = fixQty(p, qty);
   const shown = p.img[st.view] ? st.view : photos[0];
   const sub = p.sizes.find(z => z[0] === st.size)?.[1];
   const add = () => addToCart({ id: p.id, size: st.size, colour: st.colour, packs: n });
@@ -23,7 +23,7 @@ export function Product({ p }) {
   /* the mobile buy bar mirrors the current choice */
   const addRef = useRef(add); addRef.current = add;
   useEffect(() => {
-    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: `${n} packs · ${inr(p.from * n)}`, add: () => addRef.current() });
+    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: `${n.toLocaleString("en-IN")} ${unitOf(p, n)} · ${inr(p.from * n)}`, add: () => addRef.current() });
   }, [p, st, n, setBuybar]);
   useEffect(() => {
     if (!sizePicked.current) return;
@@ -65,7 +65,7 @@ export function Product({ p }) {
         </div>
         <div className="pp-r">
           <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
-          <div className="pp-price"><span>From</span><b>{inr(p.from)}</b><span>per pack</span><span className="sample">SAMPLE</span><i /><a href="#/contact">Bulk carton rates →</a></div>
+          <div className="pp-price"><span>From</span><b>{inr(p.from)}</b><span>per {perOf(p)}</span><span className="sample">SAMPLE</span><i /><a href="#/contact">Bulk carton rates →</a></div>
           <div className="pp-opt">
             <div className="pp-oh"><span>Size <em>· {st.size}{sub && !/mm/.test(p.sizes[0][1]) ? ` (${sub})` : ""}</em></span><small>Range {p.range}</small></div>
             <div className="pp-sizes" role="group" aria-label="Size">
@@ -85,7 +85,8 @@ export function Product({ p }) {
               </div></div>
           )}
           <div className="pp-buy">
-            <div className="pp-bt"><div><small>Packs (min. 2)</small><Qty id="pq" value={qty} onChange={setQty} /></div><div className="pp-est"><small>Estimate</small><b>{inr(p.from * n)}</b></div></div>
+            <div className="pp-bt"><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="pq" value={qty} onChange={setQty} /></div><div className="pp-est"><small>Estimate</small><b>{inr(p.from * n)}</b></div></div>
+            <BulkCall p={p} />
             <div className="pp-ctas"><button className="btn btn-p" type="button" onClick={add}><Bag />Add to cart</button>
               {p.logo ? <a className="btn btn-o" href={`#/design/${p.id}`}><Pen />Customize with logo</a> : <a className="btn btn-o" href="#/contact">Request a quote</a>}</div>
           </div>
@@ -113,8 +114,8 @@ export function Product({ p }) {
             <article className="pp-rc" key={x.id}>
               <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour)} alt="" loading="lazy" /></a>
               <div className="pp-rb"><span className="pp-k">{x.cat}</span><a className="nm" href={`#/product/${x.id}`}>{x.name}</a><span className="rg">{x.range}</span>
-                <div className="bt"><span className="pr"><b>{inr(x.from)}</b> <span className="sample">SAMPLE</span> / pack</span>
-                  <button type="button" aria-label={`Add ${x.name} to cart`} onClick={() => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: 2 })}>+ Add</button></div></div>
+                <div className="bt"><span className="pr"><b>{inr(x.from)}</b> <span className="sample">SAMPLE</span> / {perOf(x)}</span>
+                  <button type="button" aria-label={`Add ${x.name} to cart`} onClick={() => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: startQty(x) })}>+ Add</button></div></div>
             </article>
           );
         })}</div>

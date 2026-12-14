@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, REDUCE } from "./data.js";
+import { byId, COLOURS, fixQty, REDUCE, tiersOf, unitOf } from "./data.js";
 
 /* Shared state: cart, saved list, toast, cart drawer, menu, the home grid's filter
    and the contact form's message (the cart can prefill it). Cart and saved list
@@ -13,7 +13,7 @@ const load = (key, ok) => {
 const persist = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode */ } };
 
 export function StoreProvider({ children }) {
-  const [cart, setCart] = useState(() => load("sb-cart", c => byId(c.id) && COLOURS[c.colour]));
+  const [cart, setCart] = useState(() => load("sb-cart", c => byId(c.id) && COLOURS[c.colour]).map(c => ({ ...c, packs: fixQty(byId(c.id), c.packs) })));
   const [wish, setWish] = useState(() => load("sb-wish", byId));
   const [toastMsg, setToastMsg] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
@@ -38,9 +38,10 @@ export function StoreProvider({ children }) {
     setCart(cs => {
       const i = cs.findIndex(c => k(c) === k(it));
       if (i < 0) return [...cs, it];
-      const n = [...cs]; n[i] = { ...n[i], packs: n[i].packs + it.packs }; return n;
+      /* piece-quantity items take the newly chosen step; pack items add up */
+      const n = [...cs]; n[i] = { ...n[i], packs: tiersOf(byId(it.id)) ? it.packs : n[i].packs + it.packs }; return n;
     });
-    toast(`${it.packs} packs · ${byId(it.id).name} · ${it.size} · ${COLOURS[it.colour].n}${it.custom ? " · with logo" : ""}`, "Added to cart");
+    toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(byId(it.id), it.packs)} · ${byId(it.id).name} · ${it.size} · ${COLOURS[it.colour].n}${it.custom ? " · with logo" : ""}`, "Added to cart");
     const cb = bumpRef.current;
     if (cb) { cb.classList.remove("bump"); void cb.offsetWidth; if (!REDUCE()) cb.classList.add("bump"); }
   }, [toast]);

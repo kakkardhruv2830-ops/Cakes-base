@@ -37,7 +37,7 @@ export function Products({ on, cat, n }) {
       <div className="pgrid">
         {list.length ? list.map((p, i) => <ProductCard key={`${p.id}-${nonce}`} p={p} i={i} anim={nonce > 0} />) : <p className="empty">No products match.</p>}
       </div>
-      <p className="note-s">Sample prices per pack — final rates depend on quantity and printing.</p>
+      <p className="note-s">Sample prices, per piece for cake &amp; pastry bases and per pack for the rest — final rates depend on quantity and printing.</p>
     </div></section>
   );
 }

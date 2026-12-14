@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { A, byId, CMP, defOf, REDUCE, replay, TILTS } from "../data.js";
+import { A, byId, CMP, defOf, REDUCE, replay, startQty, TILTS } from "../data.js";
 import { useStore } from "../store.jsx";
 
 /* 5 · KRAFT vs WHITE */
@@ -9,7 +9,7 @@ export function Compare() {
   const img = useRef(null), first = useRef(true);
   const c = CMP[k];
   useEffect(() => { if (first.current) { first.current = false; return; } if (!REDUCE()) replay(img.current, "swap"); }, [k]);
-  const add = () => { const p = byId(c.id), d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: 2 }); };
+  const add = () => { const p = byId(c.id), d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: startQty(p) }); };
   return (
     <section className="sec" id="s-compare" aria-labelledby="cpH" style={{ paddingTop: 0 }}>
       <div className="wrap">

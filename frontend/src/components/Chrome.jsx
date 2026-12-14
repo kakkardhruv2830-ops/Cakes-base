@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, EMAIL, imgOf, inr, PHONE, REDUCE, TEL } from "../data.js";
+import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, perOf, PHONE, REDUCE, TEL, tiersOf, unitOf } from "../data.js";
 import { CartIco, Close, Heart, MenuIco } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -120,9 +120,9 @@ export function CartSheet() {
   const closeRef = useRef(null), lastFocus = useRef(null), x0 = useRef(null);
   useEffect(() => { if (cartOpen) lastFocus.current = document.activeElement; }, [cartOpen]);
   useModal(cartOpen, closeRef, () => { const l = lastFocus.current; lastFocus.current = null; l && l.focus && l.focus({ preventScroll: true }); });
-  const setPacks = (i, v) => setCart(cs => cs.map((c, j) => (j === i ? { ...c, packs: Math.max(2, +v || 2) } : c)));
+  const setPacks = (i, v) => setCart(cs => cs.map((c, j) => (j === i ? { ...c, packs: fixQty(byId(c.id), v) } : c)));
   const total = cart.reduce((s, c) => s + byId(c.id).from * c.packs, 0);
-  const toQuote = () => setQuoteMsg("Cart:\n" + cart.map(c => `• ${byId(c.id).name} — ${c.size}, ${COLOURS[c.colour].n}${c.custom ? ", with logo" : ""}: ${c.packs} packs`).join("\n"));
+  const toQuote = () => setQuoteMsg("Cart:\n" + cart.map(c => `• ${byId(c.id).name} — ${c.size}, ${COLOURS[c.colour].n}${c.custom ? ", with logo" : ""}: ${c.packs.toLocaleString("en-IN")} ${unitOf(byId(c.id), c.packs)}`).join("\n"));
   return (
     <>
       <div className={`scrim${cartOpen ? " on" : ""}`} onClick={() => setCartOpen(false)} />
@@ -140,13 +140,18 @@ export function CartSheet() {
               <div className="ci" key={[c.id, c.size, c.colour, !!c.custom].join("|")}>
                 <div className="im"><img src={imgOf(p, c.colour)} alt="" /></div>
                 <div>
-                  <b>{p.name}</b><small>{c.size} · {COLOURS[c.colour].n}{c.custom ? " · with logo" : ""} · from {inr(p.from)} / pack</small>
+                  <b>{p.name}</b><small>{c.size} · {COLOURS[c.colour].n}{c.custom ? " · with logo" : ""} · from {inr(p.from)} / {perOf(p)}</small>
                   <div className="row">
+                    {tiersOf(p) ? (
+                      <select className="ci-moq" value={c.packs} aria-label={`${p.name} quantity in pieces`} onChange={e => setPacks(i, e.target.value)}>
+                        {tiersOf(p).map(n => <option key={n} value={n}>{n.toLocaleString("en-IN")} pieces</option>)}
+                      </select>
+                    ) : (
                     <div className="qty">
                       <button type="button" aria-label="Fewer packs" onClick={() => setPacks(i, c.packs - 1)}>−</button>
                       <CartQty value={c.packs} onCommit={v => setPacks(i, v)} />
                       <button type="button" aria-label="More packs" onClick={() => setPacks(i, c.packs + 1)}>+</button>
-                    </div>
+                    </div>)}
                     <button className="rm" type="button" aria-label={`Remove ${p.name}`} onClick={() => setCart(cs => cs.filter((_, j) => j !== i))}>Remove</button>
                   </div>
                 </div>
