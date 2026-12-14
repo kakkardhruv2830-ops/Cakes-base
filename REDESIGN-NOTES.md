@@ -370,3 +370,7 @@ Backup of v4 before this change: `../backups/storefront-v3-2026-12-13/index-v4-b
 - Owner's choice: full motion everywhere. The scroll-driven hero video, range tabs, reveals and all other animations now run even when the device has reduced motion turned on. Before, those devices (including the owner's PC) got a still layout. To bring it back, set `RESPECT_REDUCED_MOTION = true` in `frontend/src/data.js`.
 - Fixed: the hero's still photo of the stack stayed on top of the video. Its entrance animation (fill: both) overrode the rule that hides it once the video is ready. Reduced motion had been hiding this bug.
 - Phones: the hero zoom now starts only once the stack has narrowed to a single bowl (clip 1 ≥ 63 %), so the stack no longer spills past the screen edges.
+
+## v5.4 — prototype bar removed
+- Owner request: the green "Prototype · Sample prices · no real orders" bar at the top of every page is gone; the header now sits at the very top.
+- Still in place: SAMPLE on every price, the cart's "Sample prices. No real orders or payments in this prototype" note, and the forms only prepare an email.

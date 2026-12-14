@@ -9,7 +9,7 @@
   /* aliases used by the inner pages */
   --navy:var(--ink); --teal:var(--g); --teal-d:var(--g-d); --teal-l:var(--g-l2); --teal-wash:var(--mint); --ivory:#fff; --ivory-2:var(--mint-2);
   --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --disp:var(--sans); --serif:"DM Serif Display",Georgia,serif;
-  --pad:20px; --hdr:60px; --bar:28px; --r:14px; --ease:cubic-bezier(.2,.7,.2,1);
+  --pad:20px; --hdr:60px; --bar:0px; /* the top "Prototype" bar was removed (owner request) */ --r:14px; --ease:cubic-bezier(.2,.7,.2,1);
 }
 @media (min-width:768px){:root{--pad:32px;--hdr:68px}}
 @media (min-width:1024px){:root{--pad:48px}}
@@ -61,10 +61,6 @@ input,select,textarea{font:inherit;color:inherit}
 /* =====================================================================
    HEADER
    ===================================================================== */
-.demo{min-height:var(--bar);display:flex;align-items:center;justify-content:center;padding:4px 12px;background:var(--g);color:var(--g-l3);font:500 11.5px/1.25 var(--sans);text-align:center}
-.demo b{font-weight:700;color:#fff;margin-right:6px}
-.demo .full{display:none}
-@media (min-width:768px){.demo .full{display:inline}.demo .short{display:none}}
 .hdr{position:sticky;top:0;z-index:100;height:var(--hdr);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 max(10px,calc(var(--pad) - 10px)) 0 var(--pad);background:rgba(255,255,255,.94);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--mint)}
 .brand{display:flex;align-items:center;gap:9px;min-height:44px;flex:none}
 .brand img{width:30px;height:33px;object-fit:contain}

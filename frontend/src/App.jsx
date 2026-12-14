@@ -39,7 +39,6 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
-      <div className="demo" role="note"><b>Prototype</b><span className="short">Sample prices · no real orders</span><span className="full">— prices, some sizes and orders are sample/demo data. No real orders or payments.</span></div>
       <Header navKey={navKey} />
       <Menu navKey={navKey} />
       <main id="main" className="views">

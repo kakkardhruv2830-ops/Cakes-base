@@ -32,7 +32,7 @@ Read this file before starting any development task in this folder. These rules 
 ## Business information
 - Never invent product specifications, sizes, prices, certifications, statistics or company facts.
 - Prices are sample data and must stay marked SAMPLE until the owner supplies real ones.
-- Keep the prototype disclosure. No real payments or ordering without explicit authorisation.
+- The top "Prototype" bar was removed at the owner's request (Dec 2026). Keep the SAMPLE labels on prices and the cart's "no real orders or payments" note. No real payments or ordering without explicit authorisation.
 
 ## Working practice
 - Preserve existing working functionality (catalogue, filters and search, product pages, cart, logo-base designer, enquiry form) unless told otherwise.
