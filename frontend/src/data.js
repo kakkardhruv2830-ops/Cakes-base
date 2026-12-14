@@ -10,26 +10,26 @@ export const P=[
  {id:"round-cake-base",cat:"Cake Bases",name:"Round Cake Base",short:"Firm MDF round base with a smooth, food-safe top.",
   desc:"A firm MDF board with a gold, white, black or natural top. Light enough to box, strong enough to carry a full cake. Set the cake on the base and box it straight away.",
   range:"5\" – 18\" (13–46 cm)",sizes:[["5\"","13 cm"],["6\"","15 cm"],["8\"","20 cm"],["10\"","25 cm"],["12\"","30 cm"],["14\"","36 cm"],["16\"","41 cm"],["18\"","46 cm"]],
-  colours:["gold","white","black","natural"],from:4,logo:true,shape:"round",material:"MDF board",img:{gold:"mdf-disc-gold",white:"mdf-disc-white",black:"mdf-disc-black",natural:"mdf-disc-natural"}},
+  colours:["gold","white","black","natural"],from:4,logo:true,shape:"round",material:"MDF board",more:[["mdf-round", "Gold, white and black bases together"], ["mdf-round-gold", "Gold base at an angle"], ["mdf-round-white", "White base at an angle"], ["mdf-round-black", "Black base at an angle"], ["base-gold-stack", "Gold bases stacked"]],img:{gold:"mdf-disc-gold",white:"mdf-disc-white",black:"mdf-disc-black",natural:"mdf-disc-natural"}},
  {id:"square-cake-base",cat:"Cake Bases",name:"Square Cake Base",short:"Square MDF base with softly rounded corners.",desc:"Square MDF base with softly rounded corners.",
   range:"5\" – 18\" (13–46 cm)",sizes:[["5\"","13 cm"],["18\"","46 cm"]],colours:["gold","white","black","natural"],from:5,logo:true,shape:"square",material:"MDF board",
-  img:{gold:"mdf-square-gold",white:"mdf-square-white",black:"mdf-square-black"}},
+  more:[["mdf-square-fan", "Gold, black and white square bases"], ["mdf-square", "Gold and black square bases"]],img:{gold:"mdf-square-gold",white:"mdf-square-white",black:"mdf-square-black"}},
  {id:"cake-base-with-handle",cat:"Cake Bases",name:"Cake Base with Handle",short:"MDF base with a side handle to lift and slide the cake.",desc:"MDF base with a side handle to lift and slide the cake.",
-  range:"6\" – 10\"",sizes:[["6\"",""],["10\"",""]],colours:["gold","white","black"],from:8,logo:true,shape:"round",material:"MDF board",img:{gold:"mdf-handle-gold",white:"mdf-handle-white",black:"mdf-handle-black"}},
+  range:"6\" – 10\"",sizes:[["6\"",""],["10\"",""]],colours:["gold","white","black"],from:8,logo:true,shape:"round",material:"MDF board",more:[["mdf-handle", "Gold and black bases with handle"], ["mdf-hdisc-gold", "Gold base with handle, top view"]],img:{gold:"mdf-handle-gold",white:"mdf-handle-white",black:"mdf-handle-black"}},
  {id:"rectangle-pastry-base",cat:"Pastry Bases",name:"Rectangle Pastry Base",short:"For slices, bars & éclairs. Short handle for clean lifting.",desc:"For slices, bars & éclairs. Short handle for clean lifting.",
-  range:"100 × 50 mm – 120 × 60 mm",sizes:[["100×50","mm"],["120×60","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"square",img:{gold:"pr-rect-gold",white:"pr-rect-white",black:"pr-rect-black"}},
+  range:"100 × 50 mm – 120 × 60 mm",sizes:[["100×50","mm"],["120×60","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"square",more:[["pastry-rect", "Gold rectangle pastry base, full length"]],img:{gold:"pr-rect-gold",white:"pr-rect-white",black:"pr-rect-black"}},
  {id:"square-pastry-base",cat:"Pastry Bases",name:"Square Pastry Base",short:"For mousse cakes & entremets.",desc:"For mousse cakes & entremets.",
-  range:"80 × 80 mm – 100 × 100 mm",sizes:[["80×80","mm"],["100×100","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"square",img:{gold:"pastry-square"}},
+  range:"80 × 80 mm – 100 × 100 mm",sizes:[["80×80","mm"],["100×100","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"square",more:[["pastry-square2", "Gold square pastry base"]],img:{gold:"pastry-square"}},
  {id:"round-pastry-base",cat:"Pastry Bases",name:"Round Pastry Base",short:"For tarts & mini cakes. Short handle for clean lifting.",desc:"For tarts & mini cakes. Short handle for clean lifting.",
-  range:"Ø 80 mm – Ø 100 mm",sizes:[["Ø 80","mm"],["Ø 100","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"round",img:{gold:"pr-round-gold",white:"pr-round-white",black:"pr-round-black"}},
+  range:"Ø 80 mm – Ø 100 mm",sizes:[["Ø 80","mm"],["Ø 100","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"round",more:[["pastry-round", "Gold round pastry base, top view"], ["pastry-round2", "Gold round pastry base at an angle"]],img:{gold:"pr-round-gold",white:"pr-round-white",black:"pr-round-black"}},
  {id:"triangle-pastry-base",cat:"Pastry Bases",name:"Triangle Pastry Base",short:"For cake slices & cheesecake. Short handle for clean lifting.",desc:"For cake slices & cheesecake. Short handle for clean lifting.",
-  range:"110 × 75 mm – 130 × 85 mm",sizes:[["110×75","mm"],["130×85","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"square",img:{gold:"pr-tri-gold",white:"pr-tri-white",black:"pr-tri-black"}},
+  range:"110 × 75 mm – 130 × 85 mm",sizes:[["110×75","mm"],["130×85","mm"]],colours:["gold","white","black"],from:3,logo:true,shape:"square",more:[["pastry-tri", "Triangle pastry base"]],img:{gold:"pr-tri-gold",white:"pr-tri-white",black:"pr-tri-black"}},
  {id:"cake-drum-board",cat:"Drum Boards",name:"Cake Drum Board",short:"Thick, sturdy board for heavy, tall and tiered cakes.",desc:"Thick, sturdy board for heavy, tall and tiered cakes, with a foil top that wraps over the edge.",
-  range:"20 cm – 40 cm",sizes:[["20 cm",""],["25 cm",""],["30 cm",""],["35 cm",""],["40 cm",""]],colours:["rosegold","gold","silver","white"],mixed:true,from:35,logo:false,img:{rosegold:"drum-rosegold",gold:"drum-gold",silver:"drum-silver",white:"drum-white"}},
+  range:"20 cm – 40 cm",sizes:[["20 cm",""],["25 cm",""],["30 cm",""],["35 cm",""],["40 cm",""]],colours:["rosegold","gold","silver","white"],mixed:true,from:35,logo:false,more:[["drum-rosegold-stack", "Rose gold drum boards stacked"], ["drum-silver-angle", "Silver drum board at an angle"], ["drum-white-angle", "White drum board at an angle"], ["drum-rosegold2", "Rose gold drum board"]],img:{rosegold:"drum-rosegold",gold:"drum-gold",silver:"drum-silver",white:"drum-white"}},
  {id:"kraft-paper-container",cat:"Paper Containers",name:"Kraft Paper Container",short:"Natural brown kraft bowl with a clear lid.",desc:"Natural brown kraft paper containers with clear lids. Made for takeaway and delivery of salads, rice bowls, noodles and curries.",
-  range:"750 ml – 1250 ml",sizes:[["750 ml","25 oz"],["1250 ml","42 oz"]],colours:["kraft"],from:10,logo:false,img:{kraft:"kraft-bowl-clear"}},
+  range:"750 ml – 1250 ml",sizes:[["750 ml","25 oz"],["1250 ml","42 oz"]],colours:["kraft"],from:10,logo:false,more:[["kraft-poke", "Kraft container with a salad bowl"], ["kraft-group", "Kraft containers with food, stacked with lids"], ["kraft-ever", "Kraft containers with clear lids"], ["kraft-pair", "Kraft container and lid"], ["kraft-bowl-lid", "Kraft containers with lids"]],img:{kraft:"kraft-bowl-clear"}},
  {id:"white-paper-container",cat:"Paper Containers",name:"White Paper Container",short:"Clean white container with a matching lid. Logo-ready.",desc:"Clean white paper containers with a matching lid — for dips, sides, dal, raita, curries, biryani and desserts. Logo-ready.",
-  range:"250 ml – 750 ml",sizes:[["250 ml","8 oz"],["350 ml","12 oz"],["500 ml","16 oz"],["750 ml","25 oz"]],colours:["white"],from:5,logo:true,shape:"round",img:{white:"white-bowl-lid"}}
+  range:"250 ml – 750 ml",sizes:[["250 ml","8 oz"],["350 ml","12 oz"],["500 ml","16 oz"],["750 ml","25 oz"]],colours:["white"],from:5,logo:true,shape:"round",more:[["white-bowl", "White paper container"], ["white-soup", "White paper container, tall"], ["white-cup", "White paper container, open"], ["white-bowl2", "White paper container, open"]],img:{white:"white-bowl-lid"}}
 ];
 export const CATS=["All","Cake Bases","Pastry Bases","Drum Boards","Paper Containers"];
 export const FACTS=[["Food-grade board","Made for direct contact with food."],["Strong & rigid","Stays flat under heavy and tiered cakes."],["Custom printing","Your bakery’s logo on bases and boards."],["Bulk supply","Wholesale quantities for trade buyers."]];
@@ -49,6 +49,7 @@ export const CAT_L={"Cake Bases":"Cake bases","Pastry Bases":"Pastry bases","Dru
 export const SF=[["All","All"],["Cake Bases","Cake bases"],["Pastry Bases","Pastry bases"],["Drum Boards","Drum boards"],["Paper Containers","Containers"]];
 
 export const byId=id=>P.find(p=>p.id===id);
+/* extra genuine catalogue photos per product (angles, stacks, sets, food in the containers): more:[[file, caption]] */
 export const imgOf=(p,c)=>A+(p.img[c]||Object.values(p.img)[0])+".webp";
 export const inr=n=>"₹"+n.toLocaleString("en-IN");
 export const defOf=p=>({size:p.sizes[p.sizes.length>4?3:0][0],colour:p.mixed?"mixed":p.colours[0]});

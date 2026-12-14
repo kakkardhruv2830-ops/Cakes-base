@@ -64,3 +64,12 @@ These product pages currently show the gold photo, with a "photo coming soon" no
 ## Catalogue PDF for the website (13 Dec 2026)
 - The shop section's mockup has a "Download catalogue" button. There's no catalogue PDF inside `storefront/`, so the button currently reads "View all products".
 - If the owner wants the 2026–27 catalogue offered for download, approve a web-optimised copy to put in `storefront/assets/` and the button can be switched back.
+
+
+## 8. Amazon-style galleries (owner, 15 Dec 2026)
+Every product page now shows 2–9 photos, all from `catalogue/img/p/`. Still needed to match Amazon-style listings:
+- **Cakes on your own bases**: round, square and handle cake bases and drum boards with a finished cake on them, plus pastry bases with a slice, tart or mousse. Real photos taken at your shop or a customer bakery, ≥ 2000 px. Web or marketplace photos are not used, because they show other companies' boards.
+- **Printed-logo samples**: a base with a real customer logo printed on it (with the customer's permission).
+- **Size line-ups**: several sizes side by side with a ruler or a hand for scale.
+- **Higher-resolution originals** of the existing shots (most are 300–1400 px, so the zoom looks soft).
+- **Loose photos to confirm**: `catalogue/img/` also holds `1.png` (pastry bases with a cake), `3.webp`, `9.webp`, `11.webp`, `12.webp` (products on a wooden table), `8.webp` (gold base printed "Prime Bakery"), `10.webp` and `2/4/5/6/7.png`. Their source is unknown, so they are **not** used. If they are your own photos, say so and they can go in the galleries.

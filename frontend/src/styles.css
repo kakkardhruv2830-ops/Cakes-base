@@ -869,3 +869,14 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 .pp-zoom.dz{overflow:hidden;background:repeating-conic-gradient(#eef4f6 0 25%,#f8fbfc 0 50%) 0 0/24px 24px}
 .pp-zoom.dz .bw{position:absolute;max-width:none}
 .pp-zoom.dz .bw>img{filter:none}
+
+/* product gallery, Amazon-style (owner, Dec 2026): more genuine photos per product in a scrollable
+   thumbnail strip; photos on clean white with a soft floor shadow instead of floating on mint rings */
+.pp-gal{background:#fff;border:1px solid var(--line)}
+.pp-gal .ring{display:none}
+.pp-gal img{width:78%;max-width:520px;filter:drop-shadow(0 10px 12px rgba(21,36,30,.12))}
+.pp-thumbs{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:thin}
+.pp-thumbs button{flex:0 0 76px;width:76px;scroll-snap-align:start;background:#fff;border:2px solid var(--line)}
+.pp-thumbs button:hover,.pp-thumbs button:focus-visible{border-color:#b9cdd6}
+.pp-thumbs img{max-width:84%;max-height:84%;filter:none}
+@media (min-width:900px){.pp-thumbs{flex-wrap:wrap;overflow:visible}.pp-thumbs button{flex-basis:84px;width:84px}}

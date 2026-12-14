@@ -419,3 +419,8 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 - Photos are the existing catalogue images (about 500-900 px), so the zoomed view is somewhat soft; higher-resolution originals would make it sharper.
 - v5.11.1 fix (owner: "hover does nothing"): zoom no longer depends on the browser reporting a fine pointer and a 900px+ window. Any mouse over the whole photo area works: side pane when the details column is beside the photo, in-place zoom under the mouse in a narrow window. Zoom closes on resize/scroll.
 - v5.11.2: the logo designer board zooms the same way: hover shows a lens and a 2.5x view of that part (logo and text included) over the right-hand panel; narrow windows zoom in place; touch is tap to zoom.
+
+## v5.12 — Amazon-style product galleries
+- Owner: more photos per product, like Amazon. Each product now has extra genuine catalogue photos (angles, stacks, colour sets, the kraft containers with food), 24 new WebP files from `catalogue/img/p/`, unaltered apart from resize/compression. Data: `more:[[file, caption]]` in `data.js`.
+- Gallery restyled to look like a real listing: white background, no decorative rings, lighter shadow; thumbnails in a swipeable strip on phones and wrapped rows on desktop. Extra photos show a caption instead of the colour/size chips (no size claimed for them).
+- Not done, by the rules: no web/marketplace photos and no generated "cake on base" images. Real cake-on-base photos are requested in ASSETS-NEEDED §8.

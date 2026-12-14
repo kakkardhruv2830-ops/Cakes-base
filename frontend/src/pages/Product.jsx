@@ -72,6 +72,8 @@ export function Product({ p }) {
   const szRefs = useRef({}), tabRefs = useRef([]), sizePicked = useRef(false);
 
   const n = fixQty(p, qty);
+  const more = p.more || [];
+  const extra = typeof st.view === "number" ? more[st.view] : null;   /* a numeric view = one of the extra photos */
   const shown = p.img[st.view] ? st.view : photos[0];
   const sub = p.sizes.find(z => z[0] === st.size)?.[1];
   const add = () => addToCart({ id: p.id, size: st.size, colour: st.colour, packs: n });
@@ -106,16 +108,18 @@ export function Product({ p }) {
       <div className="pp">
         <div className="pp-l">
           <div className="pp-gal"><i className="ring r1" aria-hidden="true" /><i className="ring r2" aria-hidden="true" />
-            <ZoomImg src={imgOf(p, st.view)} alt={p.name} />
+            <ZoomImg src={extra ? `${A}${extra[0]}.webp` : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} />
             {p.logo && <span className="pp-badge"><Tick />Logo printing available</span>}
-            <div className="pp-gb"><span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>
-              <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span></div>
+            <div className="pp-gb">{extra ? <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
+              {!extra && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>
           </div>
-          <p className="pp-note">{note}</p>
-          {photos.length > 1 && (
-            <div className="pp-thumbs" role="group" aria-label="Photos">
-              {photos.map(c => <button key={c} type="button" aria-pressed={c === shown} aria-label={`Show ${COLOURS[c].n.toLowerCase()} photo`} onClick={() => pickPhoto(c)}>
+          <p className="pp-note">{extra ? "" : note}</p>
+          {photos.length + more.length > 1 && (
+            <div className="pp-thumbs" role="group" aria-label={`Photos, ${photos.length + more.length}`}>
+              {photos.map(c => <button key={c} type="button" aria-pressed={!extra && c === shown} aria-label={`Show ${COLOURS[c].n.toLowerCase()} photo`} onClick={() => pickPhoto(c)}>
                 <img src={`${A}${p.img[c]}.webp`} alt="" loading="lazy" /></button>)}
+              {more.map(([f, cap], i) => <button key={f} type="button" aria-pressed={st.view === i} aria-label={`Show photo: ${cap}`} onClick={() => setSt({ ...st, view: i })}>
+                <img src={`${A}${f}.webp`} alt="" loading="lazy" /></button>)}
             </div>
           )}
         </div>
