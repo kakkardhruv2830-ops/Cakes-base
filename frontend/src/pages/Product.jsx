@@ -5,48 +5,57 @@ import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Chev, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
-/* Amazon-style photo zoom (owner, Dec 2026).
-   Desktop with a mouse (two columns, ≥900px): hovering shows a lens on the photo and a 2.5× view
-   that covers the details column. Touch screens and smaller widths: tap the photo to zoom in place,
-   drag to look around, tap again (or leave) to zoom out. */
+/* Amazon-style photo zoom (owner, Dec 2026). Works over the whole photo area.
+   Mouse, two-column layout: a lens on the photo and a 2.5× view covering the details column.
+   Mouse, one-column layout (narrow window): the photo zooms in place and follows the mouse.
+   Touch: tap to zoom in place, drag to look around, tap again to zoom out. */
 const ZK = 2.5;
 function ZoomImg({ src, alt }) {
   const ref = useRef(null);
-  const [hz, setHz] = useState(null);     /* hover zoom: lens + pane geometry */
-  const [tz, setTz] = useState(null);     /* tap zoom: transform-origin in % */
+  const [hz, setHz] = useState(null);     /* side-pane zoom: lens + pane geometry */
+  const [tz, setTz] = useState(null);     /* in-place zoom: { x, y, how: "hover" | "tap" } */
   useEffect(() => { setHz(null); setTz(null); }, [src]);
-  const wide = () => matchMedia("(hover:hover) and (pointer:fine) and (min-width:900px)").matches;
-  const frac = e => { const r = ref.current.getBoundingClientRect(); return { r, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height }; };
-  const move = e => {
-    if (e.pointerType !== "mouse" || !wide()) return;
-    const { r, fx, fy } = frac(e);
-    if (fx < 0 || fx > 1 || fy < 0 || fy > 1) { setHz(null); return; }
-    const l = ref.current.closest(".pp-l"), rc = document.querySelector(".view.on .pp-r, .pp-r");
-    if (!l || !rc) return;
-    const lr = l.getBoundingClientRect(), rr = rc.getBoundingClientRect(), gal = ref.current.closest(".pp-gal").getBoundingClientRect();
-    const pw = rr.width, ph = Math.min(gal.height, innerHeight - 120);
-    const lw = Math.min(r.width, pw / ZK), lh = Math.min(r.height, ph / ZK);        /* lens in photo px */
-    const lx = Math.max(0, Math.min(r.width - lw, fx * r.width - lw / 2)), ly = Math.max(0, Math.min(r.height - lh, fy * r.height - lh / 2));
-    const k = pw / lw;
-    setHz({ host: l, lens: { left: r.left - gal.left + lx, top: r.top - gal.top + ly, width: lw, height: lh },
-      pane: { left: rr.left - lr.left, top: gal.top - lr.top, width: pw, height: ph, backgroundImage: `url(${src})`,
-        backgroundSize: `${r.width * k}px ${r.height * k}px`, backgroundPosition: `${-lx * k}px ${-ly * k}px` } });
-  };
-  const tap = e => {
-    if (e.pointerType === "mouse" && wide()) return;
-    if (tz) { setTz(null); return; }
-    const { fx, fy } = frac(e); setTz({ x: fx * 100, y: fy * 100 });
-  };
-  const pan = e => { if (!tz || e.pointerType === "mouse" && wide()) return; const { fx, fy } = frac(e); setTz({ x: Math.max(0, Math.min(100, fx * 100)), y: Math.max(0, Math.min(100, fy * 100)) }); };
+  useEffect(() => {
+    const img = ref.current, gal = img.closest(".pp-gal");
+    const frac = e => { const r = img.getBoundingClientRect(); return { r, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height }; };
+    const clamp = v => Math.max(0, Math.min(1, v));
+    const move = e => {
+      if (e.pointerType !== "mouse") { setTz(t => (t && t.how === "tap" ? { ...t, x: clamp(frac(e).fx) * 100, y: clamp(frac(e).fy) * 100 } : t)); return; }
+      const { r, fx, fy } = frac(e);
+      const l = gal.closest(".pp-l"), rc = l && l.parentElement.querySelector(".pp-r");
+      const lr = l.getBoundingClientRect(), rr = rc && rc.getBoundingClientRect();
+      const side = rr && rr.left >= lr.right - 2 && rr.width > 200;           /* details column sits beside the photo */
+      if (!side) { setHz(null); setTz({ x: clamp(fx) * 100, y: clamp(fy) * 100, how: "hover" }); return; }
+      const g = gal.getBoundingClientRect();
+      const pw = rr.width, ph = Math.min(g.height, innerHeight - 120);
+      const lw = Math.min(r.width, pw / ZK), lh = Math.min(r.height, ph / ZK);
+      const lx = Math.max(0, Math.min(r.width - lw, fx * r.width - lw / 2)), ly = Math.max(0, Math.min(r.height - lh, fy * r.height - lh / 2));
+      const k = pw / lw;
+      setTz(null);
+      setHz({ host: l, lens: { left: r.left - g.left + lx, top: r.top - g.top + ly, width: lw, height: lh },
+        pane: { left: rr.left - lr.left, top: g.top - lr.top, width: pw, height: ph, backgroundImage: `url(${img.currentSrc || img.src})`,
+          backgroundSize: `${r.width * k}px ${r.height * k}px`, backgroundPosition: `${-lx * k}px ${-ly * k}px` } });
+    };
+    const leave = e => { if (e.pointerType === "mouse") { setHz(null); setTz(t => (t && t.how === "hover" ? null : t)); } };
+    const up = e => {
+      if (e.pointerType === "mouse") return;
+      if (e.target.closest("button, a")) return;
+      const { fx, fy } = frac(e);
+      setTz(t => (t ? null : { x: clamp(fx) * 100, y: clamp(fy) * 100, how: "tap" }));
+    };
+    const reset = () => { setHz(null); setTz(null); };
+    gal.addEventListener("pointermove", move); gal.addEventListener("pointerleave", leave); gal.addEventListener("pointerup", up);
+    addEventListener("resize", reset); addEventListener("scroll", () => setHz(null), { passive: true });
+    return () => { gal.removeEventListener("pointermove", move); gal.removeEventListener("pointerleave", leave); gal.removeEventListener("pointerup", up); removeEventListener("resize", reset); };
+  }, []);
+  const hover = typeof matchMedia === "function" && matchMedia("(any-hover:hover)").matches;
   return (
     <>
       <img ref={ref} src={src} alt={alt} className={tz ? "zin" : undefined} draggable={false}
-        style={tz ? { transformOrigin: `${tz.x}% ${tz.y}%` } : undefined}
-        onPointerMove={e => { move(e); if (e.buttons || e.pointerType !== "mouse") pan(e); }} onPointerLeave={() => { setHz(null); }}
-        onPointerUp={tap} />
+        style={tz ? { transformOrigin: `${tz.x}% ${tz.y}%` } : undefined} />
       {hz && <span className="pp-lens" style={hz.lens} aria-hidden="true" />}
       {hz && createPortal(<span className="pp-zoom" style={hz.pane} aria-hidden="true" />, hz.host)}
-      <span className="pp-zhint" aria-hidden="true">{tz ? "Tap to zoom out" : <><span className="hv">Hover to zoom</span><span className="tp">Tap to zoom</span></>}</span>
+      <span className="pp-zhint" aria-hidden="true">{tz?.how === "tap" ? "Tap to zoom out" : hover ? "Hover to zoom" : "Tap to zoom"}</span>
     </>
   );
 }

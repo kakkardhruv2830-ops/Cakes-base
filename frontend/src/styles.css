@@ -855,10 +855,8 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 /* product photo zoom (owner, Dec 2026): hover lens + side pane on desktop, tap-to-zoom on touch */
 .pp-gal{cursor:zoom-in}
 .pp-gal img{touch-action:pan-y}
-.pp-gal img.zin{transform:scale(2.2);touch-action:none;cursor:zoom-out;filter:none;transition:transform .25s var(--ease)}
+.pp-gal img.zin{transform:scale(2.2);touch-action:none;filter:none;transition:transform .25s var(--ease)}
 .pp-lens{position:absolute;z-index:3;pointer-events:none;border:1px solid rgba(21,36,30,.35);background:rgba(255,255,255,.35);border-radius:6px}
 .pp-l{z-index:5}
 .pp-zoom{position:absolute;z-index:20;pointer-events:none;background-color:#fff;background-repeat:no-repeat;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(21,36,30,.18)}
 .pp-zhint{position:absolute;right:14px;top:14px;z-index:2;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.85);font:700 11.5px var(--sans);color:var(--mut);pointer-events:none}
-.pp-zhint .hv{display:none}
-@media (hover:hover) and (pointer:fine) and (min-width:900px){.pp-zhint .hv{display:inline}.pp-zhint .tp{display:none}}
