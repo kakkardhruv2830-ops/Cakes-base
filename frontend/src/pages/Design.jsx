@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { byId, COLOURS, fixQty, imgOf, inr, LOGO_SPOT, perOf, startQty } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { useStore } from "../store.jsx";
@@ -56,6 +57,52 @@ function Designer({ p, onReset }) {
   const tFont = t => `${Math.min(spot.text.s * 0.2, spot.text.s / (0.6 * Math.max(t.length, 1)))}cqw`;
   const custom = !!(logo || text);
 
+  /* Amazon-style zoom (owner, Dec 2026): hovering the board with a mouse shows a lens and a 2.5× view
+     of that part (logo and text included) over the right-hand panel. Narrow window: the board zooms in
+     place under the mouse. Touch: tap to zoom in, drag to look around, tap again to zoom out. */
+  const areaRef = useRef(null), bwRef = useRef(null);
+  const [hz, setHz] = useState(null), [tz, setTz] = useState(null);
+  useEffect(() => {
+    const area = areaRef.current; if (!area) return;
+    const ZK = 2.5, clamp = v => Math.max(0, Math.min(1, v));
+    const frac = e => { const r = bwRef.current.getBoundingClientRect(); return { r, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height }; };
+    const move = e => {
+      if (e.pointerType !== "mouse") { setTz(t => (t && t.how === "tap" ? { ...t, x: clamp(frac(e).fx) * 100, y: clamp(frac(e).fy) * 100 } : t)); return; }
+      const { r, fx, fy } = frac(e);
+      const studio = area.closest(".studio"), canvas = area.closest(".canvas"), right = studio && studio.children[1];
+      const sr = studio.getBoundingClientRect(), cr = canvas.getBoundingClientRect(), rr = right && right.getBoundingClientRect();
+      if (!rr || rr.left < cr.right - 2 || rr.width < 200) { setHz(null); setTz({ x: clamp(fx) * 100, y: clamp(fy) * 100, how: "hover" }); return; }
+      const ar = area.getBoundingClientRect();
+      const pw = rr.width, ph = Math.min(cr.height, innerHeight - 120);
+      const lw = Math.min(r.width, pw / ZK), lh = Math.min(r.height, ph / ZK);
+      const lx = Math.max(0, Math.min(r.width - lw, fx * r.width - lw / 2)), ly = Math.max(0, Math.min(r.height - lh, fy * r.height - lh / 2));
+      const k = pw / lw;
+      setTz(null);
+      setHz({ host: studio, lens: { left: r.left - ar.left + lx, top: r.top - ar.top + ly, width: lw, height: lh },
+        pane: { left: rr.left - sr.left, top: cr.top - sr.top, width: pw, height: ph }, inner: { width: r.width * k, left: -lx * k, top: -ly * k } });
+    };
+    const leave = e => { if (e.pointerType === "mouse") { setHz(null); setTz(t => (t && t.how === "hover" ? null : t)); } };
+    const up = e => {
+      if (e.pointerType === "mouse") return;
+      const { fx, fy } = frac(e);
+      setTz(t => (t ? null : { x: clamp(fx) * 100, y: clamp(fy) * 100, how: "tap" }));
+    };
+    const reset = () => { setHz(null); setTz(null); }, unHz = () => setHz(null);
+    area.addEventListener("pointermove", move); area.addEventListener("pointerleave", leave); area.addEventListener("pointerup", up);
+    addEventListener("resize", reset); addEventListener("scroll", unHz, { passive: true });
+    return () => { area.removeEventListener("pointermove", move); area.removeEventListener("pointerleave", leave); area.removeEventListener("pointerup", up);
+      removeEventListener("resize", reset); removeEventListener("scroll", unHz); };
+  }, []);
+  useEffect(() => { setHz(null); setTz(null); }, [p.id, colour]);
+
+  const board = <>
+    <img src={imgOf(p, colour)} alt={`${p.name} preview`} />
+    {!custom && <div className="print spot" style={{ ...place(spot.logo), width: `${spot.logo.s + 4}%` }} />}
+    {logo && <div className="item fix" role="img" aria-label="Your logo" style={{ ...place(spot.logo), aspectRatio: logo.ar,
+      background: ink, WebkitMaskImage: `url(${logo.url})`, maskImage: `url(${logo.url})` }} />}
+    {text && <div className="item fix" style={place(spot.text)}><span className="txt" style={{ color: ink, fontSize: tFont(text) }}>{text}</span></div>}
+  </>;
+
   return (
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><a href={`#/product/${p.id}`}>← {p.name}</a></nav>
@@ -64,13 +111,11 @@ function Designer({ p, onReset }) {
       <p className="lead" style={{ marginTop: 8 }}>Upload your logo and add your bakery’s name. They print in a fixed spot, in {colour === "black" ? "gold on black boards" : "black on this board"}.</p>
       <div className="studio">
         <div className="canvas"><div className="bar"><span><b>Preview</b> · fixed print spot, {colour === "black" ? "gold" : "black"} ink</span><span>{size}</span></div>
-          <div className="area" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); }}>
-            <div className="bw"><img src={imgOf(p, colour)} alt={`${p.name} preview`} />
-              {!custom && <div className="print spot" style={{ ...place(spot.logo), width: `${spot.logo.s + 4}%` }} />}
-              {logo && <div className="item fix" role="img" aria-label="Your logo" style={{ ...place(spot.logo), aspectRatio: logo.ar,
-                background: ink, WebkitMaskImage: `url(${logo.url})`, maskImage: `url(${logo.url})` }} />}
-              {text && <div className="item fix" style={place(spot.text)}><span className="txt" style={{ color: ink, fontSize: tFont(text) }}>{text}</span></div>}
-            </div>
+          <div className={tz ? "area zon" : "area"} ref={areaRef} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); }}>
+            <div className={tz ? "bw zin" : "bw"} ref={bwRef} style={tz ? { transformOrigin: `${tz.x}% ${tz.y}%` } : undefined}>{board}</div>
+            {hz && <span className="pp-lens" style={hz.lens} aria-hidden="true" />}
+            {hz && createPortal(<div className="pp-zoom dz" style={hz.pane} aria-hidden="true"><div className="bw" style={hz.inner}>{board}</div></div>, hz.host)}
+            <span className="pp-zhint" aria-hidden="true">{tz?.how === "tap" ? "Tap to zoom out" : matchMedia("(any-hover:hover)").matches ? "Hover to zoom" : "Tap to zoom"}</span>
           </div>
           <div className="tbar" role="toolbar" aria-label="Print items">
             <button type="button" disabled={!logo} onClick={() => setLogo(null)}>Remove logo</button>

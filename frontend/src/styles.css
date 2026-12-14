@@ -860,3 +860,12 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 .pp-l{z-index:5}
 .pp-zoom{position:absolute;z-index:20;pointer-events:none;background-color:#fff;background-repeat:no-repeat;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(21,36,30,.18)}
 .pp-zhint{position:absolute;right:14px;top:14px;z-index:2;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.85);font:700 11.5px var(--sans);color:var(--mut);pointer-events:none}
+
+/* designer board zoom (owner, Dec 2026): same lens + side pane as product photos */
+.studio{position:relative}
+.area{cursor:zoom-in;touch-action:pan-y}
+.area.zon{touch-action:none}
+.area .bw.zin{transform:scale(2.2);transition:transform .25s var(--ease)}
+.pp-zoom.dz{overflow:hidden;background:repeating-conic-gradient(#eef4f6 0 25%,#f8fbfc 0 50%) 0 0/24px 24px}
+.pp-zoom.dz .bw{position:absolute;max-width:none}
+.pp-zoom.dz .bw>img{filter:none}

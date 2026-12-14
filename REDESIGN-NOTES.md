@@ -418,3 +418,4 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 - Touch screens and narrower widths: tap the photo to zoom in place (2.2x), drag to look around, tap again to zoom out. A small "Hover to zoom" / "Tap to zoom" hint sits on the photo.
 - Photos are the existing catalogue images (about 500-900 px), so the zoomed view is somewhat soft; higher-resolution originals would make it sharper.
 - v5.11.1 fix (owner: "hover does nothing"): zoom no longer depends on the browser reporting a fine pointer and a 900px+ window. Any mouse over the whole photo area works: side pane when the details column is beside the photo, in-place zoom under the mouse in a narrow window. Zoom closes on resize/scroll.
+- v5.11.2: the logo designer board zooms the same way: hover shows a lens and a 2.5x view of that part (logo and text included) over the right-hand panel; narrow windows zoom in place; touch is tap to zoom.
