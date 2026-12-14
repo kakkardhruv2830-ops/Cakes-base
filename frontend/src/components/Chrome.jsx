@@ -148,9 +148,9 @@ export function CartSheet() {
                       </select>
                     ) : (
                     <div className="qty">
-                      <button type="button" aria-label="Fewer packs" onClick={() => setPacks(i, c.packs - 1)}>−</button>
+                      <button type="button" aria-label="Fewer pieces" onClick={() => setPacks(i, c.packs - 1)}>−</button>
                       <CartQty value={c.packs} onCommit={v => setPacks(i, v)} />
-                      <button type="button" aria-label="More packs" onClick={() => setPacks(i, c.packs + 1)}>+</button>
+                      <button type="button" aria-label="More pieces" onClick={() => setPacks(i, c.packs + 1)}>+</button>
                     </div>)}
                     <button className="rm" type="button" aria-label={`Remove ${p.name}`} onClick={() => setCart(cs => cs.filter((_, j) => j !== i))}>Remove</button>
                   </div>
@@ -166,11 +166,11 @@ export function CartSheet() {
     </>
   );
 }
-/* typed pack count commits on change/blur, like the original input */
+/* typed piece count commits on change/blur, like the original input */
 function CartQty({ value, onCommit }) {
   const [v, setV] = useState(String(value));
   useEffect(() => setV(String(value)), [value]);
-  return <input value={v} aria-label="Packs" inputMode="numeric" onChange={e => setV(e.target.value)} onBlur={() => onCommit(v)}
+  return <input value={v} aria-label="Pieces" inputMode="numeric" onChange={e => setV(e.target.value)} onBlur={() => onCommit(v)}
     onKeyDown={e => { if (e.key === "Enter") onCommit(v); }} />;
 }
 

@@ -379,3 +379,18 @@ Backup of v4 before this change: `../backups/storefront-v3-2026-12-13/index-v4-b
 - Owner: cake bases are ordered in 100 / 500 / 1,000 / 1,500 pieces and pastry bases in 50 / 100 / 200 / 500 pieces. Product page and designer show these as buttons; the cart shows a pieces dropdown. Larger orders: "Need more than … pieces? For bulk orders call +91 98118 64847" (tap to call).
 - Prices for these bases now read "per piece" (still SAMPLE). The sample numbers were per-pack placeholders, so the estimates look high until the owner sends real per-piece prices.
 - Drum boards and paper containers are unchanged (packs, min. 2). Rules live in `MOQ` in `frontend/src/data.js`.
+
+## v5.6 — sample prices from Indian market listings (per piece)
+Owner asked for realistic prices from the web. All prices are now **per piece**, "from" the smallest size, still marked SAMPLE. Drum boards and containers are counted in pieces (min. 2).
+
+| Product | ₹/piece | Basis (Dec 2026 listings) |
+|---|---|---|
+| Round cake base (MDF) | 4 | 10" gold MDF ₹4.50 (IndiaMART, Noble Foods, MOQ 500) |
+| Square cake base | 5 | golden 10" board ₹5.50 (IndiaMART, One World Packing) |
+| Cake base with handle | 8 | estimate: no direct listing; golden bases listed up to ₹8 |
+| Pastry bases (all 4 shapes) | 3 | ₹2.30–₹4 listings; 100-pack ₹300 (The Baking Tools) |
+| Cake drum board | 35 | 10" drum 12 mm ₹35 (IndiaMART); 14" ₹80 |
+| Kraft container 750 ml | 10 | ITC Ecobyte 750 ml with lid ₹10.1 (Hyperpure); ₹7.25–₹13.48 IndiaMART |
+| White container 250 ml | 5 | ₹3–₹8 listings (IndiaMART, ExportersIndia) |
+
+These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's own prices. Replace with the owner's real rates when available.

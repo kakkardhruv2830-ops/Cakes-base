@@ -60,7 +60,7 @@ export function HeroKraft() {
               </div>
               <div className="capc" id="capCard" role="tabpanel" data-rv="" aria-live="polite" aria-labelledby={`cap-${ci}`}>
                 <span><strong>{s} <small className="oz">· approx. {oz}</small></strong><span className="use">Best for {KUSE[s]}</span></span>
-                <span className="pr">From <span className="sample">SAMPLE</span><br /><b>{inr(KR.from)}</b> / pack</span>
+                <span className="pr">From <span className="sample">SAMPLE</span><br /><b>{inr(KR.from)}</b> / piece</span>
               </div>
               <div className="tiles" data-rv="">
                 <div className="tile"><span>MATERIAL</span><b>Kraft paper</b></div>

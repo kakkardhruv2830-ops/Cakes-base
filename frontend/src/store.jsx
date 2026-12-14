@@ -38,7 +38,7 @@ export function StoreProvider({ children }) {
     setCart(cs => {
       const i = cs.findIndex(c => k(c) === k(it));
       if (i < 0) return [...cs, it];
-      /* piece-quantity items take the newly chosen step; pack items add up */
+      /* piece-quantity items take the newly chosen step; others add up */
       const n = [...cs]; n[i] = { ...n[i], packs: tiersOf(byId(it.id)) ? it.packs : n[i].packs + it.packs }; return n;
     });
     toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(byId(it.id), it.packs)} · ${byId(it.id).name} · ${it.size} · ${COLOURS[it.colour].n}${it.custom ? " · with logo" : ""}`, "Added to cart");

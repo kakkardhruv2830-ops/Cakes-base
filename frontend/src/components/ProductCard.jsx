@@ -53,21 +53,21 @@ export function orderWithFeature(list, feature) {
   return { list: [f, ...list.filter(p => p !== f)], f };
 }
 
-/* pack counter (min 2) */
+/* piece counter (min 2) */
 export function Qty({ id, value, onChange }) {
   const set = v => onChange(Math.max(2, v));
   return (
     <div className="qty">
-      <button type="button" aria-label="Fewer packs" onClick={() => set((+value || 2) - 1)}>−</button>
-      <input id={id} type="number" min="2" value={value} inputMode="numeric" aria-label="Packs"
+      <button type="button" aria-label="Fewer pieces" onClick={() => set((+value || 2) - 1)}>−</button>
+      <input id={id} type="number" min="2" value={value} inputMode="numeric" aria-label="Pieces"
         onChange={e => onChange(e.target.value)} onBlur={() => set(+value || 2)} />
-      <button type="button" aria-label="More packs" onClick={() => set((+value || 2) + 1)}>+</button>
+      <button type="button" aria-label="More pieces" onClick={() => set((+value || 2) + 1)}>+</button>
     </div>
   );
 }
 export const packs = v => Math.max(2, +v || 2);
 
-/* quantity for any product: fixed piece steps for cake & pastry bases, the pack counter otherwise */
+/* quantity for any product: fixed piece steps for cake & pastry bases, the piece counter otherwise */
 export function QtyPick({ p, id, value, onChange }) {
   const t = tiersOf(p);
   if (!t) return <Qty id={id} value={value} onChange={onChange} />;
@@ -77,7 +77,7 @@ export function QtyPick({ p, id, value, onChange }) {
     </div>
   );
 }
-export const qtyLabel = p => tiersOf(p) ? "Quantity (pieces)" : "Packs (min. 2)";
+export const qtyLabel = p => tiersOf(p) ? "Quantity (pieces)" : "Pieces (min. 2)";
 /* bulk orders above the largest step go by phone */
 export function BulkCall({ p }) {
   const t = tiersOf(p); if (!t) return null;
