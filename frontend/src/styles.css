@@ -843,3 +843,6 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
   .fgrid .fb,.fgrid .fc{grid-column:auto}
   .fbot{flex-direction:row;justify-content:space-between;align-items:center}
 }
+
+/* designer: dashed marker on the product's default print spot (replaces the centre circle) */
+.print.spot{inset:auto;aspect-ratio:1;border-radius:8px}

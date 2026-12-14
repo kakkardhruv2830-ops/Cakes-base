@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, imgOf, inr, perOf, startQty } from "../data.js";
+import { byId, COLOURS, fixQty, imgOf, inr, LOGO_SPOT, perOf, startQty } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { useStore } from "../store.jsx";
 
@@ -37,7 +37,10 @@ function Designer({ p, onReset }) {
       const el = document.createElement("div");
       el.className = "item"; el.tabIndex = 0; el.setAttribute("role", "button"); el.setAttribute("aria-label", t ? "Text: " + text : "Your logo");
       el.appendChild(node); bw.current.appendChild(el);
-      const it = { el, x: 0, y: 0, s: t ? 44 : 36, r: 0, t, text };
+      /* new items start on the product's print spot (see LOGO_SPOT); a further item of the same kind steps down a little */
+      const same = st.items.filter(i => i.t === t).length;
+      const home = spot(t, same);
+      const it = { el, ...home, t, text, home };
       st.items.push(it); setCount(st.items.length); draw(it); select(it);
       const pts = new Map(); let g0 = null;
       const geo = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI }; };
@@ -62,10 +65,15 @@ function Designer({ p, onReset }) {
         if (e.key === "Delete") act("del");
       });
     };
+    function spot(t, n = 0) {
+      const d = (LOGO_SPOT[p.id] || {})[t ? "text" : "logo"] || { x: 0, y: 0, s: t ? 44 : 36 };
+      const w = bw.current.clientWidth, h = bw.current.clientHeight;
+      return { x: d.x * w, y: (d.y + n * 0.08) * h, s: d.s, r: d.r || 0 };
+    }
     const act = a => {
       const it = st.sel; if (!it) return;
       if (a === "del") { it.el.remove(); st.items = st.items.filter(i => i !== it); setCount(st.items.length); select(st.items[st.items.length - 1] || null); return; }
-      ({ smaller: () => (it.s -= 5), bigger: () => (it.s += 5), rl: () => (it.r -= 15), rr: () => (it.r += 15), center: () => { it.x = 0; it.y = 0; } })[a]();
+      ({ smaller: () => (it.s -= 5), bigger: () => (it.s += 5), rl: () => (it.r -= 15), rr: () => (it.r += 15), center: () => { it.x = 0; it.y = 0; }, home: () => { Object.assign(it, it.home); } })[a]();
       draw(it);
     };
     const addImage = src => { const im = document.createElement("img"); im.src = src; im.alt = ""; add(im, false); };
@@ -97,12 +105,12 @@ function Designer({ p, onReset }) {
       <h1 className="pt" style={{ fontSize: "clamp(28px,7vw,48px)", marginTop: 10 }}>Print your logo on a {p.name.toLowerCase()}</h1>
       <p className="lead" style={{ marginTop: 8 }}>Drag to move. Pinch to resize and twist to rotate — or use the buttons.</p>
       <div className="studio">
-        <div className="canvas"><div className="bar"><span><b>Top view</b> · print inside the dashed line</span><span>{size}</span></div>
+        <div className="canvas"><div className="bar"><span><b>Top view</b> · logo goes on the dashed print spot</span><span>{size}</span></div>
           <div className="area" ref={area} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); }}>
-            <div className="bw" ref={bw}><img src={imgOf(p, colour)} alt={`${p.name} preview`} /><div className={`print ${p.shape === "square" ? "sq" : ""}`} /></div>
+            <div className="bw" ref={bw}><img src={imgOf(p, colour)} alt={`${p.name} preview`} />{LOGO_SPOT[p.id] && (() => { const d = LOGO_SPOT[p.id].logo; return <div className="print spot" style={{ left: `${50 + d.x * 100}%`, top: `${50 + d.y * 100}%`, width: `${d.s + 4}%`, transform: `translate(-50%,-50%) rotate(${d.r || 0}deg)` }} />; })()}</div>
           </div>
           <div className="tbar" role="toolbar" aria-label="Selected item">
-            {[["smaller", "−", "Make smaller"], ["bigger", "+", "Make bigger"], ["rl", "⟲", "Rotate left"], ["rr", "⟳", "Rotate right"], ["center", "Centre"], ["del", "Remove"]].map(([a, l, lab]) => (
+            {[["smaller", "−", "Make smaller"], ["bigger", "+", "Make bigger"], ["rl", "⟲", "Rotate left"], ["rr", "⟳", "Rotate right"], ["home", "Print spot"], ["center", "Centre"], ["del", "Remove"]].map(([a, l, lab]) => (
               <button key={a} type="button" aria-label={lab} disabled={!sel} onClick={() => ctl.current.act(a)}>{l}</button>
             ))}
           </div></div>

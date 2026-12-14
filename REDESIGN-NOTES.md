@@ -402,3 +402,8 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 ## v5.8 — new footer
 - Owner: footer rebuilt in the style of the earlier Netlify version: dark green, big "Bases, boards & containers — made to impress." headline with Call / See all products buttons, 4 columns (brand, Products, Company, Factory address + phone + email), large outlined SHREE BALAJI wordmark, and a bottom bar with © and a round Back-to-top button.
 - The bulk enquiry form is kept inside the footer (id s-bulk, so "Request a quote" links still land on it), restyled for the dark background.
+
+## v5.9 — default print spot per base in the logo designer
+- Owner: logos and text no longer start in the centre. The cake or pastry covers the middle of a base, so each product has a fixed print spot (`LOGO_SPOT` in `frontend/src/data.js`, measured on the product photos): logo on the handle or tab where there is one (cake base with handle, all four pastry bases), on the bottom rim of the round cake base, in the front corner of the square cake base, and on the front wall of the white container. Text starts on the opposite rim. A second item of the same kind steps a little lower.
+- The centre dashed circle is replaced by a small dashed marker on the print spot. A new "Print spot" button puts the selected item back on its spot; "Centre" is still there.
+- Web search found no industry-standard position; placement follows the rule that the print must stay visible once the cake is on the board.
