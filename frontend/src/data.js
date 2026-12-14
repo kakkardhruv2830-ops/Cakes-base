@@ -67,15 +67,13 @@ export const unitOf=(p,n=2)=>n===1?"piece":"pieces";
 export const perOf=()=>"piece";
 export const startQty=p=>tiersOf(p)?tiersOf(p)[0]:2;
 export const fixQty=(p,v)=>{const t=tiersOf(p);if(!t)return Math.max(2,+v||2);v=+v||0;return t.includes(v)?v:t[0]};
-/* Default print spot in the logo designer, per product (owner, Dec 2026). The cake or pastry covers the
-   middle of a base, so the logo goes where it stays visible: on the tab/handle when there is one,
-   otherwise on the rim; text goes on the opposite rim. x/y are offsets from the photo's centre as a
-   fraction of its width/height, s is the item width in % of the photo, r is rotation in degrees.
-   Measured on the product photos in public/assets. */
+/* fixed print spot and size per base (owner, Dec 2026): bottom on round, bottom-right on square,
+   on the handle/tab where there is one; text sits next to the logo. Not movable in the designer.
+   x/y: offset from the photo centre as a fraction of its width/height; s: width in % of the photo; r: degrees. */
 export const LOGO_SPOT={
-  "round-cake-base":      {logo:{x:0,y:.37,s:20},         text:{x:0,y:-.38,s:38}},
-  "square-cake-base":     {logo:{x:.28,y:.2,s:18},        text:{x:-.12,y:-.18,s:36}},
-  "cake-base-with-handle":{logo:{x:.32,y:.38,s:10,r:-40}, text:{x:0,y:-.38,s:38}},
+  "round-cake-base":     {logo:{x:0,y:.24,s:18},         text:{x:0,y:.37,s:36}},
+  "square-cake-base":    {logo:{x:.26,y:.1,s:14},         text:{x:.26,y:.23,s:26}},
+  "cake-base-with-handle": {logo:{x:.32,y:.38,s:10,r:-40}, text:{x:-.04,y:.25,s:32}},
   "rectangle-pastry-base":{logo:{x:-.01,y:-.45,s:18},     text:{x:0,y:.4,s:62}},
   "square-pastry-base":   {logo:{x:-.006,y:.42,s:12},     text:{x:0,y:-.4,s:50}},
   "round-pastry-base":    {logo:{x:.45,y:-.02,s:8},       text:{x:-.04,y:.38,s:40}},

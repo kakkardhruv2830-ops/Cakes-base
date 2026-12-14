@@ -407,3 +407,8 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 - Owner: logos and text no longer start in the centre. The cake or pastry covers the middle of a base, so each product has a fixed print spot (`LOGO_SPOT` in `frontend/src/data.js`, measured on the product photos): logo on the handle or tab where there is one (cake base with handle, all four pastry bases), on the bottom rim of the round cake base, in the front corner of the square cake base, and on the front wall of the white container. Text starts on the opposite rim. A second item of the same kind steps a little lower.
 - The centre dashed circle is replaced by a small dashed marker on the print spot. A new "Print spot" button puts the selected item back on its spot; "Centre" is still there.
 - Web search found no industry-standard position; placement follows the rule that the print must stay visible once the cake is on the board.
+
+## v5.10 — fixed logo position, size and ink
+- Owner (with a photo of printed bases): logo and text are no longer movable or resizable. Each base has one fixed spot and size: bottom of the round cake base (logo with the name under it), bottom-right of the square cake base, on the handle of the cake base with handle (name on the bottom rim), on the tab of the pastry bases, front wall of the white container.
+- One-colour print: the logo is turned into a single-ink mask (a white or light background drops out) and printed black on white, gold and natural boards, gold on black boards. Text uses the same ink and shrinks to fit its fixed width.
+- Removed drag, pinch, rotate, size and rotate sliders, and the Centre/Print spot buttons; the toolbar now has Remove logo / Remove text. One logo and one line of text per base.
