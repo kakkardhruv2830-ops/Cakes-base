@@ -355,3 +355,8 @@ Backup of v4 before this change: `../backups/storefront-v3-2026-12-13/index-v4-b
 - Each view and home section is a component; shared state (cart, saved, toast, drawer, menu) lives in a React context.
 - The scroll-driven hero video and the logo designer's drag/pinch/rotate items stay imperative inside effects, because they update styles every frame.
 - Assets moved to `public/assets/`. The pre-React page is backed up as `backups/index-v4.6-before-react.html` and is also in git history on `main`.
+
+## v5.1 — frontend / backend folders
+- The React app moved into `frontend/` (source, assets, package files, `ASSETS-NEEDED.md`, its README).
+- New `backend/` folder for server-side work; it only has a README for now, since no backend exists yet.
+- Root keeps the project rules (`CLAUDE.md`), these notes and a short README pointing to both folders.

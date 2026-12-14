@@ -27,7 +27,7 @@ Read this file before starting any development task in this folder. These rules 
 - Never generate, recreate, recolour, distort or replace products. Never use the same photo to pretend it is a different size or product.
 - Background removal and non-destructive resizing or compression are allowed.
 - Food or decorative images may be used only as supporting elements, with usage rights, and never presented as company products.
-- If an asset is missing, report it (see `ASSETS-NEEDED.md`). Never invent it.
+- If an asset is missing, report it (see `frontend/ASSETS-NEEDED.md`). Never invent it.
 
 ## Business information
 - Never invent product specifications, sizes, prices, certifications, statistics or company facts.
@@ -38,6 +38,7 @@ Read this file before starting any development task in this folder. These rules 
 - Preserve existing working functionality (catalogue, filters and search, product pages, cart, logo-base designer, enquiry form) unless told otherwise.
 - Back up before large redesigns (`D:/project1/backups/`).
 - Test every change in a real browser at mobile and desktop widths before calling it complete. Check the console for errors and that assets load. Report only tests that were actually run.
-- The site is a React app (Vite). Source is in `src/`, images and videos in `public/assets/`. Install once with `npm install`.
-- Local preview: `npm run dev` (http://127.0.0.1:5173). Build with `npm run build` into `dist/`, which works from any folder. Add `?motion` to the URL to force full motion on a machine that has reduced motion turned on.
-- Keep the class names and IDs used by `src/styles.css`; the CSS is shared unchanged with the pre-React page.
+- Repository layout: `frontend/` holds all website (UI) work; `backend/` holds all server-side work (APIs, database, order/enquiry handling). Keep UI code out of `backend/` and server code out of `frontend/`.
+- The website is a React app (Vite) in `frontend/`. Source is in `frontend/src/`, images and videos in `frontend/public/assets/`. Install once with `npm install` inside `frontend/`.
+- Local preview (run inside `frontend/`): `npm run dev` (http://127.0.0.1:5173). Build with `npm run build` into `frontend/dist/`, which works from any folder. Add `?motion` to the URL to force full motion on a machine that has reduced motion turned on.
+- Keep the class names and IDs used by `frontend/src/styles.css`; the CSS is shared unchanged with the pre-React page.
