@@ -10,7 +10,7 @@ import { useStore } from "../store.jsx";
    Mouse, one-column layout (narrow window): the photo zooms in place and follows the mouse.
    Touch: tap to zoom in place, drag to look around, tap again to zoom out. */
 const ZK = 2.5;
-function ZoomImg({ src, alt }) {
+function ZoomImg({ src, alt, fill }) {
   const ref = useRef(null);
   const [hz, setHz] = useState(null);     /* side-pane zoom: lens + pane geometry */
   const [tz, setTz] = useState(null);     /* in-place zoom: { x, y, how: "hover" | "tap" } */
@@ -51,7 +51,7 @@ function ZoomImg({ src, alt }) {
   const hover = typeof matchMedia === "function" && matchMedia("(any-hover:hover)").matches;
   return (
     <>
-      <img ref={ref} src={src} alt={alt} className={tz ? "zin" : undefined} draggable={false}
+      <img ref={ref} src={src} alt={alt} className={[fill && "fill", tz && "zin"].filter(Boolean).join(" ") || undefined} draggable={false}
         style={tz ? { transformOrigin: `${tz.x}% ${tz.y}%` } : undefined} />
       {hz && <span className="pp-lens" style={hz.lens} aria-hidden="true" />}
       {hz && createPortal(<span className="pp-zoom" style={hz.pane} aria-hidden="true" />, hz.host)}
@@ -108,7 +108,7 @@ export function Product({ p }) {
       <div className="pp">
         <div className="pp-l">
           <div className="pp-gal"><i className="ring r1" aria-hidden="true" /><i className="ring r2" aria-hidden="true" />
-            <ZoomImg src={extra ? `${A}${extra[0]}.webp` : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} />
+            <ZoomImg src={extra ? `${A}${extra[0]}.webp` : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} />
             {p.logo && <span className="pp-badge"><Tick />Logo printing available</span>}
             <div className="pp-gb">{extra ? <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
               {!extra && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>
@@ -118,8 +118,8 @@ export function Product({ p }) {
             <div className="pp-thumbs" role="group" aria-label={`Photos, ${photos.length + more.length}`}>
               {photos.map(c => <button key={c} type="button" aria-pressed={!extra && c === shown} aria-label={`Show ${COLOURS[c].n.toLowerCase()} photo`} onClick={() => pickPhoto(c)}>
                 <img src={`${A}${p.img[c]}.webp`} alt="" loading="lazy" /></button>)}
-              {more.map(([f, cap], i) => <button key={f} type="button" aria-pressed={st.view === i} aria-label={`Show photo: ${cap}`} onClick={() => setSt({ ...st, view: i })}>
-                <img src={`${A}${f}.webp`} alt="" loading="lazy" /></button>)}
+              {more.map(([f, cap, full], i) => <button key={f} type="button" aria-pressed={st.view === i} aria-label={`Show photo: ${cap}`} onClick={() => setSt({ ...st, view: i })}>
+                <img className={full ? "fill" : undefined} src={`${A}${f}.webp`} alt="" loading="lazy" /></button>)}
             </div>
           )}
         </div>
