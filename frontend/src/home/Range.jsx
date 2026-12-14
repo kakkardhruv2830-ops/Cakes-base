@@ -4,7 +4,8 @@ import { A, glideStrip, RANGE, REDUCE, replay, tabKey } from "../data.js";
 /* 3 · THE RANGE — tabbed families.
    The families advance every 2.5 s on every screen size and loop from the last back to 01.
    Runs only while the section is on screen; touch, tap or focus pauses it for 8 s, and a
-   mouse resting on it pauses it. Off with reduced motion. */
+   mouse resting on it pauses it. It also runs with reduced motion turned on (owner's choice);
+   then the tabs switch instantly, without the slide and fade. */
 export function Range() {
   const [idx, setIdx] = useState(0);
   const anim = useRef(false);
@@ -26,7 +27,7 @@ export function Range() {
     let timer = 0, hold = 0, vis = false, paused = false, hover = false;
     const stop = () => { clearTimeout(timer); timer = 0; strip.classList.remove("auto"); };
     const start = () => {
-      stop(); if (REDUCE() || !vis || document.hidden || paused || hover) return;
+      stop(); if (!vis || document.hidden || paused || hover) return;
       void strip.offsetWidth; strip.classList.add("auto");
       timer = setTimeout(() => { pick((idxRef.current + 1) % RANGE.length); start(); }, RT);
     };

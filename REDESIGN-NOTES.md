@@ -360,3 +360,7 @@ Backup of v4 before this change: `../backups/storefront-v3-2026-12-13/index-v4-b
 - The React app moved into `frontend/` (source, assets, package files, `ASSETS-NEEDED.md`, its README).
 - New `backend/` folder for server-side work; it only has a README for now, since no backend exists yet.
 - Root keeps the project rules (`CLAUDE.md`), these notes and a short README pointing to both folders.
+
+## v5.2 — range tabs always auto-advance
+- Owner's choice: the "One supplier, five families" tabs now auto-advance every 2.5 s on every device, including when the device has reduced motion turned on. Earlier versions turned the autoplay off for reduced motion.
+- With reduced motion on, the tabs still switch instantly: no slide, fade or progress line. Tapping, focusing, scrolling the tabs or resting the mouse on them still pauses the autoplay.
