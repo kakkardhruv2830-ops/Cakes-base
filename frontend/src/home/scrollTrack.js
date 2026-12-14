@@ -52,7 +52,7 @@ export function startScrollTrack(track) {
     heroL.style.transform=`translate3d(0,${(-hO*e).toFixed(1)}px,0)`;heroL.style.visibility=e>.999?"hidden":"";
     kraftL.style.transform=`translate3d(0,${(kI*(1-e)).toFixed(1)}px,0)`;kraftL.style.visibility=e<.001?"hidden":"";
     if(geo){const {A,C}=geo;let w,cx,cy,fx,fy;
-      if(p<.72){w=lerp(A.w0,A.w,ease(seg(p,.14,.38)));cx=A.cx;cy=A.cy;fx=.5;fy=p<.38?.52:.5}   /* grows as the stack becomes the bowl */
+      if(p<.72){w=lerp(A.w0,A.w,ease(seg(p,geo.mob?.24:.14,.38)));  /* phones: zoom only once the stack has narrowed to one bowl (clip 1 ≥ 63 %), so it never spills past the screen */cx=A.cx;cy=A.cy;fx=.5;fy=p<.38?.52:.5}   /* grows as the stack becomes the bowl */
       else{const [bx,by,bw]=c3(active===2&&shown3>=0?shown3:seg(p,.72,1));
         w=lerp(A.b,C.b,e)/bw;fx=bx;fy=by;                              /* shrinks from hero size to card size along the glide; clip 3's reframing cancelled */
         cx=geo.mob?geo.W/2:lerp(A.cx,C.cx,e);                          /* phones: straight up, no sideways move */

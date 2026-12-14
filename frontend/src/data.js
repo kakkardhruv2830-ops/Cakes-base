@@ -53,7 +53,10 @@ export const imgOf=(p,c)=>A+(p.img[c]||Object.values(p.img)[0])+".webp";
 export const inr=n=>"₹"+n.toLocaleString("en-IN");
 export const defOf=p=>({size:p.sizes[p.sizes.length>4?3:0][0],colour:p.mixed?"mixed":p.colours[0]});
 const FORCE=new URLSearchParams(location.search).has("motion");
-export const REDUCE=()=>!FORCE&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Owner's choice: full motion everywhere, including the scroll-driven hero video, even when the
+   device asks for reduced motion. Set to true to bring back the still, reduced-motion layout. */
+export const RESPECT_REDUCED_MOTION=false;
+export const REDUCE=()=>RESPECT_REDUCED_MOTION&&!FORCE&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const PHONE="+91 98118 64847",TEL="tel:+919811864847",EMAIL="balajiagroinds@gmail.com";
 
 /* restart a one-shot CSS animation class on an element */

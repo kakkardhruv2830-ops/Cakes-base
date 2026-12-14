@@ -10,7 +10,7 @@ Read this file before starting any development task in this folder. These rules 
 - Touch targets are at least 44 × 44 px with comfortable spacing.
 - Never depend only on hover. Every hover effect needs a tap or focus equivalent.
 - Keep performance excellent on mid-range Android phones: optimised images, GPU-friendly transforms, no needless animation loops, no layout shift.
-- Respect `prefers-reduced-motion` with a complete static layout.
+- Owner override (Dec 2026): the site runs full motion on every device, including the scroll-driven hero video, even when the device asks for reduced motion. The still reduced-motion layout is kept in the code and comes back by setting `RESPECT_REDUCED_MOTION = true` in `frontend/src/data.js`.
 
 ## Brand
 - Keep the original logo (`assets/logo.webp`) and brand colours:

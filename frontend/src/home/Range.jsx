@@ -4,8 +4,7 @@ import { A, glideStrip, RANGE, replay, tabKey } from "../data.js";
 /* 3 · THE RANGE — tabbed families.
    The families advance every 2.5 s on every screen size and loop from the last back to 01.
    Runs only while the section is on screen; touch, tap or focus pauses it for 8 s, and a
-   mouse resting on it pauses it. Owner's choice: it runs, and stays smooth (glide, fade,
-   progress line), even with reduced motion turned on — see the matching rule at the end of styles.css. */
+   mouse resting on it pauses it. Runs on every device (owner's choice, see RESPECT_REDUCED_MOTION in data.js). */
 export function Range() {
   const [idx, setIdx] = useState(0);
   const anim = useRef(false);
