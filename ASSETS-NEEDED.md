@@ -1,0 +1,66 @@
+# Shree Balaji storefront: assets needed (v3, 10 Dec 2026)
+
+The v2 redesign uses only the product photos from `catalogue/img/p/`, the same set as the 2026–27 catalogue. They were converted to WebP in `assets/` with no change to colour, crop, shape or proportion. The effects listed below were **left out** because the real assets don't exist. None of them were faked.
+
+General photo spec for every new product shot:
+- Transparent PNG (or the original RAW/TIFF and we cut it out), long edge ≥ 2000 px, sRGB.
+- Soft key light from the top left, matching the existing catalogue shots.
+- Shoot every product in a series at the same distance, focal length (about 85–100 mm equivalent) and camera height, so their real proportions can be compared.
+
+## 1. Hero and food interaction (left out)
+The code for an optional food stage is **prepared but switched off** (`FOOD.enabled=false` in `index.html`). It draws nothing until these real photos exist. Put them in `assets/food/` with these names, set `enabled:true` and list the fruit pieces in `FOOD.pieces`:
+- `kraft-open-back.webp`: open container, back layer
+- `kraft-open-front.webp`: front wall and rim only
+- one file per fruit cut-out
+
+The fruit then falls *between* the two layers, so it lands inside the real container. No CSS liquid or drawn food is used anywhere.
+- **Open kraft container, empty, lid off.** 1250 ml, 30–35° elevation, same angle as `kraft-bowl-clear`. Also supply a second file with only the **front wall and rim**, so food can sit *inside* the container convincingly.
+- **Fruit cut-outs.** Strawberry (whole and halved), blueberry, kiwi (slice), orange (segment). Transparent PNG, 2–3 angles each, same light and elevation. Supply only with usage rights.
+- **Soup or liquid (optional).** First confirm the white paper container is rated for hot liquids. Then supply the open white container with no lid, at the same angle as `white-bowl-lid`, plus a liquid-only layer: WebM VP9 with alpha, or a PNG sequence, 1080p, 4–6 s. `catalogue/img/Tomato_soup_filling_container_47cf4abd.mp4` is still unverified and unused.
+
+## 2. Sizes shown as separate photos
+- **Kraft container: 750 ml and 1250 ml, photographed separately** (same set-up, side by side and individually). Today one photo stands for both sizes. The site therefore lists the two sizes as text and never shows one photo as two sizes.
+- **White container: 250 / 350 / 500 / 750 ml,** one photo per size, same set-up.
+- **Drum boards: 20–40 cm,** at least one photo of several sizes stacked or side by side, for scale.
+
+## 3. Cake boards
+- **Rose gold, gold and white drum boards at an angle,** matching `drum-silver-angle` (transparent, ≥ 1600 px wide). Rose gold matters most, because it is now the colour shown first.
+  - Today the cake stands on the straight-down top-view photo for these colours, and only silver has a real angled photo. The top-view photos are not tilted, warped or recoloured to fake an angle.
+  - Drum boards are sold in **mixed colours** (owner, 10 Dec 2026). Buyers pick only size and quantity, so the colour buttons on the home page are just a preview.
+- **Foil edge macro shots** for gold, silver and rose gold, ≥ 2000 px.
+- Note: `drum-gold` shows a faint embossed or printed mark in the centre. Confirm that it is how the product ships.
+
+## 4. Missing colour photos
+These product pages currently show the gold photo, with a "photo coming soon" note:
+- Natural square cake base (top-down, same as `mdf-square-gold`).
+- White and black square pastry base (same as `pastry-square`).
+
+## 5. Company and facility
+- **Factory, team or production photos** taken at the Rai, Sonipat facility, for the About page. No stock factory photos are used, and none will be presented as your facility.
+  - Wide landscape shots, ≥ 2400 px.
+  - Ideally a machine moulding or cutting boards, and stacked finished goods.
+- Any **certifications** (e.g. FSSAI licence number, ISO) you want shown, with the document. None are claimed on the site today.
+- A **vector logo** (SVG). The site uses the raster icon plus the name set in text.
+
+## 6. Data to confirm
+- Full size lists for the square cake base, the cake base with handle, and all pastry bases. Only the end sizes are shown now.
+- Real pack quantities and prices. Only the round 10" base is known (₹600 per pack of 25). Every price is marked **SAMPLE**.
+- Minimum order quantities and lead times for logo printing.
+
+## 7. Licences and provenance
+- Confirm that the `img/p/` files are your own photos or licensed. `catalogue/img/g/list.txt` shows that some early catalogue images came from supplier websites.
+- The cake photo (`assets/cake-gold.webp`, cut out from `web/px5691261.jpg`) is a separately sourced **supporting** image and is captioned as one. Confirm its licence, or supply your own cake photo.
+
+## Not carried over
+- The interactive 3D product viewer from the old prototype. Its source couldn't be read, and a fake 3D view was ruled out.
+
+## Assets in `assets/` not used
+`kraft-bowl.webp` and `kraft-tall-clear.webp` (not in the catalogue). They were kept, not deleted. `kraft-group-hi.webp` is now used in the home About section. Confirm it is your own photo (see §7).
+
+## Scroll videos (v4.1)
+- `assets/video/clip1–3.mp4` were supplied by the owner. They show soup and a kraft container in motion and look AI-generated (a small mark sits in the bottom-right corner, hidden by the page's mask). Please confirm they may be used, since the rules allow only genuine product photos, with food only as a supporting element.
+- An all-keyframe version (`soup-scroll.mp4`, made with ffmpeg) would make scrubbing smoother, especially on iPhones.
+
+## Catalogue PDF for the website (13 Dec 2026)
+- The shop section's mockup has a "Download catalogue" button. There's no catalogue PDF inside `storefront/`, so the button currently reads "View all products".
+- If the owner wants the 2026–27 catalogue offered for download, approve a web-optimised copy to put in `storefront/assets/` and the button can be switched back.
