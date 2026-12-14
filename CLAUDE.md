@@ -38,4 +38,6 @@ Read this file before starting any development task in this folder. These rules 
 - Preserve existing working functionality (catalogue, filters and search, product pages, cart, logo-base designer, enquiry form) unless told otherwise.
 - Back up before large redesigns (`D:/project1/backups/`).
 - Test every change in a real browser at mobile and desktop widths before calling it complete. Check the console for errors and that assets load. Report only tests that were actually run.
-- Local preview: `python -m http.server 8765 --directory D:/project1/storefront`. Add `?motion` to the URL to force full motion on a machine that has reduced motion turned on.
+- The site is a React app (Vite). Source is in `src/`, images and videos in `public/assets/`. Install once with `npm install`.
+- Local preview: `npm run dev` (http://127.0.0.1:5173). Build with `npm run build` into `dist/`, which works from any folder. Add `?motion` to the URL to force full motion on a machine that has reduced motion turned on.
+- Keep the class names and IDs used by `src/styles.css`; the CSS is shared unchanged with the pre-React page.

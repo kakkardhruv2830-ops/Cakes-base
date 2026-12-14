@@ -349,3 +349,9 @@ Backup of v4 before this change: `../backups/storefront-v3-2026-12-13/index-v4-b
   - Size, colour, thumbnail, tabs, Add to cart, related + Add, and the mobile buy bar all work.
   - Tap targets are at least 44 px; no console errors.
   - Test items added to the sample cart were removed again.
+
+## v5.0 — converted to React (Vite)
+- The single-file page is now a React 19 app built with Vite. Same design, content, URLs (`#/…`), cart and saved list (same localStorage keys `sb-cart` / `sb-wish`).
+- Each view and home section is a component; shared state (cart, saved, toast, drawer, menu) lives in a React context.
+- The scroll-driven hero video and the logo designer's drag/pinch/rotate items stay imperative inside effects, because they update styles every frame.
+- Assets moved to `public/assets/`. The pre-React page is backed up as `backups/index-v4.6-before-react.html` and is also in git history on `main`.

@@ -1,0 +1,68 @@
+import { CARD_BG, CAT_L, COLOURS, defOf, imgOf, inr } from "../data.js";
+import { Heart, Plus } from "../icons.jsx";
+import { useStore } from "../store.jsx";
+
+/* product card (home grid + products page): real link, saved heart, quick add */
+export function ProductCard({ p, i = 0, feat, anim }) {
+  const { wish, toggleWish, addToCart } = useStore();
+  const on = wish.includes(p.id), cat = CAT_L[p.cat] || p.cat;
+  const quickAdd = () => { const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: 2 }); };
+  const style = { "--bg": CARD_BG[p.id] || CARD_BG[p.cat], "--d": `${i * 0.04}s` };
+
+  const heart = (
+    <button className="heart" type="button" aria-pressed={on} onClick={() => toggleWish(p.id)}
+      aria-label={`${on ? "Remove" : "Save"} ${p.name} ${on ? "from" : "to"} saved`}><Heart on={on} /></button>
+  );
+  const add = (
+    <button className="add" type="button" onClick={quickAdd} aria-label={`Add ${p.name} to cart`}>
+      {feat ? "Add to cart" : <><Plus />Add</>}
+    </button>
+  );
+  const price = <span className="pr"><b>{inr(p.from)}</b><span><span className="sample">SAMPLE</span> / pack</span></span>;
+  const media = (tag) => (
+    <div className="pc-m">
+      <img className="im" src={imgOf(p, p.colours[0])} alt="" loading="lazy" decoding="async" />
+      {tag}{p.logo && <span className="lg">LOGO PRINT</span>}{heart}
+    </div>
+  );
+  const cls = `pc${feat ? " pc-f" : ""}${anim ? " in-anim" : ""}`;
+
+  if (feat) return (
+    <article className={cls} style={style}>
+      {media(<span className="tag ft">Featured</span>)}
+      <div className="pc-b"><span className="cat">{cat}</span><a className="nm" href={`#/product/${p.id}`}>{p.name}</a><span className="sh">{p.short}</span>
+        <span className="chips">{p.sizes.slice(0, 3).map(z => <span key={z[0]}>{z[0]}</span>)}{p.sizes.length > 3 && <span>+{p.sizes.length - 3}</span>}</span>
+        <div className="bot">{price}{add}</div></div>
+    </article>
+  );
+  return (
+    <article className={cls} style={style}>
+      {media(<span className="tag">{cat}</span>)}
+      <div className="pc-b"><span className="nmr"><a className="nm" href={`#/product/${p.id}`}>{p.name}</a>
+        {p.colours.length > 1 && <span className="dots" aria-label={`${p.colours.length} colours`}>{p.colours.slice(0, 4).map(c => <i key={c} style={{ background: COLOURS[c].c }} />)}</span>}</span>
+        <span className="rg">{p.range}</span>
+        <div className="bot">{price}{add}</div></div>
+    </article>
+  );
+}
+
+/* the feature tile goes first when the list is the full, unfiltered range */
+export function orderWithFeature(list, feature) {
+  if (!feature || list.length < 5) return { list, f: null };
+  const f = list.find(p => p.id === "kraft-paper-container") || list[0];
+  return { list: [f, ...list.filter(p => p !== f)], f };
+}
+
+/* pack counter (min 2) */
+export function Qty({ id, value, onChange }) {
+  const set = v => onChange(Math.max(2, v));
+  return (
+    <div className="qty">
+      <button type="button" aria-label="Fewer packs" onClick={() => set((+value || 2) - 1)}>−</button>
+      <input id={id} type="number" min="2" value={value} inputMode="numeric" aria-label="Packs"
+        onChange={e => onChange(e.target.value)} onBlur={() => set(+value || 2)} />
+      <button type="button" aria-label="More packs" onClick={() => set((+value || 2) + 1)}>+</button>
+    </div>
+  );
+}
+export const packs = v => Math.max(2, +v || 2);

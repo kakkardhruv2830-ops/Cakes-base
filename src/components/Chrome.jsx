@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState } from "react";
+import { byId, COLOURS, EMAIL, imgOf, inr, PHONE, REDUCE, TEL } from "../data.js";
+import { CartIco, Close, Heart, MenuIco } from "../icons.jsx";
+import { useStore } from "../store.jsx";
+
+const NAV = [["#/s/kraft", "Kraft containers"], ["#/s/range", "Our range"], ["#/products", "All products", "products"], ["#/s/logo", "Logo printing"], ["#/s/bulk", "Bulk orders"]];
+const cur = (r, key) => (r && r === key ? { "aria-current": "page" } : {});
+const itemsLabel = n => `Open cart, ${n} item${n === 1 ? "" : "s"}`;
+
+export function Header({ navKey }) {
+  const { wish, cart, setCartOpen, menuOpen, setMenuOpen, setShopF, bumpRef } = useStore();
+  return (
+    <header className="hdr" id="hdr">
+      <a className="brand" href="#/" aria-label="Shree Balaji Agro Industries, home">
+        <img src="assets/logo.webp" alt="" width="36" height="39" /><b>SHREE BALAJI</b>
+      </a>
+      <nav className="nav" aria-label="Main">
+        {NAV.map(([h, l, r]) => <a key={h} href={h} {...cur(r, navKey)}>{l}</a>)}
+      </nav>
+      <div className="hdr-r">
+        {/* the saved heart opens the home grid on "Saved" */}
+        <a className="icon-btn wish-btn" id="wishBtn" href="#/s/shop" aria-label={`Saved products, ${wish.length}`}
+          onClick={() => { if (wish.length) setShopF("saved"); }}>
+          <Heart size={22} w={1.8} /><span className="wish-n" id="wishN" aria-hidden="true">{wish.length}</span>
+        </a>
+        <button className="cart-btn" id="cartBtn" ref={bumpRef} type="button" aria-label={itemsLabel(cart.length)} onClick={() => setCartOpen(true)}>
+          <CartIco /><span className="lbl">Cart</span><span className="n" id="cartN">{cart.length}</span>
+        </button>
+        <a className="btn btn-p btn-sm quote-btn" href="#/s/bulk">Request a quote</a>
+        <button className="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(true)}>
+          <MenuIco />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/* body scroll lock + focus handling shared by the menu and the cart drawer */
+function useModal(open, firstRef, restore) {
+  const was = useRef(false);
+  useEffect(() => {
+    if (open === was.current) return;
+    was.current = open;
+    document.body.style.overflow = open ? "hidden" : "";
+    if (open) { const t = setTimeout(() => firstRef.current && firstRef.current.focus(), 60); return () => clearTimeout(t); }
+    restore();
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+export function Menu({ navKey }) {
+  const { menuOpen, setMenuOpen } = useStore();
+  const closeRef = useRef(null);
+  useModal(menuOpen, closeRef, () => { const b = document.getElementById("menuBtn"); b && b.focus({ preventScroll: true }); });
+  const links = [...NAV, ["#/about", "About", "about"], ["#/contact", "Contact", "contact"]];
+  return (
+    <div className={`menu${menuOpen ? " on" : ""}`} id="menu" role="dialog" aria-modal="true" aria-label="Menu"
+      onClick={e => { if (e.target.closest("a")) setMenuOpen(false); }}>
+      <button className="icon-btn close" ref={closeRef} type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)}><Close /></button>
+      <nav aria-label="Mobile">
+        {links.map(([h, l, r]) => <a key={h} href={h} {...cur(r, navKey)}>{l} <span aria-hidden="true">→</span></a>)}
+      </nav>
+      <div className="mfoot">
+        <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />HSIDC Food Park, Rai, Sonipat, Haryana
+        <a className="btn btn-p" href="#/design/round-cake-base">Design a logo base</a>
+      </div>
+    </div>
+  );
+}
+
+/* enquiries: this prototype never sends forms — it prepares an email */
+export const MailNote = ({ subj, body }) => (
+  <>This prototype does not send forms. <a href={`mailto:${EMAIL}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`}>Open it in your email app</a> or call <a href={TEL}>{PHONE}</a>.</>
+);
+
+export function Footer() {
+  const { toast, setCartOpen } = useStore();
+  const [f, setF] = useState({ n: "", p: "", q: "" });
+  const [ok, setOk] = useState(null);
+  const nRef = useRef(null), pRef = useRef(null);
+  const submit = e => {
+    e.preventDefault();
+    const n = f.n.trim(), ph = f.p.trim();
+    if (!n || !ph) { toast("Please add your name and phone number."); (n ? pRef : nRef).current.focus(); return; }
+    setOk({ subj: "Bulk enquiry — " + n, body: `Name: ${n}\nPhone: ${ph}\nProduct & quantity: ${f.q}` });
+  };
+  const fld = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) });
+  return (
+    <footer className="ft" id="s-bulk" aria-labelledby="ftH">
+      <div className="wrap">
+        <div className="ft-in">
+          <div className="ft-c">
+            <h2 id="ftH">Let’s pack<br /><em>something great.</em></h2>
+            <p>Bulk rates for bakeries, cake shops, cafés, cloud kitchens, caterers and distributors — ask us for carton rates, minimum order and delivery time.</p>
+            <div className="acts"><a className="btn btn-p" href={TEL}>Call {PHONE}</a><a className="btn btn-w" href={`mailto:${EMAIL}`}>Email us</a></div>
+          </div>
+          <form className="bform" id="bform" noValidate onSubmit={submit}>
+            <label>Name<input className="s-in" ref={nRef} type="text" placeholder="Your name" autoComplete="name" {...fld("n")} /></label>
+            <label>Phone<input className="s-in" ref={pRef} type="tel" placeholder="+91" autoComplete="tel" inputMode="tel" {...fld("p")} /></label>
+            <label className="full">Product &amp; quantity<input className="s-in" type="text" placeholder="e.g. 10 cartons of 750 ml kraft containers" {...fld("q")} /></label>
+            <button className="btn btn-p full" type="submit">Send bulk enquiry →</button>
+            <p className="ok" role="status" style={ok ? { display: "block" } : undefined}>{ok && <MailNote {...ok} />}</p>
+          </form>
+        </div>
+        <nav className="ft-links" aria-label="Footer">
+          <a href="#/products">All products</a><a href="#/products/Cake Bases">Cake bases</a><a href="#/products/Pastry Bases">Pastry bases</a>
+          <a href="#/products/Drum Boards">Drum boards</a><a href="#/products/Paper Containers">Paper containers</a>
+          <a href="#/design/round-cake-base">Logo designer</a><a href="#/about">About</a><a href="#/contact">Contact</a>
+          <a href="#" onClick={e => { e.preventDefault(); setCartOpen(true); }}>Cart</a>
+        </nav>
+        <div className="ft-bot"><span className="who"><img src="assets/logo.webp" alt="" width="30" height="32" loading="lazy" />
+          <span>© 2026 Shree Balaji Agro Industries · Plot No. 452, HSIDC Food Park, Rai, Sonipat, Haryana · Prototype — product photos from the 2026–27 catalogue</span></span>
+          <button className="totop" type="button" onClick={() => scrollTo({ top: 0, behavior: REDUCE() ? "auto" : "smooth" })}>Back to top ↑</button></div>
+      </div>
+    </footer>
+  );
+}
+
+export function CartSheet() {
+  const { cart, setCart, cartOpen, setCartOpen, setQuoteMsg } = useStore();
+  const closeRef = useRef(null), lastFocus = useRef(null), x0 = useRef(null);
+  useEffect(() => { if (cartOpen) lastFocus.current = document.activeElement; }, [cartOpen]);
+  useModal(cartOpen, closeRef, () => { const l = lastFocus.current; lastFocus.current = null; l && l.focus && l.focus({ preventScroll: true }); });
+  const setPacks = (i, v) => setCart(cs => cs.map((c, j) => (j === i ? { ...c, packs: Math.max(2, +v || 2) } : c)));
+  const total = cart.reduce((s, c) => s + byId(c.id).from * c.packs, 0);
+  const toQuote = () => setQuoteMsg("Cart:\n" + cart.map(c => `• ${byId(c.id).name} — ${c.size}, ${COLOURS[c.colour].n}${c.custom ? ", with logo" : ""}: ${c.packs} packs`).join("\n"));
+  return (
+    <>
+      <div className={`scrim${cartOpen ? " on" : ""}`} onClick={() => setCartOpen(false)} />
+      {/* swipe the drawer to the right to close it on touch screens */}
+      <aside className={`sheet${cartOpen ? " on" : ""}`} id="sheet" role="dialog" aria-modal="true" aria-labelledby="cartH" aria-hidden={!cartOpen}
+        onTouchStart={e => { x0.current = e.touches[0].clientX; }}
+        onTouchMove={e => { if (x0.current != null && e.touches[0].clientX - x0.current > 90) { x0.current = null; setCartOpen(false); } }}
+        onTouchEnd={() => { x0.current = null; }}>
+        <div className="sh-h"><h2 id="cartH">Your cart ({cart.length})</h2>
+          <button className="icon-btn" ref={closeRef} type="button" aria-label="Close cart" onClick={() => setCartOpen(false)}><Close size={20} w={2} /></button></div>
+        <div className="sh-l">
+          {cart.length ? cart.map((c, i) => {
+            const p = byId(c.id);
+            return (
+              <div className="ci" key={[c.id, c.size, c.colour, !!c.custom].join("|")}>
+                <div className="im"><img src={imgOf(p, c.colour)} alt="" /></div>
+                <div>
+                  <b>{p.name}</b><small>{c.size} · {COLOURS[c.colour].n}{c.custom ? " · with logo" : ""} · from {inr(p.from)} / pack</small>
+                  <div className="row">
+                    <div className="qty">
+                      <button type="button" aria-label="Fewer packs" onClick={() => setPacks(i, c.packs - 1)}>−</button>
+                      <CartQty value={c.packs} onCommit={v => setPacks(i, v)} />
+                      <button type="button" aria-label="More packs" onClick={() => setPacks(i, c.packs + 1)}>+</button>
+                    </div>
+                    <button className="rm" type="button" aria-label={`Remove ${p.name}`} onClick={() => setCart(cs => cs.filter((_, j) => j !== i))}>Remove</button>
+                  </div>
+                </div>
+              </div>
+            );
+          }) : <p className="empty">Your cart is empty — add a product to start a quote.</p>}
+        </div>
+        <div className="sh-f"><div className="sum"><span>Estimate <span className="sample">SAMPLE</span></span><b>{inr(total)}</b></div>
+          <p>Sample prices. No real orders or payments in this prototype — send it to us as a quote request.</p>
+          {cart.length > 0 && <a className="btn btn-p" href="#/contact" onClick={toQuote}>Request quote for these items</a>}</div>
+      </aside>
+    </>
+  );
+}
+/* typed pack count commits on change/blur, like the original input */
+function CartQty({ value, onCommit }) {
+  const [v, setV] = useState(String(value));
+  useEffect(() => setV(String(value)), [value]);
+  return <input value={v} aria-label="Packs" inputMode="numeric" onChange={e => setV(e.target.value)} onBlur={() => onCommit(v)}
+    onKeyDown={e => { if (e.key === "Enter") onCommit(v); }} />;
+}
+
+export function Toast() {
+  const { toastMsg: t } = useStore();
+  return (
+    <div className={`toast${t && !t.off ? " on" : ""}`} role="status" aria-live="polite">
+      {t && (t.title ? <><span className="ck" aria-hidden="true">✓</span><span><strong>{t.title}</strong><span>{t.m}</span></span></> : <span>{t.m}</span>)}
+    </div>
+  );
+}
+
+export function BuyBar({ on }) {
+  const { buybar } = useStore();
+  return (
+    <div className={`buybar${on ? " on" : ""}`}>
+      <div><span>{buybar?.name}</span><b>{buybar?.price}</b></div>
+      <button className="btn btn-p btn-sm" type="button" onClick={() => buybar?.add()}>Add to cart</button>
+    </div>
+  );
+}
