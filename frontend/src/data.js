@@ -59,8 +59,8 @@ export const PHONE="+91 98118 64847",TEL="tel:+919811864847",EMAIL="balajiagroin
 /* restart a one-shot CSS animation class on an element */
 export const replay=(el,cls)=>{if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};
 
-/* smooth horizontal glide for a scrolling tab strip */
-export function glideStrip(tl,to){to=Math.max(0,Math.min(tl.scrollWidth-tl.clientWidth,to));cancelAnimationFrame(tl._g);if(REDUCE()){tl.scrollLeft=to;return}
+/* smooth horizontal glide for a scrolling tab strip (always=true: glide even with reduced motion) */
+export function glideStrip(tl,to,always){to=Math.max(0,Math.min(tl.scrollWidth-tl.clientWidth,to));cancelAnimationFrame(tl._g);if(REDUCE()&&!always){tl.scrollLeft=to;return}
   const from=tl.scrollLeft,d=to-from,T=Math.min(900,450+Math.abs(d)*.6),t0=performance.now();if(Math.abs(d)<1)return;tl.style.scrollSnapType="none";
   const step=now=>{const k=Math.min(1,(now-t0)/T),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;tl.scrollLeft=from+d*e;if(k<1)tl._g=requestAnimationFrame(step);else tl.style.scrollSnapType=""};tl._g=requestAnimationFrame(step)}
 

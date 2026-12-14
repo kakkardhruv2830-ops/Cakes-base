@@ -284,7 +284,7 @@ input,select,textarea{font:inherit;color:inherit}
    ===================================================================== */
 .sec-t{display:flex;flex-direction:column;gap:14px;margin-bottom:28px}
 @media (min-width:1024px){.sec-t{margin-bottom:44px}}
-.rng-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad) * -1) 14px;padding:2px var(--pad) 4px;scroll-snap-type:x proximity}
+.rng-tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad) * -1) 14px;padding:2px var(--pad) 4px;scroll-snap-type:x proximity;scroll-padding-inline:var(--pad)}
 .rng-tabs::-webkit-scrollbar{display:none}
 .rng-tabs button{flex:none;scroll-snap-align:start;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 18px;border-radius:999px;background:var(--mint-2);font:700 15px var(--sans);letter-spacing:-.01em;color:var(--ink);transition:background .6s var(--ease),color .6s var(--ease)}
 .rng-tabs .num{font-size:12px;font-weight:800;opacity:.6}
@@ -783,3 +783,11 @@ form.q .btn{margin-top:16px}
 @media (min-width:1024px){.has-buybar .toast{bottom:24px}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
+/* Owner's choice: the range tabs stay smooth even with reduced motion (overrides the rule above) */
+@media (prefers-reduced-motion:reduce){
+  .rng .rng-tabs button{transition-duration:.6s!important}
+  .rng .rng-tabs .ar{transition-duration:.3s!important}
+  .rng .rng-panel{transition-duration:.4s!important}
+  .rng .swap{animation:swap .8s cubic-bezier(.22,.61,.36,1) both!important}
+  .rng .rng-tabs.auto button[aria-selected="true"]::after{animation:rngT 2.5s linear both!important}
+}

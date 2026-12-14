@@ -363,4 +363,5 @@ Backup of v4 before this change: `../backups/storefront-v3-2026-12-13/index-v4-b
 
 ## v5.2 — range tabs always auto-advance
 - Owner's choice: the "One supplier, five families" tabs now auto-advance every 2.5 s on every device, including when the device has reduced motion turned on. Earlier versions turned the autoplay off for reduced motion.
-- With reduced motion on, the tabs still switch instantly: no slide, fade or progress line. Tapping, focusing, scrolling the tabs or resting the mouse on them still pauses the autoplay.
+- The tabs stay smooth with reduced motion on too: the strip glides, the photo and text fade in, and the progress line runs. That override covers only this section (end of `styles.css`); every other animation still respects reduced motion. Tapping, focusing, scrolling the tabs or resting the mouse on them still pauses the autoplay.
+- Phones: the strip now glides each new tab to the left edge (20 px in, next tab peeking) instead of the centre. Before, scroll-snap pulled the strip back after every glide, which looked like a jerk.

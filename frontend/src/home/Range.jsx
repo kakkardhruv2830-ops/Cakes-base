@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { A, glideStrip, RANGE, REDUCE, replay, tabKey } from "../data.js";
+import { A, glideStrip, RANGE, replay, tabKey } from "../data.js";
 
 /* 3 · THE RANGE — tabbed families.
    The families advance every 2.5 s on every screen size and loop from the last back to 01.
    Runs only while the section is on screen; touch, tap or focus pauses it for 8 s, and a
-   mouse resting on it pauses it. It also runs with reduced motion turned on (owner's choice);
-   then the tabs switch instantly, without the slide and fade. */
+   mouse resting on it pauses it. Owner's choice: it runs, and stays smooth (glide, fade,
+   progress line), even with reduced motion turned on — see the matching rule at the end of styles.css. */
 export function Range() {
   const [idx, setIdx] = useState(0);
   const anim = useRef(false);
@@ -15,9 +15,13 @@ export function Range() {
 
   /* after each change: replay the swap animation and keep the chosen tab in view */
   useEffect(() => {
-    if (anim.current && !REDUCE()) { replay(img.current, "swap"); replay(tx.current, "swap"); }
+    if (anim.current) { replay(img.current, "swap"); replay(tx.current, "swap"); }
+    /* glide to the tab's own snap point (left edge + scroll-padding), so scroll-snap has nothing to correct afterwards */
     const strip = tl.current, t = strip.querySelectorAll('[role="tab"]')[idx];
-    if (strip.scrollWidth > strip.clientWidth) glideStrip(strip, t.offsetLeft - strip.clientWidth / 2 + t.offsetWidth / 2);
+    if (strip.scrollWidth > strip.clientWidth) {
+      const pad = parseFloat(getComputedStyle(strip).scrollPaddingLeft) || 0;
+      glideStrip(strip, strip.scrollLeft + t.getBoundingClientRect().left - strip.getBoundingClientRect().left - pad, true);
+    }
   }, [idx]);
 
   /* autoplay */
