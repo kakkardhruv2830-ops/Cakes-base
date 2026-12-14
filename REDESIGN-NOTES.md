@@ -394,3 +394,7 @@ Owner asked for realistic prices from the web. All prices are now **per piece**,
 | White container 250 ml | 5 | ₹3–₹8 listings (IndiaMART, ExportersIndia) |
 
 These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's own prices. Replace with the owner's real rates when available.
+
+## v5.7 — product page price layout
+- Owner: removed the beige price box. The cost of the chosen quantity (e.g. "₹2,000 · 500 pieces × ₹4 per piece", SAMPLE) now sits right under the description, with "Request bulk rates →" below it. The separate Estimate next to the quantity is gone.
+- Details tab gains "Price per piece: From ₹… SAMPLE".

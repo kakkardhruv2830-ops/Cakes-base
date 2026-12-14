@@ -65,7 +65,10 @@ export function Product({ p }) {
         </div>
         <div className="pp-r">
           <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
-          <div className="pp-price"><span>From</span><b>{inr(p.from)}</b><span>per {perOf(p)}</span><span className="sample">SAMPLE</span><i /><a href="#/contact">Bulk carton rates →</a></div>
+          {/* cost of the chosen quantity, right under the description (no box); per-piece price lives in Details */}
+          <div className="pp-cost"><small>Cost <span className="sample">SAMPLE</span></small><b>{inr(p.from * n)}</b>
+            <span>{n.toLocaleString("en-IN")} {unitOf(p, n)} × {inr(p.from)} per {perOf(p)}</span>
+            <a href="#/contact">Request bulk rates →</a></div>
           <div className="pp-opt">
             <div className="pp-oh"><span>Size <em>· {st.size}{sub && !/mm/.test(p.sizes[0][1]) ? ` (${sub})` : ""}</em></span><small>Range {p.range}</small></div>
             <div className="pp-sizes" role="group" aria-label="Size">
@@ -85,7 +88,7 @@ export function Product({ p }) {
               </div></div>
           )}
           <div className="pp-buy">
-            <div className="pp-bt"><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="pq" value={qty} onChange={setQty} /></div><div className="pp-est"><small>Estimate</small><b>{inr(p.from * n)}</b></div></div>
+            <div className="pp-bt"><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="pq" value={qty} onChange={setQty} /></div></div>
             <BulkCall p={p} />
             <div className="pp-ctas"><button className="btn btn-p" type="button" onClick={add}><Bag />Add to cart</button>
               {p.logo ? <a className="btn btn-o" href={`#/design/${p.id}`}><Pen />Customize with logo</a> : <a className="btn btn-o" href="#/contact">Request a quote</a>}</div>
@@ -98,7 +101,7 @@ export function Product({ p }) {
             </div>
             <div className="pp-panel pp-specs" role="tabpanel" id="ppp-d" aria-labelledby="ppt-d" hidden={tab !== 0}>
               <div><span>Category</span><b>{p.cat}</b></div>{p.material && <div><span>Material</span><b>{p.material}</b></div>}
-              <div><span>Sizes</span><b>{p.range}</b></div><div><span>Colours</span><b>{p.colours.map(c => COLOURS[c].n).join(", ")}{p.mixed ? " (mixed)" : ""}</b></div></div>
+              <div><span>Price per {perOf(p)}</span><b>From {inr(p.from)} <span className="sample">SAMPLE</span></b></div><div><span>Sizes</span><b>{p.range}</b></div><div><span>Colours</span><b>{p.colours.map(c => COLOURS[c].n).join(", ")}{p.mixed ? " (mixed)" : ""}</b></div></div>
             <p className="pp-panel" role="tabpanel" id="ppp-l" aria-labelledby="ppt-l" hidden={tab !== 1}>
               {p.logo ? <>Send us your logo and we print it on this product for bulk orders. Use <b>Customize with logo</b> to preview it, then send an enquiry for the carton rate.</>
                 : "Logo printing on this product is on request — ask us when you send an enquiry."}</p>
