@@ -398,3 +398,7 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 ## v5.7 — product page price layout
 - Owner: removed the beige price box. The cost of the chosen quantity (e.g. "₹2,000 · 500 pieces × ₹4 per piece", SAMPLE) now sits right under the description, with "Request bulk rates →" below it. The separate Estimate next to the quantity is gone.
 - Details tab gains "Price per piece: From ₹… SAMPLE".
+
+## v5.8 — new footer
+- Owner: footer rebuilt in the style of the earlier Netlify version: dark green, big "Bases, boards & containers — made to impress." headline with Call / See all products buttons, 4 columns (brand, Products, Company, Factory address + phone + email), large outlined SHREE BALAJI wordmark, and a bottom bar with © and a round Back-to-top button.
+- The bulk enquiry form is kept inside the footer (id s-bulk, so "Request a quote" links still land on it), restyled for the dark background.

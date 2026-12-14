@@ -85,31 +85,45 @@ export function Footer() {
   };
   const fld = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) });
   return (
-    <footer className="ft" id="s-bulk" aria-labelledby="ftH">
+    <footer className="ft ft2" id="s-bulk" aria-labelledby="ftH">
       <div className="wrap">
-        <div className="ft-in">
-          <div className="ft-c">
-            <h2 id="ftH">Let’s pack<br /><em>something great.</em></h2>
-            <p>Bulk rates for bakeries, cake shops, cafés, cloud kitchens, caterers and distributors — ask us for carton rates, minimum order and delivery time.</p>
-            <div className="acts"><a className="btn btn-p" href={TEL}>Call {PHONE}</a><a className="btn btn-w" href={`mailto:${EMAIL}`}>Email us</a></div>
-          </div>
+        <div className="ft-top">
+          <h2 id="ftH">Bases, boards &amp; containers — <span>made to impress.</span></h2>
+          <div className="acts"><a className="btn btn-p" href={TEL}>Call {PHONE} <span className="ar" aria-hidden="true">→</span></a>
+            <a className="btn btn-ow" href="#/products">See all products</a></div>
+        </div>
+        {/* bulk enquiry (other pages link here as #/s/bulk) */}
+        <div className="ft-q">
+          <div><h3>Bulk enquiry</h3><p>Bakeries, cake shops, cafés, cloud kitchens, caterers and distributors — ask for carton rates, minimum order and delivery time.</p></div>
           <form className="bform" id="bform" noValidate onSubmit={submit}>
             <label>Name<input className="s-in" ref={nRef} type="text" placeholder="Your name" autoComplete="name" {...fld("n")} /></label>
             <label>Phone<input className="s-in" ref={pRef} type="tel" placeholder="+91" autoComplete="tel" inputMode="tel" {...fld("p")} /></label>
-            <label className="full">Product &amp; quantity<input className="s-in" type="text" placeholder="e.g. 10 cartons of 750 ml kraft containers" {...fld("q")} /></label>
+            <label className="full">Product &amp; quantity<input className="s-in" type="text" placeholder="e.g. 1,000 pieces of 10&quot; round cake base" {...fld("q")} /></label>
             <button className="btn btn-p full" type="submit">Send bulk enquiry →</button>
             <p className="ok" role="status" style={ok ? { display: "block" } : undefined}>{ok && <MailNote {...ok} />}</p>
           </form>
         </div>
-        <nav className="ft-links" aria-label="Footer">
-          <a href="#/products">All products</a><a href="#/products/Cake Bases">Cake bases</a><a href="#/products/Pastry Bases">Pastry bases</a>
-          <a href="#/products/Drum Boards">Drum boards</a><a href="#/products/Paper Containers">Paper containers</a>
-          <a href="#/design/round-cake-base">Logo designer</a><a href="#/about">About</a><a href="#/contact">Contact</a>
-          <a href="#" onClick={e => { e.preventDefault(); setCartOpen(true); }}>Cart</a>
-        </nav>
-        <div className="ft-bot"><span className="who"><img src="assets/logo.webp" alt="" width="30" height="32" loading="lazy" />
-          <span>© 2026 Shree Balaji Agro Industries · Plot No. 452, HSIDC Food Park, Rai, Sonipat, Haryana · Prototype — product photos from the 2026–27 catalogue</span></span>
-          <button className="totop" type="button" onClick={() => scrollTo({ top: 0, behavior: REDUCE() ? "auto" : "smooth" })}>Back to top ↑</button></div>
+        <div className="fgrid">
+          <div className="fb">
+            <a className="fbrand" href="#/"><img src="assets/logo.webp" alt="" width="32" height="35" loading="lazy" /><span><b>SHREE BALAJI</b><small>AGRO INDUSTRIES</small></span></a>
+            <p>Food-grade paper and board products for bakeries and food businesses. Moulding paper &amp; board into masterpieces.</p>
+          </div>
+          <nav aria-label="Products"><h4>Products</h4><ul>
+            <li><a href="#/products/Cake Bases">Cake Bases</a></li><li><a href="#/products/Pastry Bases">Pastry Bases</a></li>
+            <li><a href="#/products/Drum Boards">Drum Boards</a></li><li><a href="#/products/Paper Containers">Paper Containers</a></li></ul></nav>
+          <nav aria-label="Company"><h4>Company</h4><ul>
+            <li><a href="#/about">About Us</a></li><li><a href="#/contact">Contact Us</a></li>
+            <li><a href="#/design/round-cake-base">Logo designer</a></li>
+            <li><a href="#" onClick={e => { e.preventDefault(); setCartOpen(true); }}>Cart</a></li></ul></nav>
+          <div className="fc"><h4>Factory</h4>
+            <p>Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)</p>
+            <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a></div>
+        </div>
+        <svg className="ft-word" viewBox="0 0 1000 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          <text x="2" y="118" textLength="996" lengthAdjust="spacing">SHREE BALAJI</text></svg>
+        <div className="fbot"><span>© 2026 Shree Balaji Agro Industries · Product photos from the 2026–27 catalogue</span>
+          <button className="totop" type="button" onClick={() => scrollTo({ top: 0, behavior: REDUCE() ? "auto" : "smooth" })}>Back to top <i aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg></i></button></div>
       </div>
     </footer>
   );
