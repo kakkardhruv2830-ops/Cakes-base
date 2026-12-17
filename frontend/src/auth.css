@@ -16,34 +16,36 @@
 .au-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;max-width:1440px;margin:0 auto;padding:0 20px}
 .au-show{display:grid;justify-items:center;min-width:0}
 .au-intro{display:none;text-align:center}
-.au-side{display:grid;justify-items:center;min-width:0}
+.au-side{display:grid;justify-items:center;align-content:start;gap:16px;min-width:0}
 
-/* ---------- product composition ---------- */
-.au-scene{position:relative;width:clamp(232px,66vw,290px);aspect-ratio:10/7.4;margin:0 auto;isolation:isolate}
+/* ---------- product composition (follows the approved mockup) ---------- */
+.au-scene{position:relative;width:clamp(264px,80vw,340px);aspect-ratio:10/6.6;margin:0 auto;isolation:isolate}
 .au-p{position:absolute;height:auto;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none;
-  filter:drop-shadow(0 10px 12px rgba(74,56,30,.16)) drop-shadow(0 2px 3px rgba(74,56,30,.14))}
+  filter:drop-shadow(0 12px 14px rgba(74,56,30,.18)) drop-shadow(0 2px 3px rgba(74,56,30,.16))}
 /* back row, standing */
-.s-drum{left:3%;bottom:31%;width:46%;z-index:1}
-.s-rbk{left:30%;bottom:30%;width:36%;z-index:2}
-.s-sqg{left:55%;bottom:33%;width:40%;z-index:1}
-/* on the platforms */
-.s-kraft{left:10%;bottom:30%;width:40%;z-index:6}
-.s-white{left:50%;bottom:20%;width:29%;z-index:6}
-.s-rgf{left:73%;bottom:9.5%;width:26%;z-index:7}
+.s-drum{left:8%;bottom:31%;width:35%;z-index:1}
+.s-rbk{left:28%;bottom:33%;width:32%;z-index:2}
+.s-sqg{left:52%;bottom:38%;width:34%;z-index:1}
+/* containers on the stone blocks: kraft on the right block, white on the left block in front */
+.s-kraft{left:48%;bottom:31%;width:30%;z-index:5}
+.s-white{left:13%;bottom:22%;width:29%;z-index:7}
 /* front, lying flat */
-.s-pastry{left:-2%;bottom:-1%;width:36%;z-index:9}
-.s-sqb{left:40%;bottom:-3%;width:30%;z-index:9}
-/* cream stone platforms (pure CSS, so nothing is painted onto a product) */
-.au-stone{position:absolute;display:block;border-radius:4px 4px 6px 6px;
+.s-pastry{left:-1%;bottom:0;width:30%;z-index:9}
+.s-pwhite{left:31%;bottom:-1%;width:17%;z-index:9}
+.s-rgf{left:59%;bottom:2%;width:32%;z-index:8}
+.au-sprig{position:absolute;right:1%;bottom:17%;width:13%;z-index:8;transform:rotate(-8deg);filter:drop-shadow(0 4px 4px rgba(60,80,30,.18))}
+/* cream stone blocks (pure CSS, so nothing is painted onto a product) */
+.au-stone{position:absolute;display:block;border-radius:3px 3px 5px 5px;
   background:
-    radial-gradient(60% 40% at 30% 30%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),
-    linear-gradient(115deg,rgba(214,204,186,.0) 40%,rgba(196,184,163,.35) 46%,rgba(214,204,186,0) 52%),
-    linear-gradient(180deg,#f3ede2 0%,#e6dccb 100%);
-  box-shadow:0 14px 22px -12px rgba(92,72,42,.35),inset 0 1px 0 rgba(255,255,255,.8)}
-.au-stone::before{content:"";position:absolute;left:0;right:0;top:0;height:16%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#fbf8f2,#efe8dc)}
-.st-a{left:6%;bottom:14%;width:47%;height:17%;z-index:5}
-.st-b{left:45%;bottom:6%;width:40%;height:15%;z-index:5}
-.st-c{left:-4%;bottom:0;width:108%;height:12%;z-index:3;border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(120,92,52,.16),rgba(120,92,52,0) 70%);box-shadow:none}
+    radial-gradient(70% 60% at 25% 20%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),
+    linear-gradient(110deg,rgba(196,184,163,0) 38%,rgba(196,184,163,.32) 44%,rgba(196,184,163,0) 50%),
+    linear-gradient(180deg,#efe6d6 0%,#e0d3bd 100%);
+  box-shadow:0 18px 26px -14px rgba(92,72,42,.4),inset 0 -1px 0 rgba(150,128,96,.25)}
+.au-stone::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:34%;border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg,#fbf7ef,#f0e8da);transform-origin:bottom;transform:skewX(-14deg) translateX(4%)}
+.st-a{left:0;bottom:12%;width:50%;height:14%;z-index:6}
+.st-b{left:42%;bottom:21%;width:45%;height:13%;z-index:4}
+.st-c{left:-8%;bottom:-2%;width:116%;height:14%;z-index:3;border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(120,92,52,.18),rgba(120,92,52,0) 70%);box-shadow:none}
 .st-c::before{display:none}
 
 /* ---------- card ---------- */
@@ -127,15 +129,14 @@
 /* ---------- tablet ---------- */
 @media (min-width:600px){
   .au-card{padding:28px 32px 24px}
-  .au-scene{width:min(400px,62vw)}
+  .au-scene{width:min(460px,70vw)}
   .au-ben{grid-template-columns:repeat(4,1fr)}
 }
 @media (min-width:768px){
   .au{padding:24px 0 34px}
   .au-grid{padding:0 32px}
   .au-intro{display:block;margin:0 0 6px}
-  .au-hero{font:400 clamp(36px,5vw,54px)/1.04 var(--serif);color:var(--g);letter-spacing:-.01em}
-  .au-hero span{font-style:italic}
+  .au-hero{font:italic 400 clamp(38px,5.2vw,56px)/1.04 var(--serif);color:var(--g);letter-spacing:-.01em;max-width:12ch;margin:0 auto}
   .au-cats{font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);line-height:1.9}
   .au-cats i{font-style:normal;margin:0 .35em}
   .au-sub{font-size:17px;color:var(--ink-2);max-width:34ch;margin:0 auto}
@@ -220,3 +221,20 @@
 }
 /* small laptops: keep "Administrator Login" on one line in the narrower card */
 @media (min-width:1000px) and (max-width:1199px){.adp-card{padding:30px 28px 24px}.adp-card h1{font-size:32px}}
+
+/* ---------- one card: login and signup forms swap in place ---------- */
+.au-swap{animation:au-swap .28s ease-out}
+@keyframes au-swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.au-card,.au-side{scroll-margin-top:calc(var(--hdr,64px) + 12px)}
+.au-su .au-lead{margin-bottom:12px}
+.au-pair{display:grid;gap:0 14px}
+@media (min-width:560px){.au-pair{grid-template-columns:1fr 1fr}}
+@media (min-width:1000px){
+  .au-card{padding:26px clamp(28px,3vw,44px) 20px}
+  .au-logo{height:62px}
+  .au-h{font-size:clamp(40px,3.3vw,50px)}
+  .au-lead{margin-bottom:14px}
+  .au-or{margin-top:10px}
+  .au-su .fld-in input{min-height:48px}
+  .au-scene{width:min(100%,760px)}
+}

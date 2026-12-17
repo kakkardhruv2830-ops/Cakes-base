@@ -19,7 +19,7 @@ export function AuthView({ v, b, n }) {
     <section className={on ? "on" : undefined} id="v-auth" aria-label="Account access">
       {on && (v === "legal"
         ? <div className="page wrap"><div className="auth" key={`${v}-${b}-${n}`}><Legal kind={b} /></div></div>
-        : <div className="au" key={`${v}-${b}-${n}`}>{v === "login" ? <Login next={b} /> : <Signup next={b} />}</div>)}
+        : <div className="au" key={`${b}-${n}`}><AuthPage focus={v} next={b} /></div>)}
     </section>
   );
 }
@@ -33,22 +33,6 @@ function Benefits() {
     <ul className="au-ben" aria-label="Why HAWK">
       {BENEFITS.map(([Ico, a, b]) => <li key={a}><Ico size={30} /><span>{a}<br />{b}</span></li>)}
     </ul>
-  );
-}
-
-/* the two-column frame shared by login and signup */
-function Frame({ intro, otp, children, after }) {
-  return (
-    <>
-      <div className={`au-grid${otp ? " is-otp" : ""}`}>
-        <div className="au-show">
-          <div className="au-intro" aria-hidden={otp || undefined}>{intro}</div>
-          <AuthScene />
-        </div>
-        <div className="au-side">{children}</div>
-      </div>
-      {after}
-    </>
   );
 }
 
@@ -210,108 +194,127 @@ function useSender(otp, toast, onFieldErr, setMsg) {
   return [sending, go];
 }
 
-function Login({ next }) {
+/* Login and "Create an Account" on one page (owner-approved design, Dec 2026):
+   product scene on the left; on the right ONE card that swaps between the login and signup forms
+   ("Create an Account" / "Login" switch it in place; the address follows without reloading the page).
+   Whichever flow asks for a code, the right column switches to the shared "Verify Your Email" screen. */
+function AuthPage({ focus, next }) {
   const { signedIn, toast, user } = useStore();
-  const [email, setEmail] = useState(() => { const e = sessionStorage.getItem(PREFILL) || ""; sessionStorage.removeItem(PREFILL); return e; });
-  const [eErr, setEErr] = useState(null), [msg, setMsg] = useState(null);
-  const otp = useOtp("login");
-  const ref = useRef(null);
-  const [sending, send] = useSender(otp, toast, x => { if (x.data?.field === "email") { setEErr(x.message); return true; } return false; }, setMsg);
+  const [email, setEmail] = useState(() => sessionStorage.getItem(PREFILL) || "");
+  /* read once, then clear (in an effect, so a double-run initializer in dev still sees it) */
+  useEffect(() => { sessionStorage.removeItem(PREFILL); }, []);
+  const [mode, setMode] = useState(focus === "signup" ? "signup" : "login");
+  const [eErr, setEErr] = useState(null), [lMsg, setLMsg] = useState(null);
+  const [f, setF] = useState({ name: "", email: "", terms: false });
+  const [err, setErr] = useState({}), [sMsg, setSMsg] = useState(null);
+  const login = useOtp("login"), signup = useOtp("signup");
+  const lRef = useRef(null), sRef = useRef(null);
+  const [lSending, lSend] = useSender(login, toast, x => { if (x.data?.field === "email") { setEErr(x.message); return true; } return false; }, setLMsg);
+  const [sSending, sSend] = useSender(signup, toast, x => {
+    const k = { acceptTerms: "terms" }[x.data?.field] || x.data?.field;
+    if (k && k in f) { setErr(y => ({ ...y, [k]: x.message })); return true; } return false;
+  }, setSMsg);
   const doneRef = useRef(false);
   useEffect(() => { if (user && !doneRef.current) location.replace(nextHash(next)); }, [user, next]);
-  const request = e => {
-    e?.preventDefault();
-    if (!emailOk(email)) { setEErr("Please enter a valid email address."); firstBad(ref); return; }
-    send({ email: email.trim() }, !!otp.ch);
+  const sideRef = useRef(null);
+  /* keep the card's top in view and put the cursor in its first field */
+  const toCard = id => setTimeout(() => {
+    const r = sideRef.current?.getBoundingClientRect();
+    if (r && r.top < 60) sideRef.current.scrollIntoView({ block: "start", behavior: "smooth" });
+    document.getElementById(id)?.focus({ preventScroll: true });
+  }, 40);
+  /* swap the form inside the one card; replaceState changes the address without remounting the page */
+  const swap = m => {
+    setMode(m); setLMsg(null); setSMsg(null); setEErr(null); setErr({});
+    const h = (m === "signup" ? "#/signup" : "#/login") + (next === "checkout" ? "/checkout" : "");
+    history.replaceState(history.state, "", h);
+    document.title = (m === "signup" ? "Create account" : "Log in") + " — Hawk";
+    toCard(m === "signup" ? "su-n" : "li-e");
   };
-  const verify = c => otp.verify(c, async r => {
+
+  const requestLogin = e => {
+    e?.preventDefault();
+    if (!emailOk(email)) { setEErr("Please enter a valid email address."); firstBad(lRef); return; }
+    lSend({ email: email.trim() }, !!login.ch);
+  };
+  const verifyLogin = c => login.verify(c, async r => {
     doneRef.current = true;
     await signedIn(r.user);
     toast(next === "checkout" ? "Your cart is saved — let's finish your order." : "You're now logged in.", `Login successful${r.user.name ? " — welcome back, " + r.user.name.split(" ")[0] : ""}`);
     location.hash = nextHash(next);
   });
-  const change = () => { otp.reset(); setMsg(null); setTimeout(() => document.getElementById("li-e")?.focus(), 60); };
-  const intro = (
-    <>
-      <h2 className="au-hero">Premium Food <span>Packaging</span></h2>
-      <Divider />
-      <p className="au-cats">Cake Bases <i>•</i> Pastry Bases <i>•</i> Drum Boards<br />Paper Containers</p>
-    </>
-  );
-  return (
-    <Frame intro={intro} otp={!!otp.ch} after={<Benefits />}>
-      {otp.ch
-        ? <OtpScreen otp={otp} onVerify={verify} onResend={() => request()} onChangeEmail={change} resending={sending} />
-        : <form className="au-card" ref={ref} noValidate onSubmit={request} aria-labelledby="li-h">
-            <Logo />
-            <h1 className="au-h swash" id="li-h">Welcome Back</h1>
-            <p className="au-lead">{next === "checkout" ? "Log in to finish your order — your cart is saved." : "Login to your HAWK account with Email OTP"}</p>
-            <Msg m={msg} />
-            <Field id="li-e" label="Email Address" type="email" autoComplete="email" inputMode="email" placeholder="Enter your email address" error={eErr} icon={MailIco}
-              value={email} onChange={e => { setEmail(e.target.value); if (eErr) setEErr(null); }} enterKeyHint="send" />
-            <button className="btn btn-p au-btn" type="submit" disabled={sending} aria-busy={sending || undefined}>
-              {sending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
-            <p className="au-or"><span>or</span></p>
-            <p className="au-alt">New to HAWK? <a href={next === "checkout" ? "#/signup/checkout" : "#/signup"}>Create an Account</a></p>
-            <p className="au-alt"><a className="au-back" href="#/products"><ArrowL size={18} /> Continue Shopping</a></p>
-          </form>}
-    </Frame>
-  );
-}
-
-function Signup({ next }) {
-  const { toast, user } = useStore();
-  const [f, setF] = useState({ name: "", email: "", terms: false });
-  const [err, setErr] = useState({}), [msg, setMsg] = useState(null);
-  const otp = useOtp("signup");
-  const ref = useRef(null);
-  const [sending, send] = useSender(otp, toast, x => {
-    const k = { acceptTerms: "terms" }[x.data?.field] || x.data?.field;
-    if (k && k in f) { setErr(y => ({ ...y, [k]: x.message })); return true; } return false;
-  }, setMsg);
-  useEffect(() => { if (user) location.replace(nextHash(next)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const set = k => e => { const v = e.target.type === "checkbox" ? e.target.checked : e.target.value; setF(x => ({ ...x, [k]: v })); if (err[k]) setErr(x => ({ ...x, [k]: null })); };
-  const request = e => {
+  const requestSignup = e => {
     e?.preventDefault();
     const er = { name: f.name.trim().length < 2 ? "Please enter your full name." : null, email: !emailOk(f.email) ? "Please enter a valid email address." : null,
       terms: !f.terms ? "Please accept the Terms & Conditions and Privacy Policy." : null };
-    if (Object.values(er).some(Boolean)) { setErr(er); firstBad(ref); return; }
-    send({ name: f.name.trim(), email: f.email.trim(), acceptTerms: true }, !!otp.ch);
+    if (Object.values(er).some(Boolean)) { setErr(er); firstBad(sRef); return; }
+    sSend({ name: f.name.trim(), email: f.email.trim(), acceptTerms: true }, !!signup.ch);
   };
-  const verify = c => otp.verify(c, async r => {
-    sessionStorage.setItem(PREFILL, r.email);
+  const verifySignup = c => signup.verify(c, async r => {
+    /* account created: back to the login card with the verified email filled in */
+    signup.reset(); setF({ name: "", email: "", terms: false }); setEmail(r.email); setEErr(null);
     toast("Your email is verified. Log in with your email to continue.", "Account created successfully");
-    location.hash = next === "checkout" ? "#/login/checkout" : "#/login";
+    swap("login");
   });
-  const change = () => { otp.reset(); setMsg(null); setTimeout(() => document.getElementById("su-e")?.focus(), 60); };
-  const intro = (
-    <>
-      <h2 className="au-hero">Create Your <span>HAWK Account</span></h2>
-      <Divider />
-      <p className="au-sub">Register with your email and verify with OTP to start ordering.</p>
-    </>
-  );
+  const back = (o, id) => () => { o.reset(); setLMsg(null); setSMsg(null); toCard(id); };
+  const goSignup = e => { e.preventDefault(); swap("signup"); };
+  const goLogin = e => { e.preventDefault(); swap("login"); };
+  const otp = login.ch ? login : signup.ch ? signup : null;
+  /* bring the code screen into view on phones (the card sits under the product scene there) */
+  useEffect(() => { if (otp) sideRef.current?.scrollIntoView({ block: "start" }); }, [otp]);
+
   return (
-    <Frame intro={intro} otp={!!otp.ch}>
-      {otp.ch
-        ? <OtpScreen otp={otp} onVerify={verify} onResend={() => request()} onChangeEmail={change} resending={sending} />
-        : <form className="au-card" ref={ref} noValidate onSubmit={request} aria-labelledby="su-h">
-            <Logo />
-            <h1 className="au-h swash" id="su-h">Create an Account</h1>
-            <p className="au-lead">{next === "checkout" ? "Create an account to finish your order — your cart is saved." : "Join HAWK in a few simple steps."}</p>
-            <Msg m={msg} />
-            <Field id="su-n" label="Full Name" autoComplete="name" placeholder="Enter your full name" icon={UserLine} error={err.name} value={f.name} onChange={set("name")} />
-            <Field id="su-e" label="Email Address" type="email" autoComplete="email" inputMode="email" placeholder="Enter your email address" icon={MailIco} error={err.email} value={f.email} onChange={set("email")} />
-            <div className={`fld chk au-chk${err.terms ? " bad" : ""}`}>
-              <label className="chk-l"><input type="checkbox" checked={f.terms} onChange={set("terms")} aria-invalid={!!err.terms || undefined} aria-describedby={err.terms ? "su-t-e" : undefined} />
-                <span>I agree to the <a href="#/legal/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="#/legal/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
-              {err.terms && <p className="fld-e" id="su-t-e" role="alert">{err.terms}</p>}
-            </div>
-            <button className="btn btn-p au-btn" type="submit" disabled={sending} aria-busy={sending || undefined}>
-              {sending ? <><Spinner />Sending OTP…</> : <>Send Verification OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
-            <p className="au-alt">Already have an account? <a href={next === "checkout" ? "#/login/checkout" : "#/login"}>Login</a></p>
-          </form>}
-    </Frame>
+    <>
+      <div className={`au-grid${otp ? " is-otp" : ""}`}>
+        <div className="au-show">
+          <div className="au-intro">
+            <h2 className="au-hero">Premium Food Packaging</h2>
+            <Divider />
+            <p className="au-cats">Cake Bases <i>•</i> Pastry Bases <i>•</i> Drum Boards<br />Paper Containers</p>
+          </div>
+          <AuthScene />
+        </div>
+        <div className="au-side" ref={sideRef}>
+          {otp === login && <OtpScreen otp={login} onVerify={verifyLogin} onResend={() => requestLogin()} onChangeEmail={back(login, "li-e")} resending={lSending} />}
+          {otp === signup && <OtpScreen otp={signup} onVerify={verifySignup} onResend={() => requestSignup()} onChangeEmail={back(signup, "su-e")} resending={sSending} />}
+          {!otp && mode === "login" &&
+            <form className="au-card au-swap" key="login" ref={lRef} noValidate onSubmit={requestLogin} aria-labelledby="li-h">
+              <Logo />
+              <h1 className="au-h" id="li-h">Welcome Back</h1>
+              <p className="au-lead">{next === "checkout" ? "Log in to finish your order — your cart is saved." : "Login to your HAWK account with Email OTP"}</p>
+              <Msg m={lMsg} />
+              <Field id="li-e" label="Email Address" type="email" autoComplete="email" inputMode="email" placeholder="Enter your email address" error={eErr} icon={MailIco}
+                value={email} onChange={e => { setEmail(e.target.value); if (eErr) setEErr(null); }} enterKeyHint="send" />
+              <button className="btn btn-p au-btn" type="submit" disabled={lSending} aria-busy={lSending || undefined}>
+                {lSending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
+              <p className="au-or"><span>or</span></p>
+              <p className="au-alt">New to HAWK? <a href={next === "checkout" ? "#/signup/checkout" : "#/signup"} onClick={goSignup}>Create an Account</a></p>
+              <p className="au-alt"><a className="au-back" href="#/products"><ArrowL size={18} /> Continue Shopping</a></p>
+            </form>}
+          {!otp && mode === "signup" &&
+            <form className="au-card au-su au-swap" key="signup" ref={sRef} noValidate onSubmit={requestSignup} aria-labelledby="su-h">
+              <Logo />
+              <h1 className="au-h" id="su-h">Create an Account</h1>
+              <p className="au-lead">{next === "checkout" ? "New here? Create an account to finish your order — your cart is saved." : "Register with your email and verify with OTP to start ordering."}</p>
+              <Msg m={sMsg} />
+              <div className="au-pair">
+                <Field id="su-n" label="Full Name" autoComplete="name" placeholder="Enter your full name" icon={UserLine} error={err.name} value={f.name} onChange={set("name")} />
+                <Field id="su-e" label="Email Address" type="email" autoComplete="email" inputMode="email" placeholder="Enter your email address" icon={MailIco} error={err.email} value={f.email} onChange={set("email")} />
+              </div>
+              <div className={`fld chk au-chk${err.terms ? " bad" : ""}`}>
+                <label className="chk-l"><input type="checkbox" checked={f.terms} onChange={set("terms")} aria-invalid={!!err.terms || undefined} aria-describedby={err.terms ? "su-t-e" : undefined} />
+                  <span>I agree to the <a href="#/legal/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="#/legal/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+                {err.terms && <p className="fld-e" id="su-t-e" role="alert">{err.terms}</p>}
+              </div>
+              <button className="btn btn-p au-btn" type="submit" disabled={sSending} aria-busy={sSending || undefined}>
+                {sSending ? <><Spinner />Sending OTP…</> : <>Send Verification OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
+              <p className="au-alt">Already have an account? <a href={next === "checkout" ? "#/login/checkout" : "#/login"} onClick={goLogin}>Login</a></p>
+            </form>}
+        </div>
+      </div>
+      <Benefits />
+    </>
   );
 }
 

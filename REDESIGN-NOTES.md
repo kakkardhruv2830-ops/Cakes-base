@@ -472,3 +472,12 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 - Real phones and the on-screen keyboard (tested in an emulated mobile viewport only).
 - At 320 px the code boxes are 39 px wide, under the 44 px touch-target rule; six boxes cannot reach 44 px at that width. They are 48 px tall and focus moves automatically, so they rarely need tapping.
 - The product scene is layered cut-outs on CSS platforms; a real composition photo would look more premium (requested in `frontend/ASSETS-NEEDED.md` §9).
+
+## v6.1 — Sign-in page: one card, scene as in the owner's mockup (Dec 2026)
+
+- `#/login` and `#/signup` are now one page with one card. "Create an Account" swaps the login form for the signup form inside the same card; "Login" swaps it back. The address and tab title follow (`history.replaceState`, so the page doesn't reload). `/checkout` is kept in the address when the visitor came from checkout.
+- After a signup code is verified, the card returns to the login form with the verified email filled in and focused, plus the "Account created successfully" toast.
+- The code screen ("Verify Your Email") replaces the card and scrolls into view on phones.
+- Product scene recomposed to follow the mockup: gold, black and gold-square bases standing at the back; white and kraft containers on cream stone blocks (pure CSS); gold and white handled pastry bases and a gold round base in front; a drawn leaf sprig (decoration, not a product). Added `assets/auth/pastry-handle-white.webp`, cropped from the genuine `pr-round-white.webp` cut-out, not altered.
+- Hero heading is fully italic, as in the mockup. On wider screens the signup form puts Full Name and Email side by side.
+- Tested: 320, 360, 375, 390, 414, 768, 1024, 1440 and 1920 px in both modes, no overflow and no element past the screen edge. Tested signup validation, signup with a real code, then login with a real code (wrong code first) through to `#/account`. Tested `#/signup/checkout` → verify → `#/login/checkout` with the email pre-filled. All tests ran against a copy of the database.
