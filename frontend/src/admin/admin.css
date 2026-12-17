@@ -88,7 +88,7 @@ html.ad-lock { overflow: hidden; }
 .ad-bell i { position: absolute; top: 10px; right: 11px; width: 9px; height: 9px; border-radius: 50%; background: #2e9a5c; border: 2px solid var(--ivory); }
 .ad-prof { display: flex; align-items: center; gap: 10px; border: 0; background: none; cursor: pointer; padding: 4px; border-radius: 12px; min-height: 44px; }
 .ad-prof:hover { background: rgba(0, 0, 0, .04); }
-.ad-prof span { display: none; text-align: left; line-height: 1.25; }
+.ad-prof span:not(.ad-av) { display: none; text-align: left; line-height: 1.25; }
 .ad-prof b { display: block; font-size: 14px; }
 .ad-prof small { color: var(--mute); font-size: 12px; }
 .ad-prof > svg { display: none; color: var(--mute); }
@@ -106,7 +106,7 @@ html.ad-lock { overflow: hidden; }
   .ad-side { position: sticky; top: 0; height: 100vh; height: 100dvh; transform: none; max-width: none; }
   .ad-burger, .ad-top-logo, .ad-scrim-nav { display: none; }
   .ad-top { padding: 14px 32px; min-height: 76px; }
-  .ad-prof span, .ad-prof > svg { display: block; }
+  .ad-prof span:not(.ad-av), .ad-prof > svg { display: block; }
   .ad-main { padding: 30px 32px 80px; }
 }
 
@@ -318,7 +318,7 @@ html:has(.ad-savebar):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe-ar
 .ad-pg.on { background: var(--g); border-color: var(--g); color: #fff; }
 .ad-pg:disabled { opacity: .4; cursor: not-allowed; }
 .ad-pg-gap { padding: 0 4px; color: var(--mute); }
-.ad-size select { width: auto !important; min-height: 40px !important; }
+.ad-size select { width: auto !important; min-height: 44px !important; }
 .ad-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0; font-size: 14px; }
 .ad-dl dt { color: var(--mute); }
 .ad-dl dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
@@ -383,7 +383,7 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 .ad-donut li b { font-variant-numeric: tabular-nums; }
 .ad-donut .ctr { font: 400 30px var(--serif); fill: var(--ink); }
 .ad-donut .ctr-s { font: 600 11px var(--sans); fill: var(--mute); letter-spacing: .06em; text-transform: uppercase; }
-.ad-lowlist { list-style: none; margin: 0; padding: 0; display: grid; }
+.ad-lowlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
 .ad-lowlist li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line2); }
 .ad-lowlist li:last-child { border: 0; }
 .ad-lowlist li > div { flex: 1; min-width: 0; }
@@ -468,7 +468,7 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 .ad-qty { font-variant-numeric: tabular-nums; font-weight: 700; }
 .ad-vrows { margin: 6px 0 0; display: grid; gap: 6px; }
 .ad-vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--cream); font-size: 13px; }
-.ad-icards { display: grid; gap: 12px; padding: 12px; }
+.ad-icards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; }
 .ad-icard { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--card); display: grid; gap: 12px; }
 .ad-icard-h { display: flex; gap: 12px; align-items: flex-start; }
 .ad-icard-h > div { flex: 1; min-width: 0; }
@@ -548,7 +548,8 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 .ad-stabs a { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink2); text-decoration: none; font-weight: 650; font-size: 14px; transition: all .15s; }
 .ad-stabs a:hover { border-color: #cfc5ad; color: var(--ink); }
 .ad-stabs a[aria-current] { background: var(--g); border-color: var(--g); color: #fff; }
-.ad-sgrid { display: grid; gap: 16px; }
+.ad-sgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ad fieldset { min-width: 0; }
 @media (min-width: 1100px) { .ad-sgrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .ad-sgrid > .span { grid-column: 1 / -1; } }
 .ad-logobox { display: grid; gap: 14px; }
 @media (min-width: 600px) { .ad-logobox { grid-template-columns: 200px 1fr; align-items: center; } }
@@ -562,7 +563,7 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 .ad-color input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
 .ad-color input[type=color]::-webkit-color-swatch { border: 1px solid rgba(0, 0, 0, .12); border-radius: 10px; }
 .ad-color span { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 650; }
-.ad-color input[type=text] { width: 100px !important; min-height: 38px !important; font-family: ui-monospace, monospace; font-size: 13px; }
+.ad-color input[type=text] { width: 100px !important; min-height: 44px !important; font-family: ui-monospace, monospace; font-size: 13px; }
 .ad-tprev { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
 .ad-tprev header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
 .ad-tprev header b { font-size: 18px; letter-spacing: .06em; }
@@ -636,3 +637,18 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
 /* Admin Users table: actions stay reachable while the table scrolls sideways */
 .ad-utbl th:last-child, .ad-utbl td:last-child { position: sticky; right: 0; z-index: 1; background: var(--card); box-shadow: -8px 0 12px -10px rgba(20,40,28,.25); }
 @media (max-width: 1279px) { .ad-utbl th:nth-child(6), .ad-utbl td:nth-child(6) { display: none; } }
+
+/* Touch: every control at least 44 x 44 px */
+.ad-prof { flex: none; }
+@media (pointer: coarse), (max-width: 899px) {
+  .ad-btn.sm { min-height: 44px; }
+  .ad-ibtn.sm { width: 44px; height: 44px; }
+  .ad-tab { min-height: 44px; }
+  .ad-pg { min-width: 44px; height: 44px; }
+  .ad-pager select { min-height: 44px; }
+  .ad-seg button { min-height: 44px; }
+  .ad-top-logo { min-height: 44px; min-width: 44px; }
+  .ad-tbl td > a:not(.ad-btn), .ad-tbl a.ad-strong, .ad-ocard a.ad-strong { display: inline-flex; align-items: center; min-height: 44px; }
+}
+.ad-top-r > * { flex: none; }
+@media (max-width: 359px) { .ad-top-logo b { display: none; } }

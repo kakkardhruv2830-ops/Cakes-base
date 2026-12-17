@@ -37,6 +37,7 @@ export default function AdminApp() {
     api("admin/auth/me").then(r => { setMe(r.user); setPerms(r.perms); }).catch(() => setMe(null));
     return () => { removeEventListener("popstate", on); removeEventListener("adminnav", on); };
   }, []);
+  useEffect(() => { if (!navOpen) return; const k = e => e.key === "Escape" && setNavOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [navOpen]);
 
   const notify = useCallback((text, kind = "ok") => {
     const id = Date.now() + Math.random();
