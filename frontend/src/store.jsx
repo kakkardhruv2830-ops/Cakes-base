@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, REDUCE, tiersOf, unitOf } from "./data.js";
+import { byId, COLOURS, fixQty, tiersOf, unitOf } from "./data.js";
+/* the new shop animations (fly to cart, checkmarks) respect the device's reduced-motion setting */
+export const REDUCE_UI = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 import { api } from "./api.js";
+import { flyToCart } from "./components/fly.js";
 
 /* Shared state: cart, saved list, signed-in customer, toast, confirm dialog, cart drawer, menu,
    the home grid's filter and the contact form's message (the cart can prefill it).
@@ -88,25 +91,56 @@ export function StoreProvider({ children }) {
     return () => removeEventListener("sb-auth-lost", lost);
   }, [toast]);
 
+  /* logout ends the session on the server; the cart stays in this browser (owner's brief) */
   const logout = useCallback(async () => {
     try { await api("auth/logout", { method: "POST" }); } catch { /* signed out locally anyway */ }
-    synced.current = false; setUser(null); setCart([]); setWish([]);
-    toast("You're signed out.");
+    synced.current = false; setUser(null); setAddrs(null); setWish([]);
+    toast("Your cart is kept on this device.", "Logged out");
   }, [toast]);
 
-  const addToCart = useCallback(it => {
+  /* add to cart: the server prices the line first (min / max / increment / stock / availability).
+     Only when it accepts does the cart change, the product photo fly to the cart and the toast show.
+     from: the button (or any element) the customer pressed, to find the product photo near it. */
+  const cartRef = useRef(cart); cartRef.current = cart;
+  const addToCart = useCallback(async (it, from) => {
     const k = c => [c.id, c.size, c.colour, !!c.custom].join("|");
-    setCart(cs => {
-      const i = cs.findIndex(c => k(c) === k(it));
-      if (i < 0) return [...cs, it];
-      /* piece-quantity items take the newly chosen step; others add up */
-      const n = [...cs]; n[i] = { ...n[i], packs: tiersOf(byId(it.id), it.size) ? it.packs : fixQty(byId(it.id), n[i].packs + it.packs, it.size) }; return n;
-    });
     const p = byId(it.id);
+    const cs = cartRef.current, i = cs.findIndex(c => k(c) === k(it));
+    /* piece-quantity items take the newly chosen step; others add up */
+    const packs = i < 0 ? it.packs : tiersOf(p, it.size) ? it.packs : fixQty(p, cs[i].packs + it.packs, it.size);
+    const line = { ...it, packs };
+    try {
+      const q = await api("cart/quote", { method: "POST", body: { items: [{ id: line.id, size: line.size, colour: line.colour, qty: line.packs, custom: !!line.custom }] } });
+      const l = q.lines?.[0];
+      if (!l || l.error) { toast(l?.error || "This product can't be added right now.", "Not added", "err"); return false; }
+    } catch (e) { toast(e.message, e.status === 0 ? "Network error" : "Not added", "err"); return false; }
+    setCart(c0 => { const j = c0.findIndex(c => k(c) === k(line)); if (j < 0) return [...c0, line]; const n = [...c0]; n[j] = line; return n; });
     toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(p, it.packs)} · ${p.name} · ${it.size} · ${COLOURS[it.colour]?.n || it.colour}${it.custom ? " · with logo" : ""}`, "Added to cart");
-    const cb = bumpRef.current;
-    if (cb) { cb.classList.remove("bump"); void cb.offsetWidth; if (!REDUCE()) cb.classList.add("bump"); }
+    flyToCart(from, document.querySelector(".cart-btn") || bumpRef.current, REDUCE_UI());
+    return true;
   }, [toast]);
+
+  /* saved addresses (signed-in customers) and the chosen delivery address shown in the header */
+  const [addrs, setAddrs] = useState(null);
+  const [deliverId, setDeliverIdS] = useState(() => { try { return +localStorage.getItem("sb-deliver") || null; } catch { return null; } });
+  const setDeliverId = useCallback(id => { setDeliverIdS(id); try { id ? localStorage.setItem("sb-deliver", String(id)) : localStorage.removeItem("sb-deliver"); } catch { /* private mode */ } }, []);
+  const loadAddrs = useCallback(async () => {
+    try { const r = await api("account/addresses"); setAddrs(r.addresses); return r.addresses; } catch { setAddrs(a => a || []); return null; }
+  }, []);
+  useEffect(() => { if (user) loadAddrs(); else setAddrs(null); }, [user, loadAddrs]);
+  const deliverTo = addrs ? (addrs.find(a => a.id === deliverId) || addrs.find(a => a.isDefault) || addrs[0] || null) : null;
+  const [addrOpen, setAddrOpen] = useState(false);
+
+  /* after an order: the server removed the bought lines, so take its copy (never push the old one back) */
+  const reloadCart = useCallback(async () => {
+    try { const r = await api("cart"); setCart(fromServer(r.items).map(x => ({ ...x, packs: fixQty(byId(x.id), x.packs, x.size) }))); } catch { /* keep */ }
+  }, []);
+
+  /* Buy now: one product straight to checkout, the cart untouched. Kept for this tab through login. */
+  const buyNow = useCallback(it => {
+    try { sessionStorage.setItem("sb-buynow", JSON.stringify({ id: it.id, size: it.size, colour: it.colour, qty: it.packs, custom: !!it.custom })); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ }
+    location.hash = userRef.current ? "#/checkout/address" : "#/login/checkout";
+  }, []);
 
   const toggleWish = useCallback(id => {
     const on = wish.includes(id);
@@ -118,10 +152,10 @@ export function StoreProvider({ children }) {
 
   const value = useMemo(() => ({
     cart, setCart, addToCart, wish, toggleWish, toast, toastMsg, confirm, dialog,
-    user, setUser, authReady, signedIn, logout,
+    user, setUser, authReady, signedIn, logout, addrs, setAddrs, loadAddrs, deliverTo, setDeliverId, addrOpen, setAddrOpen, buyNow, reloadCart,
     cartOpen, setCartOpen, menuOpen, setMenuOpen, shopF, setShopF,
     quoteMsg, setQuoteMsg, buybar, setBuybar, bumpRef,
-  }), [cart, addToCart, wish, toggleWish, toast, toastMsg, confirm, dialog, user, authReady, signedIn, logout, cartOpen, menuOpen, shopF, quoteMsg, buybar]);
+  }), [cart, addToCart, wish, toggleWish, toast, toastMsg, confirm, dialog, user, authReady, signedIn, logout, addrs, loadAddrs, deliverTo, setDeliverId, addrOpen, buyNow, reloadCart, cartOpen, menuOpen, shopF, quoteMsg, buybar]);
 
   return <Store.Provider value={value}>{children}</Store.Provider>;
 }
@@ -129,12 +163,12 @@ export function StoreProvider({ children }) {
 /* hash router: "#/product/round-cake-base" → { v:"product", a:"product", b:"round-cake-base" };
    "#/account/orders/HAWK-2026-00001" → { v:"account", b:"orders", c:"HAWK-2026-00001" } */
 const VIEWS = { "": "home", s: "home", products: "products", product: "product", design: "design", about: "about", contact: "contact",
-  login: "login", signup: "signup", legal: "legal", checkout: "checkout", account: "account",
+  login: "login", signup: "signup", legal: "legal", checkout: "checkout", account: "account", cart: "cart",
   /* old password-era links land on the code login */ verify: "login", forgot: "login", reset: "login" };
 export function parseHash(hash) {
-  const h = hash.replace(/^#\/?/, ""), [a = "", b, c] = h.split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+  const h = hash.replace(/^#\/?/, ""), [a = "", b, c, d] = h.split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
   const v = VIEWS[a] || "home";
-  return { v, a, b, c, hash };
+  return { v, a, b, c, d, hash };
 }
 export function useHash() {
   const [route, setRoute] = useState(() => ({ ...parseHash(location.hash), n: 0 }));

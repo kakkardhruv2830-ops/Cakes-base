@@ -73,7 +73,7 @@ function ShowCard({ item }) {
         </div>
         <p className="sx-price">From <b>{inr(p.from)}</b> / piece <span className="sample">SAMPLE</span></p>
         <div className="sx-btns">
-          <button className="btn btn-p sx-add" type="button" onClick={() => addToCart({ id: p.id, size, colour: item.colour, packs: 2 })}>
+          <button className="btn btn-p sx-add" type="button" onClick={e => addToCart({ id: p.id, size, colour: item.colour, packs: 2 }, e.currentTarget)}>
             <CartIco size={18} w={2} /> Add to Cart
           </button>
           <a className="btn btn-o sx-quote" href="#/s/bulk" onClick={() => setQuoteMsg(`Quote request: ${p.name} — ${size}`)}>Request a Quote</a>

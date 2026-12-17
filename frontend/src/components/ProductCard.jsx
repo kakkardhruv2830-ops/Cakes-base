@@ -6,7 +6,7 @@ import { useStore } from "../store.jsx";
 export function ProductCard({ p, i = 0, feat, anim }) {
   const { wish, toggleWish, addToCart } = useStore();
   const on = wish.includes(p.id), cat = CAT_L[p.cat] || p.cat;
-  const quickAdd = () => { const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: startQty(p) }); };
+  const quickAdd = e => { const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: startQty(p) }, e.currentTarget); };
   const style = { "--bg": CARD_BG[p.id] || CARD_BG[p.cat], "--d": `${i * 0.04}s` };
 
   const heart = (

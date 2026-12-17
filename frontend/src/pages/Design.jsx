@@ -142,7 +142,7 @@ function Designer({ p, onReset }) {
             <BulkCall p={p} size={size} />
             <p className="hint">Printing charges are not included in this prototype.</p>
             <div className="two" style={{ marginTop: 14 }}>
-              <button className="btn btn-p" type="button" onClick={() => addToCart({ id: p.id, size, colour, packs: fixQty(p, qty, size), custom })}>Add to cart</button>
+              <button className="btn btn-p" type="button" onClick={e => addToCart({ id: p.id, size, colour, packs: fixQty(p, qty, size), custom }, e.currentTarget)}>Add to cart</button>
               <button className="btn btn-o" type="button" onClick={onReset}>Reset</button></div></div>
         </div>
       </div>

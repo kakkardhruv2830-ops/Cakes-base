@@ -10,7 +10,7 @@ export function Compare() {
   const img = useRef(null), first = useRef(true);
   const c = CMP[k];
   useEffect(() => { if (first.current) { first.current = false; return; } if (!REDUCE()) replay(img.current, "swap"); }, [k]);
-  const add = () => { const p = byId(c.id); if (!p) { location.hash = "#/products"; return; } const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: startQty(p) }); };
+  const add = ev => { const p = byId(c.id); if (!p) { location.hash = "#/products"; return; } const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: startQty(p) }, ev?.currentTarget); };
   return (
     <section className="sec" id="s-compare" aria-labelledby="cpH" style={{ paddingTop: 0 }}>
       <div className="wrap">

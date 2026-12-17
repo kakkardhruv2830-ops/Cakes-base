@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import { byId } from "./data.js";
-import { BuyBar, CartSheet, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
+import { BuyBar, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
+import { AddressManager } from "./components/Address.jsx";
+import { CartView } from "./pages/Cart.jsx";
+import "./customer.css";
 import { AuthView } from "./pages/Auth.jsx";
 import { CheckoutView } from "./pages/Checkout.jsx";
 import { AccountView } from "./pages/Account.jsx";
@@ -17,16 +20,16 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 export default function App() {
   const route = useHash();
-  const { v, a, b, c, n } = route;
-  const { setCartOpen, setMenuOpen } = useStore();
+  const { v, a, b, c, d, n } = route;
+  const { setCartOpen, setMenuOpen, setAddrOpen } = useStore();
   const navKey = { product: "products", design: "products", signup: "login", legal: "login" }[v] || v;
 
   /* every route change: title, buy bar, close overlays, then scroll (to a home section or the top) */
   useEffect(() => {
     document.title = v === "home" ? HOME_TITLE
-      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: b === "privacy" ? "Privacy Policy" : "Terms of Use", checkout: "Checkout", account: "My account" })[v]} — Hawk`;
+      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: b === "privacy" ? "Privacy Policy" : "Terms of Use", checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" })[v]} — Hawk`;
     document.body.classList.toggle("has-buybar", v === "product");
-    setCartOpen(false); setMenuOpen(false);
+    setCartOpen(false); setMenuOpen(false); setAddrOpen(false);
     const sec = b === "kraft" ? "containers" : b;   /* old #/s/kraft links land on the combined showcase */
     const target = a === "s" && sec ? document.getElementById("s-" + sec) : null;
     if (target) {
@@ -54,11 +57,12 @@ export default function App() {
         <About on={v === "about"} />
         <Contact on={v === "contact"} />
         <AuthView v={v} b={b} n={n} />
-        <CheckoutView on={v === "checkout"} n={n} />
-        <AccountView on={v === "account"} tab={b} sub={c} n={n} />
+        <CartView on={v === "cart"} />
+        <CheckoutView on={v === "checkout"} stage={b} id={c} n={n} />
+        <AccountView on={v === "account"} tab={b} sub={c} sub2={d} n={n} />
       </main>
       {v !== "login" && v !== "signup" && <Footer />}   {/* sign-in page ends at its card (owner, Dec 2026) */}
-      <CartSheet />
+      <AddressManager />
       <BuyBar on={v === "product"} />
       <Toast />
       <Dialog />

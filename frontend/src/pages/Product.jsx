@@ -109,7 +109,7 @@ const TABS = [["d", "Details"], ["l", "Logo printing"], ["s", "Delivery"]];
 
 /* product detail — sizes sit in one swipeable row on phones and tablets, a grid of four on desktop */
 export function Product({ p }) {
-  const { addToCart, setBuybar } = useStore();
+  const { addToCart, setBuybar, buyNow: buyOne } = useStore();
   const photos = Object.keys(p.img);
   const [st, setSt] = useState(() => { const d = defOf(p); return { ...d, view: p.mixed ? photos[0] : d.colour }; });
   const [qty, setQty] = useState(() => startQty(p));
@@ -124,13 +124,14 @@ export function Product({ p }) {
   const card = st.view === "c-size" || st.view === "c-feat" ? st.view : null;   /* Amazon-style info cards built from the genuine photo */
   const shown = p.img[st.view] ? st.view : photos[0];
   const sub = p.sizes.find(z => z[0] === st.size)?.[1];
-  const add = () => addToCart({ id: p.id, size: st.size, colour: st.colour, packs: n });
-  const buyNow = () => { add(); location.hash = "#/checkout"; };
+  const add = e => addToCart({ id: p.id, size: st.size, colour: st.colour, packs: n }, e?.currentTarget);
+  /* Buy now: this product, size, colour and quantity only; the cart is left as it is */
+  const buyNow = () => buyOne({ id: p.id, size: st.size, colour: st.colour, packs: n });
 
   /* the mobile buy bar mirrors the current choice */
   const addRef = useRef(add); addRef.current = add;
   useEffect(() => {
-    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: `${n.toLocaleString("en-IN")} ${unitOf(p, n)} · ${cost}`, add: () => addRef.current() });
+    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: `${n.toLocaleString("en-IN")} ${unitOf(p, n)} · ${cost}`, add: e => addRef.current(e) });
   }, [p, st, n, unit, cost, setBuybar]);
   useEffect(() => {
     if (!sizePicked.current) return;

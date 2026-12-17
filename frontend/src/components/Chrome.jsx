@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, inr2, isReal, minOf, perOf, PHONE, REDUCE, TEL, tiersOf, unitOf } from "../data.js";
-import { CartIco, Close, Heart, MenuIco, User } from "../icons.jsx";
+import { CartIco, ChevDown, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
+import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
 import { useStore } from "../store.jsx";
 
@@ -9,9 +10,22 @@ const cur = (r, key) => (r && r === key ? { "aria-current": "page" } : {});
 const itemsLabel = n => `Open cart, ${n} item${n === 1 ? "" : "s"}`;
 
 export function Header({ navKey }) {
-  const { wish, cart, setCartOpen, menuOpen, setMenuOpen, setShopF, bumpRef, user } = useStore();
+  const { wish, cart, menuOpen, setMenuOpen, setShopF, bumpRef, user, authReady, setAddrOpen, deliverTo } = useStore();
+  /* a guest sent to log in from the address manager comes back to it */
+  useEffect(() => {
+    if (!user || navKey === "login") return;   /* wait until the login page has sent them back */
+    try { if (!sessionStorage.getItem("sb-addr-open")) return; } catch { return; }
+    const t = setTimeout(() => {   /* after App's route-change reset, which runs after this effect */
+      try { sessionStorage.removeItem("sb-addr-open"); } catch { /* private mode */ }
+      setAddrOpen(true);
+    });
+    return () => clearTimeout(t);
+  }, [user, navKey, setAddrOpen]);
   return (
     <header className="hdr" id="hdr">
+      <button className="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(true)}>
+        <MenuIco />
+      </button>
       <a className="brand" href="#/" aria-label="Home">
         <img src="assets/logo-nav.png" alt="Hawk" width="60" height="65" />
       </a>
@@ -19,22 +33,62 @@ export function Header({ navKey }) {
         {NAV.map(([h, l, r]) => <a key={h} href={h} {...cur(r, navKey)}>{l}</a>)}
       </nav>
       <div className="hdr-r">
-        {/* the saved heart opens the home grid on "Saved" */}
+        {/* 1. delivery location (real saved address, never a made-up place) */}
+        <button className="icon-btn loc-btn" type="button" onClick={() => setAddrOpen(true)}
+          aria-label={deliverTo ? `Deliver to ${placeOf(deliverTo)}. Change delivery address` : "Select delivery location"}>
+          <PinIco size={22} />
+          <span className="loc-t" aria-hidden="true">{deliverTo ? <><small>Deliver to</small><b>{placeOf(deliverTo)}<ChevDown size={14} /></b></> : <b className="one">Select Location<ChevDown size={14} /></b>}</span>
+        </button>
+        {/* 2. saved list: the heart opens the home grid on "Saved" */}
         <a className="icon-btn wish-btn" id="wishBtn" href="#/s/shop" aria-label={`Saved products, ${wish.length}`}
           onClick={() => { if (wish.length) setShopF("saved"); }}>
-          <Heart size={22} w={1.8} /><span className="wish-n" id="wishN" aria-hidden="true">{wish.length}</span>
+          <Heart size={22} w={1.8} />{wish.length > 0 && <span className="wish-n" id="wishN" aria-hidden="true">{wish.length}</span>}
         </a>
-        <a className="icon-btn acct-btn" href={user ? "#/account" : "#/login"} aria-label={user ? `Your account, ${user.name || user.email}` : "Log in or create an account"}>
-          <User /></a>
-        <button className="cart-btn" id="cartBtn" ref={bumpRef} type="button" aria-label={itemsLabel(cart.length)} onClick={() => setCartOpen(true)}>
+        {/* 3. cart with count → the full cart page */}
+        <a className="cart-btn" id="cartBtn" ref={bumpRef} href="#/cart" aria-label={itemsLabel(cart.length)}>
           <CartIco /><span className="lbl">Cart</span><span className="n" id="cartN">{cart.length}</span>
-        </button>
+        </a>
+        {/* 4. request a quote (moves into the menu on small screens) */}
         <a className="btn btn-p btn-sm quote-btn" href="#/s/bulk">Request a quote</a>
-        <button className="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(true)}>
-          <MenuIco />
-        </button>
+        {/* 5. profile, always at the far right */}
+        {user ? <ProfileMenu /> : <a className="icon-btn acct-btn" href="#/login" aria-label="Log in or create an account" aria-busy={!authReady || undefined}><User /></a>}
       </div>
     </header>
+  );
+}
+
+/* the signed-in customer's letter avatar and its dropdown (closes on an outside click or Esc) */
+function ProfileMenu() {
+  const { user, logout } = useStore();
+  const [open, setOpen] = useState(false);
+  const box = useRef(null), btn = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const out = e => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const key = e => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
+    const hash = () => setOpen(false);
+    document.addEventListener("pointerdown", out); document.addEventListener("keydown", key); addEventListener("hashchange", hash);
+    setTimeout(() => box.current?.querySelector(".pm-i")?.focus(), 30);
+    return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", key); removeEventListener("hashchange", hash); };
+  }, [open]);
+  const letter = (user.email || "?").trim().charAt(0).toUpperCase();
+  const items = [["#/account/profile", "My Profile", UserLine], ["#/account/orders", "My Orders", OrdersIco], ["#/cart", "My Cart", CartIco]];
+  const menuKeys = e => {
+    const list = [...box.current.querySelectorAll(".pm-i")], i = list.indexOf(document.activeElement);
+    const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (d) { e.preventDefault(); list[(i + d + list.length) % list.length]?.focus(); }
+  };
+  return (
+    <div className="pm" ref={box}>
+      <button className="pm-btn" ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${user.name || user.email}`} onClick={() => setOpen(o => !o)}>
+        <span className="pm-av" aria-hidden="true">{letter}</span><ChevDown size={14} />
+      </button>
+      {open && <div className="pm-dd" role="menu" aria-label="Account" onKeyDown={menuKeys}>
+        <div className="pm-who"><span className="pm-av lg" aria-hidden="true">{letter}</span><span><b>{user.name || "Your account"}</b><small>{user.email}</small></span></div>
+        {items.map(([h, l, Ico]) => <a key={h} className="pm-i" role="menuitem" href={h} onClick={() => setOpen(false)}><Ico size={19} />{l}</a>)}
+        <button className="pm-i out" role="menuitem" type="button" onClick={async () => { setOpen(false); await logout(); if (/^#\/(account|checkout)/.test(location.hash)) location.hash = "#/"; }}><LogoutIco size={19} />Logout</button>
+      </div>}
+    </div>
   );
 }
 
@@ -54,8 +108,8 @@ export function Menu({ navKey }) {
   const { menuOpen, setMenuOpen, user } = useStore();
   const closeRef = useRef(null);
   useModal(menuOpen, closeRef, () => { const b = document.getElementById("menuBtn"); b && b.focus({ preventScroll: true }); });
-  const links = [...NAV, ["#/about", "About", "about"], ["#/contact", "Contact", "contact"],
-    user ? ["#/account", "My account", "account"] : ["#/login", "Log in / Sign up", "login"]];
+  const links = [...NAV, ["#/about", "About", "about"], ["#/contact", "Contact", "contact"], ["#/cart", "My cart", "cart"],
+    ...(user ? [["#/account/profile", "My profile", "account"], ["#/account/orders", "My orders"]] : [["#/login", "Log in / Sign up", "login"]])];
   return (
     <div className={`menu${menuOpen ? " on" : ""}`} id="menu" role="dialog" aria-modal="true" aria-label="Menu"
       onClick={e => { if (e.target.closest("a")) setMenuOpen(false); }}>
@@ -65,7 +119,8 @@ export function Menu({ navKey }) {
       </nav>
       <div className="mfoot">
         <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />HSIDC Food Park, Rai, Sonipat, Haryana
-        <a className="btn btn-p" href="#/design/round-cake-base">Design a logo base</a>
+        <a className="btn btn-p" href="#/s/bulk">Request a quote</a>
+        <a className="btn btn-o" href="#/design/round-cake-base">Design a logo base</a>
       </div>
     </div>
   );
@@ -77,7 +132,7 @@ export const MailNote = ({ subj, body }) => (
 );
 
 export function Footer() {
-  const { toast, setCartOpen } = useStore();
+  const { toast } = useStore();
   const [f, setF] = useState({ n: "", p: "", q: "" });
   const [ok, setOk] = useState(null);
   const nRef = useRef(null), pRef = useRef(null);
@@ -118,7 +173,7 @@ export function Footer() {
           <nav aria-label="Company"><h4>Company</h4><ul>
             <li><a href="#/about">About Us</a></li><li><a href="#/contact">Contact Us</a></li>
             <li><a href="#/design/round-cake-base">Logo designer</a></li>
-            <li><a href="#" onClick={e => { e.preventDefault(); setCartOpen(true); }}>Cart</a></li></ul></nav>
+            <li><a href="#/cart">Cart</a></li></ul></nav>
           <div className="fc"><h4>Factory</h4>
             <p><b>Shree Balaji Agro Industries</b><br />Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)</p>
             <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a></div>
@@ -228,7 +283,7 @@ export function BuyBar({ on }) {
   return (
     <div className={`buybar${on ? " on" : ""}`}>
       <div><span>{buybar?.name}</span><b>{buybar?.price}</b></div>
-      <button className="btn btn-p btn-sm" type="button" onClick={() => buybar?.add()}>Add to cart</button>
+      <button className="btn btn-p btn-sm" type="button" onClick={e => buybar?.add(e)}>Add to cart</button>
     </div>
   );
 }

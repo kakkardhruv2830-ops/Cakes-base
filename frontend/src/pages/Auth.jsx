@@ -10,7 +10,10 @@ import { ArrowL, ArrowR, ClockIco, LockIco, MailIco, Sprig, UserLine } from "../
    (the guest cart stays in this browser and is merged into the account at login).
    Layout: product composition (genuine cut-out photos on cream stone platforms) + form card.
    After "Send OTP" the card changes to the shared "Verify Your Email" screen. */
-const nextHash = b => (b === "checkout" ? "#/checkout" : "#/account");
+/* where to go after login: checkout (cart or a kept "Buy now"), back to the page the guest was on
+   (#/login/return, e.g. after trying to save an address), or the account */
+const backTo = () => { try { const h = sessionStorage.getItem("sb-return") || ""; sessionStorage.removeItem("sb-return"); return /^#\/[\w\-/%.]*$/.test(h) ? h : ""; } catch { return ""; } };
+const nextHash = b => (b === "checkout" ? "#/checkout/address" : b === "return" ? backTo() || "#/account/profile" : "#/account/profile");
 const PREFILL = "sb-login-email";   /* verified email handed from signup to login (this tab only) */
 
 export function AuthView({ v, b, n }) {
@@ -67,7 +70,7 @@ const firstBad = ref => setTimeout(() => ref.current?.querySelector("[aria-inval
 const Spinner = () => <span className="au-spin" aria-hidden="true" />;
 
 /* ---------- six single-digit boxes: auto-advance, backspace back, arrows, paste or autofill of the whole code ---------- */
-function OtpBoxes({ digits, setDigits, onComplete, disabled, invalid, idPrefix }) {
+export function OtpBoxes({ digits, setDigits, onComplete, disabled, invalid, idPrefix }) {
   const refs = useRef([]);
   /* latest digits, updated at once, so fast typing never works from an old copy */
   const cur = useRef(digits); cur.current = digits;
@@ -220,7 +223,7 @@ function AuthPage({ focus, next }) {
   /* swap the form inside the one card; replaceState changes the address without remounting the page */
   const swap = m => {
     setMode(m); setLMsg(null); setSMsg(null); setEErr(null); setErr({});
-    const h = (m === "signup" ? "#/signup" : "#/login") + (next === "checkout" ? "/checkout" : "");
+    const h = (m === "signup" ? "#/signup" : "#/login") + (next === "checkout" || next === "return" ? "/" + next : "");
     history.replaceState(history.state, "", h);
     document.title = (m === "signup" ? "Create account" : "Log in") + " — Hawk";
     toCard(m === "signup" ? "su-n" : "li-e");
@@ -297,7 +300,7 @@ function AuthPage({ focus, next }) {
                 {pw ? (pBusy ? <><Spinner />Logging in…</> : <>Login <span className="ar"><ArrowR size={20} /></span></>)
                   : lSending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
               <p className="au-or"><span>or</span></p>
-              <p className="au-alt">New to HAWK? <a href={next === "checkout" ? "#/signup/checkout" : "#/signup"} onClick={goSignup}>Create an Account</a></p>
+              <p className="au-alt">New to HAWK? <a href={next === "checkout" || next === "return" ? `#/signup/${next}` : "#/signup"} onClick={goSignup}>Create an Account</a></p>
               <p className="au-alt"><a className="au-back" href="#/products"><ArrowL size={18} /> Continue Shopping</a></p>
             </form>}
           {!otp && mode === "signup" &&
@@ -317,7 +320,7 @@ function AuthPage({ focus, next }) {
               </div>
               <button className="btn btn-p au-btn" type="submit" disabled={sSending} aria-busy={sSending || undefined}>
                 {sSending ? <><Spinner />Sending OTP…</> : <>Send Verification OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
-              <p className="au-alt">Already have an account? <a href={next === "checkout" ? "#/login/checkout" : "#/login"} onClick={goLogin}>Login</a></p>
+              <p className="au-alt">Already have an account? <a href={next === "checkout" || next === "return" ? `#/login/${next}` : "#/login"} onClick={goLogin}>Login</a></p>
             </form>}
         </div>
       </div>

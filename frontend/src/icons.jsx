@@ -54,3 +54,26 @@ export const EyeIco = I(<><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 
 export const EyeOffIco = I(<><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>);
 /* small two-leaf sprig used in heading dividers */
 export const Sprig = ({ size = 22 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.4 18.5C7 18.2 4 15 4 9.6c4.2.3 7.2 3.2 7.4 8.9z" /><path d="M12.6 18.5c4.4-.3 7.4-3.5 7.4-8.9-4.2.3-7.2 3.2-7.4 8.9z" /></svg>);
+
+/* customer shop: navigation, addresses, checkout, account (same thin-line style) */
+export const PinIco = I(<><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></>);
+export const QrIco = I(<><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><path d="M14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2M16 16h2v2" /></>, 1.6);
+export const PackageIco = I(<><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /><path d="m8 5.3 8 4.4" /></>, 1.5);
+export const PackageTick = I(<><path d="M20 11V7.5L12 3 4 7.5v9L12 21l1.5-.8" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /><path d="m15.5 18 2 2 4-4" /></>, 1.6);
+export const TrashIco = I(<><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" /><path d="M10 11v5.5M14 11v5.5" /></>);
+export const EditIco = I(<><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>);
+export const OrdersIco = I(<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>);
+export const LogoutIco = I(<><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M10 16l-4-4 4-4M6 12h10" /></>);
+export const CopyIco = I(<><rect x="8.5" y="8.5" width="11" height="11" rx="2" /><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" /></>);
+export const DownloadIco = I(<><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5" /><path d="M4.5 19.5h15" /></>, 1.8);
+export const CalIco = I(<><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /><path d="M8 13h2M12 13h2M16 13h0M8 16.5h2M12 16.5h2" /></>, 1.5);
+export const ChevDown = I(<path d="m6 9 6 6 6-6" />, 1.9);
+export const ChevLeft = I(<path d="m15 6-6 6 6 6" />, 1.9);
+export const HomeIco = I(<><path d="M4 11 12 4l8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></>);
+export const OfficeIco = I(<><rect x="5" y="3.5" width="14" height="17" rx="1.5" /><path d="M9 7.5h2M13 7.5h2M9 11h2M13 11h2M9 14.5h2M13 14.5h2M10.5 20.5v-3h3v3" /></>, 1.5);
+export const WarehouseIco = I(<><path d="M3 9 12 4l9 5v11H3z" /><path d="M7 20v-7h10v7M7 16h10" /></>, 1.5);
+export const ShieldIco = I(<><path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z" /></>, 1.5);
+export const SupportIco = I(<><path d="M4.5 13v-1a7.5 7.5 0 0 1 15 0v1" /><rect x="3.5" y="13" width="4" height="6" rx="1.5" /><rect x="16.5" y="13" width="4" height="6" rx="1.5" /><path d="M18.5 19a3 3 0 0 1-3 2.5H13" /></>, 1.5);
+export const SearchLine = I(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>);
+export const CheckCircle = I(<><circle cx="12" cy="12" r="9" /><path d="m8 12.3 2.7 2.7L16 9.7" /></>, 1.7);
+export const XCircle = I(<><circle cx="12" cy="12" r="9" /><path d="m9 9 6 6M15 9l-6 6" /></>, 1.7);

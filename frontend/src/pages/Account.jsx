@@ -1,33 +1,45 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api, apiUrl } from "../api.js";
-import { byId, inr, inr2 } from "../data.js";
+import { byId, COLOURS, EMAIL, inr2, PHONE, TEL } from "../data.js";
 import { ProductCard } from "../components/ProductCard.jsx";
+import { AddressCard, AddressForm, addrText, useAddressActions } from "../components/Address.jsx";
 import { useStore } from "../store.jsx";
-import { Field, Msg, useForm } from "./Auth.jsx";
-import { AddressFields, checkAddr, EMPTY_ADDR, placedNow } from "./Checkout.jsx";
+import { Field, Msg } from "./Auth.jsx";
+import { lineImg } from "./Checkout.jsx";
+import { pcs, qtyRules, snapQty } from "./Cart.jsx";
+import { CalIco, CartIco, CheckCircle, ChevLeft, DownloadIco, EditIco, Heart, LogoutIco, OrdersIco, PackageIco, PackageTick, PinIco, Plus, SearchLine, ShieldTick, SupportIco, Truck, UserLine, XCircle } from "../icons.jsx";
 
-/* My account: profile, orders (with tracking and invoices), addresses, saved list. Customers sign in with email codes, so there is no password here. */
-const TABS = [["", "Profile"], ["orders", "Orders"], ["addresses", "Addresses"], ["wishlist", "Saved"]];
-export const STATUS_L = { PENDING: "Received", CONFIRMED: "Confirmed", PROCESSING: "Being prepared", PACKED: "Packed", SHIPPED: "Shipped", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
-export const PAY_L = { UNPAID: "Not paid yet", PENDING: "Payment pending", PAID: "Paid", FAILED: "Payment failed", REFUNDED: "Refunded", COD: "Pay on delivery", BANK_TRANSFER: "Bank transfer", RAZORPAY: "Online (Razorpay)" };
+/* Customer account: profile, orders (details, tracking, invoices), addresses, saved list.
+   Customers sign in with email codes, so there are no password settings here. */
+export const STATUS_L = { PENDING: "Received", CONFIRMED: "Confirmed", PROCESSING: "In progress", PACKED: "Packed", SHIPPED: "Dispatched", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
+export const PAY_L = { UNPAID: "Not paid", PENDING: "Payment pending", PAID: "Paid", FAILED: "Payment failed", REFUNDED: "Refunded", PARTIALLY_REFUNDED: "Partly refunded", COD: "Pay on delivery", BANK_TRANSFER: "Bank transfer", RAZORPAY: "Online", UPI: "UPI" };
+const GROUP = { PENDING: "progress", CONFIRMED: "progress", PROCESSING: "progress", PACKED: "progress", SHIPPED: "dispatched", DELIVERED: "delivered", CANCELLED: "cancelled" };
+const FILTERS = [["all", "All Orders"], ["progress", "In Progress"], ["dispatched", "Dispatched"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
+const DATES = [["any", "Any time"], ["30", "Last 30 days"], ["180", "Last 6 months"], ["year", "This year"]];
 const date = d => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const when = d => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+const money = n => inr2(n);
+const NAV = [["profile", "My Profile", UserLine], ["orders", "My Orders", OrdersIco], ["addresses", "Saved Addresses", PinIco], ["cart", "My Cart", CartIco], ["wishlist", "Wishlist", Heart]];
 
-export function AccountView({ on, tab = "", sub, n }) {
+export function AccountView({ on, tab = "", sub, sub2, n }) {
   const { user, authReady, logout } = useStore();
   useEffect(() => { if (on && authReady && !user) location.replace("#/login"); }, [on, authReady, user]);
-  const t = TABS.some(([k]) => k === tab) ? tab : "";
+  const t = ["orders", "addresses", "wishlist"].includes(tab) ? tab : "profile";
   return (
-    <section className={on ? "on" : undefined} id="v-account" aria-label="My account"><div className="page wrap">
-      {on && user && <div className="acct">
-        <nav className="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><i>/</i><span>My account</span></nav>
-        <div className="acct-h"><div><span className="kicker">My account</span><h1 className="pt">Hello{user.name ? `, ${user.name.split(" ")[0]}` : ""}</h1></div>
-          <button className="btn btn-o btn-sm" type="button" onClick={async () => { await logout(); location.hash = "#/"; }}>Log out</button></div>
-        <nav className="acct-tabs" aria-label="Account sections">
-          {TABS.map(([k, l]) => <a key={k} href={`#/account${k ? "/" + k : ""}`} aria-current={t === k ? "page" : undefined}>{l}</a>)}
-        </nav>
-        <div className="acct-body" key={`${t}-${sub}-${n}`}>
-          {t === "" && <Profile />}
-          {t === "orders" && (sub ? <OrderDetail number={sub} /> : <Orders />)}
+    <section className={on ? "on" : undefined} id="v-account" aria-label="My account"><div className="page wrap acx">
+      {on && !authReady && <p className="ck-load">Loading…</p>}
+      {on && user && <div className="acx-grid">
+        <aside className="acx-side" aria-label="Account">
+          <div className="acx-me"><span className="pm-av lg" aria-hidden="true">{(user.email || "?").charAt(0).toUpperCase()}</span><span><b>{user.name || "Your account"}</b><small>{user.email}</small></span></div>
+          <nav className="acx-nav" aria-label="Account sections">
+            {NAV.map(([k, l, Ico]) => <a key={k} href={k === "cart" ? "#/cart" : `#/account/${k}`} aria-current={t === k ? "page" : undefined}><Ico size={19} />{l}</a>)}
+            <button type="button" onClick={async () => { await logout(); location.hash = "#/"; }}><LogoutIco size={19} />Logout</button>
+          </nav>
+        </aside>
+        <div className="acx-body" key={`${t}-${sub}-${sub2}-${n}`}>
+          {t === "profile" && <Profile />}
+          {/* key: refetch on every visit — the account view stays mounted between routes */}
+          {t === "orders" && (sub ? (sub2 === "track" ? <Track key={n} number={sub} /> : <OrderDetail key={n} number={sub} />) : <Orders key={n} />)}
           {t === "addresses" && <Addresses />}
           {t === "wishlist" && <Wishlist />}
         </div>
@@ -36,138 +48,293 @@ export function AccountView({ on, tab = "", sub, n }) {
   );
 }
 
+/* ---------- My Profile ---------- */
 function Profile() {
   const { user, setUser, toast } = useStore();
-  const { f, err, setErr, msg, setMsg, busy, bind, run } = useForm({ name: user.name, phone: user.phone });
+  const [edit, setEdit] = useState(false);
+  const [f, setF] = useState({ name: user.name || "", phone: user.phone || "", company: user.company || "", gstin: user.gstin || "" });
+  const [err, setErr] = useState({}), [msg, setMsg] = useState(null), [busy, setBusy] = useState(false);
+  const b = k => ({ value: f[k], onChange: e => { setF(x => ({ ...x, [k]: k === "gstin" ? e.target.value.toUpperCase() : e.target.value })); setErr(x => ({ ...x, [k]: null })); } });
   const save = async e => {
     e.preventDefault();
-    if (!f.name.trim()) { setErr({ name: "Please enter your name." }); return; }
-    if (f.phone && !/^[+0-9 ()-]{8,20}$/.test(f.phone.trim())) { setErr({ phone: "Please enter a valid phone number." }); return; }
-    const r = await run(() => api("account/profile", { method: "PATCH", body: f }));
-    if (r) { setUser(r.user); setMsg({ kind: "ok", text: "Saved." }); }
-  };
-  const resend = async () => {
-    try { const r = await api("auth/resend-verification", { method: "POST" });
-      toast(r.emailStatus === "SENT" ? `Check ${user.email} for the link.` : "Email sending isn't set up on this website yet.", r.emailStatus === "SENT" ? "Confirmation email sent" : "Email not sent", r.emailStatus === "SENT" ? undefined : "err"); }
-    catch (e) { toast(e.message, "Couldn't send", "err"); }
+    const er = {};
+    if (!f.name.trim()) er.name = "Please enter your name.";
+    if (f.phone.trim() && !/^(?:\+?91|0)?[6-9]\d{9}$/.test(f.phone.replace(/[\s()-]/g, ""))) er.phone = "Please enter a valid 10-digit Indian mobile number.";
+    if (f.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(f.gstin.trim())) er.gstin = "That GSTIN doesn't look right.";
+    setErr(er); if (Object.keys(er).length) return;
+    setBusy(true); setMsg(null);
+    try { const r = await api("account/profile", { method: "PATCH", body: f }); setUser(r.user); setEdit(false); toast("Your details are saved.", "Profile updated"); }
+    catch (x) { if (x.data?.field && x.data.field in f) setErr({ [x.data.field]: x.message }); else setMsg({ kind: "err", text: x.message }); }
+    finally { setBusy(false); }
   };
   return (
-    <form className="acct-card" noValidate onSubmit={save}>
-      <h2>Profile</h2>
-      <p className="acct-mail">{user.email} · {user.emailVerified ? <span className="pill ok">Email confirmed</span> : <><span className="pill warn">Email not confirmed</span> <button type="button" className="btn btn-t" onClick={resend}>Send confirmation link</button></>}</p>
-      <Msg m={msg} />
-      <Field id="pf-n" label="Full name" autoComplete="name" error={err.name} {...bind("name")} />
-      <Field id="pf-p" label="Phone" type="tel" autoComplete="tel" inputMode="tel" error={err.phone} {...bind("phone")} />
-      <button className="btn btn-p" type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+    <>
+      <h1 className="acx-h">My <em>Profile</em></h1>
+      <div className="acx-card pf">
+        <div className="pf-top"><span className="pm-av xl" aria-hidden="true">{(user.email || "?").charAt(0).toUpperCase()}</span>
+          <div><h2>{user.name || "Your name"}</h2><p className="pf-mail">{user.email} {user.emailVerified && <span className="pf-ok"><ShieldTick size={16} />Verified</span>}</p>
+            <p className="pf-since">Customer since {date(user.createdAt || Date.now())}</p></div>
+          {!edit && <button className="btn btn-o btn-sm pf-edit" type="button" onClick={() => setEdit(true)}><EditIco size={17} />Edit Profile</button>}</div>
+        {edit ? (
+          <form className="pf-form" noValidate onSubmit={save}><Msg m={msg} />
+            <div className="af-grid">
+              <Field id="pf-n" label="Full name" autoComplete="name" error={err.name} {...b("name")} />
+              <Field id="pf-p" label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" error={err.phone} {...b("phone")} />
+              <Field id="pf-c" label="Company name (optional)" autoComplete="organization" error={err.company} {...b("company")} />
+              <Field id="pf-g" label="GSTIN (optional)" maxLength={15} error={err.gstin} {...b("gstin")} />
+            </div>
+            <div className="af-acts"><button className="btn btn-p" type="submit" disabled={busy}>{busy ? "Saving…" : "Save"}</button><button className="btn btn-o" type="button" onClick={() => setEdit(false)}>Cancel</button></div>
+          </form>
+        ) : (
+          <dl className="pf-dl">
+            <div><dt>Full name</dt><dd>{user.name || "—"}</dd></div>
+            <div><dt>Email</dt><dd>{user.email}</dd></div>
+            <div><dt>Mobile number</dt><dd>{user.phone || "—"}</dd></div>
+            <div><dt>Company</dt><dd>{user.company || "—"}</dd></div>
+            <div><dt>GSTIN</dt><dd>{user.gstin || "—"}</dd></div>
+            <div><dt>Account created</dt><dd>{user.createdAt ? date(user.createdAt) : "—"}</dd></div>
+          </dl>
+        )}
+        <EmailChange />
+      </div>
+      <Addresses inProfile />
+    </>
+  );
+}
+
+/* changing the email: a code goes to the new address and must be entered here */
+function EmailChange() {
+  const { user, setUser, toast } = useStore();
+  const [open, setOpen] = useState(false), [email, setEmail] = useState(""), [ch, setCh] = useState(null), [code, setCode] = useState("");
+  const [err, setErr] = useState(null), [busy, setBusy] = useState(false), [note, setNote] = useState("");
+  if (!open) return <p className="pf-chg">Need to change your email? <button className="btn btn-t" type="button" onClick={() => setOpen(true)}>Change email address</button></p>;
+  const ask = async e => {
+    e.preventDefault(); setErr(null);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr("Please enter a valid email address."); return; }
+    setBusy(true);
+    try { const r = await api("account/email/request", { method: "POST", body: { email: email.trim() } }); setCh(r.challenge);
+      setNote(r.emailConfigured ? `We sent a 6-digit code to ${r.email}.` : "Email sending isn't set up on this website yet, so the code can't be delivered."); }
+    catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  const verify = async e => {
+    e.preventDefault(); setErr(null);
+    if (!/^\d{6}$/.test(code)) { setErr("Please enter the 6-digit code."); return; }
+    setBusy(true);
+    try { const r = await api("account/email/verify", { method: "POST", body: { challenge: ch, code } }); setUser(r.user); toast(r.user.email, "Email address changed"); setOpen(false); setCh(null); setCode(""); setEmail(""); }
+    catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  return (
+    <form className="pf-em" noValidate onSubmit={ch ? verify : ask}>
+      <h3>Change email address</h3>
+      <p className="pf-since">Current: {user.email}. For security, the new address must be confirmed with a one-time code.</p>
+      {!ch ? <Field id="pf-em" label="New email address" type="email" autoComplete="email" value={email} error={err} onChange={e => setEmail(e.target.value)} />
+        : <><p className="pf-since" role="status">{note}</p><Field id="pf-code" label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} error={err} onChange={e => setCode(e.target.value.replace(/\D/g, ""))} /></>}
+      <div className="af-acts"><button className="btn btn-p btn-sm" type="submit" disabled={busy}>{busy ? "Please wait…" : ch ? "Confirm new email" : "Send code"}</button>
+        <button className="btn btn-o btn-sm" type="button" onClick={() => { setOpen(false); setCh(null); setErr(null); }}>Cancel</button></div>
     </form>
   );
 }
 
+/* ---------- saved addresses ---------- */
+function Addresses({ inProfile }) {
+  const { addrs, loadAddrs } = useStore();
+  const [form, setForm] = useState(null);
+  const { remove, makeDefault } = useAddressActions();
+  useEffect(() => { loadAddrs(); }, [loadAddrs]);
+  const H = inProfile ? "h2" : "h1";
+  return (
+    <div className={inProfile ? "acx-card" : undefined}>
+      <div className="acx-row"><H className={inProfile ? "acx-h2" : "acx-h"}>Saved <em>Addresses</em></H>
+        {!form && <button className="btn btn-o btn-sm" type="button" onClick={() => setForm("new")}><Plus />Add Address</button>}</div>
+      {form && <div className="acx-card ck-form"><h2>{form === "new" ? "Add a new address" : "Edit address"}</h2>
+        <AddressForm init={form === "new" ? { isDefault: !addrs?.length } : form} idp="acx" onCancel={() => setForm(null)} onSaved={async () => { await loadAddrs(); setForm(null); }} /></div>}
+      {addrs == null ? <div className="ck-skel" aria-busy="true"><i /><i /></div> : !addrs.length ? <p className="acx-empty">No saved addresses yet.</p> :
+        <div className="acx-addrs">{addrs.map(a => <div key={a.id} className="am-row">
+          <AddressCard a={a} onEdit={x => setForm(x)} onRemove={remove} />
+          {!a.isDefault && <button className="btn btn-t am-def" type="button" onClick={() => makeDefault(a)}>Set as default</button>}</div>)}</div>}
+    </div>
+  );
+}
+
+/* ---------- My Orders ---------- */
+function useBuyAgain() {
+  const { addToCart, toast } = useStore();
+  return async o => {
+    let added = 0, skipped = [];
+    for (const i of o.items) {
+      const p = byId(i.slug);
+      /* the order keeps the colour's name; find today's colour key for it */
+      const ck = p && (p.mixed ? "mixed" : p.colours.find(k => k === i.colour || (COLOURS[k]?.n || "").toLowerCase() === String(i.colour).toLowerCase()));
+      if (!p || !ck || p.available === false || !p.sizes.some(z => z[0] === i.size)) { skipped.push(i.name); continue; }
+      /* the same quantity, made valid for today's rules; today's price (the server prices it) */
+      const qty = snapQty(qtyRules(p, i.size, ck), i.qty);
+      if (await addToCart({ id: p.id, size: i.size, colour: ck, packs: qty, ...(i.custom ? { custom: true } : {}) })) added++; else skipped.push(i.name);
+    }
+    if (skipped.length) toast(`${skipped.join(", ")} couldn't be added (no longer available as ordered).`, "Some items skipped", "err");
+    if (added) location.hash = "#/cart";
+  };
+}
 function Orders() {
   const [os, setOs] = useState(null), [e, setE] = useState(null);
-  useEffect(() => { placedNow.number = null; api("orders").then(r => setOs(r.orders)).catch(x => setE(x.message)); }, []);
-  if (e) return <div className="form-msg err" role="alert">{e}</div>;
-  if (!os) return <p>Loading…</p>;
-  if (!os.length) return <div className="acct-card"><h2>Orders</h2><p className="empty">No orders yet.</p><a className="btn btn-p" href="#/products">See all products</a></div>;
+  const [q, setQ] = useState(""), [f, setF] = useState("all"), [d, setD] = useState("any");
+  const buyAgain = useBuyAgain();
+  useEffect(() => { api("orders").then(r => setOs(r.orders)).catch(x => setE(x.message)); }, []);
+  const list = useMemo(() => (os || []).filter(o => {
+    if (q.trim() && !o.number.toLowerCase().includes(q.trim().toLowerCase())) return false;
+    if (f !== "all" && GROUP[o.status] !== f) return false;
+    const t = new Date(o.placedAt);
+    if (d === "year" && t.getFullYear() !== new Date().getFullYear()) return false;
+    if (/^\d+$/.test(d) && Date.now() - t.getTime() > +d * 864e5) return false;
+    return true;
+  }), [os, q, f, d]);
   return (
-    <div className="acct-list">
-      {os.map(o => <a key={o.number} className="ord-row" href={`#/account/orders/${encodeURIComponent(o.number)}`}>
-        <span><b>{o.number}</b><small>{date(o.placedAt)} · {o.items.length} item{o.items.length === 1 ? "" : "s"}</small></span>
-        <span className={`pill st-${o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span>
-        <b>{inr(o.total)}</b></a>)}
-    </div>
+    <>
+      <h1 className="acx-h">My <em>Orders</em></h1>
+      {e && <div className="form-msg err" role="alert">{e}</div>}
+      {os && os.length > 0 && <div className="od-tools">
+        <label className="od-search"><SearchLine size={18} /><span className="sr">Search by order ID</span><input type="search" placeholder="Search by order ID" value={q} onChange={x => setQ(x.target.value)} /></label>
+        <label className="od-date"><span className="sr">Order date</span><select value={d} onChange={x => setD(x.target.value)}>{DATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <div className="od-tabs" role="group" aria-label="Order status">{FILTERS.map(([k, l]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}</div>
+      </div>}
+      {!os && !e ? <div className="ck-skel" aria-busy="true"><i /><i /></div> : os && !os.length ? (
+        <div className="cx-empty"><span className="cx-empty-i" aria-hidden="true"><OrdersIco size={38} /></span><h2 className="cx-h">No orders <em>yet</em></h2><p>Your orders will appear here after checkout.</p><a className="btn btn-p" href="#/products">Explore Products</a></div>
+      ) : os && !list.length ? <p className="acx-empty">No orders match these filters.</p> : (
+        <ul className="od-list">{list.map(o => {
+          const pieces = o.items.reduce((s, i) => s + i.qty, 0), N = encodeURIComponent(o.number);
+          return (
+            <li key={o.number} className="od">
+              <div className="od-h"><span><b>{o.number}</b><small>Placed {date(o.placedAt)}</small></span>
+                <span className="od-pills"><span className={`pill st-${o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill pay-${o.paymentStatus.toLowerCase()}`}>{PAY_L[o.paymentStatus] || o.paymentStatus}</span></span></div>
+              <div className="od-b">
+                <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
+                <div className="od-names">{o.items.slice(0, 3).map((i, k) => <span key={k}>{i.name} <small>· {i.size} · {pcs(i.qty)}</small></span>)}{o.items.length > 3 && <small>and {o.items.length - 3} more</small>}</div>
+                <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{o.deliveryEstimate || "Delivery date confirmed after processing"}</small></div>
+              </div>
+              <div className="od-acts">
+                <a className="btn btn-o btn-sm" href={`#/account/orders/${N}`}>View Details</a>
+                {o.status !== "CANCELLED" && <a className="btn btn-o btn-sm" href={`#/account/orders/${N}/track`}>Track Order</a>}
+                {o.invoice && <a className="btn btn-t" href={apiUrl(`orders/${N}/invoice.pdf`)} target="_blank" rel="noopener"><DownloadIco size={17} />Invoice</a>}
+                <button className="btn btn-p btn-sm" type="button" onClick={() => buyAgain(o)}>Buy Again</button>
+              </div>
+            </li>);
+        })}</ul>
+      )}
+    </>
   );
 }
 
-const STEPS = ["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"];
-function OrderDetail({ number }) {
-  const { confirm, toast } = useStore();
+function useOrder(number) {
   const [o, setO] = useState(null), [e, setE] = useState(null);
-  /* "thank you" banner right after checkout (cleared when the customer leaves this order) */
-  const placed = placedNow.number === number;
   useEffect(() => { api(`orders/${encodeURIComponent(number)}`).then(r => setO(r.order)).catch(x => setE(x.message)); }, [number]);
-  if (e) return <div className="form-msg err" role="alert">{e} <a href="#/account/orders">Back to orders</a></div>;
-  if (!o) return <p>Loading…</p>;
-  const at = STEPS.indexOf(o.status === "PROCESSING" ? "CONFIRMED" : o.status);
-  const cancel = async () => {
-    if (!(await confirm({ title: `Cancel order ${o.number}?`, body: "This can't be undone. You can place a new order any time.", ok: "Cancel order", cancel: "Keep order", danger: true }))) return;
-    try { const r = await api(`orders/${encodeURIComponent(o.number)}/cancel`, { method: "POST" }); setO(r.order); toast(o.number, "Order cancelled"); }
-    catch (x) { toast(x.message, "Couldn't cancel", "err"); }
-  };
-  const A = a => <p className="addr">{a.name}<br />{a.line1}{a.line2 && <><br />{a.line2}</>}<br />{a.city}, {a.state} {a.pincode}<br />{a.phone}</p>;
+  return [o, e];
+}
+const Back = () => <a className="ck-back" href="#/account/orders"><ChevLeft size={18} />All orders</a>;
+const Support = ({ number }) => (
+  <div className="od-sup"><SupportIco size={22} /><span><b>Need help with this order?</b><small>Call <a href={TEL}>{PHONE}</a> or email <a href={`mailto:${EMAIL}?subject=${encodeURIComponent("Order " + number)}`}>{EMAIL}</a>, quoting {number}.</small></span></div>
+);
+const Addr = ({ a }) => <p className="addr">{a.name}{a.company ? `, ${a.company}` : ""}<br />{addrText(a)}{a.country && a.country !== "India" ? `, ${a.country}` : ""}<br />Mobile {a.phone}{a.gstin ? <><br />GSTIN {a.gstin}</> : null}</p>;
+
+/* ---------- Order details (the prices saved with the order, never today's) ---------- */
+function OrderDetail({ number }) {
+  const { toast } = useStore();
+  const [o, e] = useOrder(number);
+  if (e) return <><Back /><div className="form-msg err" role="alert">{e}</div></>;
+  if (!o) return <><Back /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
+  const N = encodeURIComponent(o.number);
   return (
-    <div className="acct-card ord">
-      <a className="btn btn-t back" href="#/account/orders">← All orders</a>
-      {placed && <div className="form-msg ok" role="status"><b>Thank you — your order is placed.</b> We'll confirm it and the delivery cost with you shortly.</div>}
-      <div className="ord-h"><h2>Order {o.number}</h2><span className={`pill st-${o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span></div>
-      <p className="ord-meta">Placed {date(o.placedAt)} · {PAY_L[o.paymentMethod]} · {PAY_L[o.paymentStatus]}</p>
-      {o.status !== "CANCELLED" && <ol className="track" aria-label="Order progress">
-        {STEPS.map((s, i) => <li key={s} className={i <= at ? "done" : undefined} aria-current={i === at ? "step" : undefined}><i aria-hidden="true" /><span>{STATUS_L[s]}</span></li>)}
-      </ol>}
-      {(o.tracking.number || o.tracking.url) && <p className="ord-track">Tracking: {o.tracking.carrier} {o.tracking.number} {o.tracking.url && <a href={o.tracking.url} target="_blank" rel="noopener noreferrer">Track parcel →</a>}</p>}
-      <ul className="ord-items">{o.items.map((i, k) => { const p = byId(i.slug); return (
-        <li key={k}><span><b>{p ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{i.size} · {i.colour}{i.custom ? " · with logo" : ""}</small>
-          <small>{i.qty.toLocaleString("en-IN")} pcs × {inr2(i.unit)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{inr(i.total)}</b></li>); })}</ul>
-      <div className="co-tot big"><span>Total</span><b>{inr(o.total)}</b></div>
-      <p className="co-fine">Delivery cost is confirmed with you before dispatch.{o.containsSample ? " SAMPLE prices are confirmed before dispatch too." : ""}</p>
-      <div className="ord-addr"><div><h3>Delivery address</h3>{A(o.shippingAddress)}</div><div><h3>Billing address</h3>{A(o.billingAddress)}{o.gstin && <p>GSTIN {o.gstin}</p>}</div></div>
-      {o.history.length > 0 && <><h3>History</h3><ul className="ord-hist">{o.history.map((h, k) => <li key={k}><b>{STATUS_L[h.status]}</b> · {new Date(h.at).toLocaleString("en-IN")}{h.note && <> — {h.note}</>}</li>)}</ul></>}
-      <div className="ord-acts">
-        {o.invoice ? <a className="btn btn-p btn-sm" href={apiUrl(`orders/${encodeURIComponent(o.number)}/invoice.pdf`)} target="_blank" rel="noopener">Download invoice {o.invoice.number}</a>
-          : <span className="co-fine">The invoice appears here once it is issued.</span>}
-        {o.status === "PENDING" && o.paymentStatus !== "PAID" && <button className="btn btn-o btn-sm" type="button" onClick={cancel}>Cancel order</button>}
+    <>
+      <Back />
+      <div className="acx-row"><h1 className="acx-h">Order <em>{o.number}</em></h1><span className="od-pills"><span className={`pill st-${o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill pay-${o.paymentStatus.toLowerCase()}`}>{PAY_L[o.paymentStatus] || o.paymentStatus}</span></span></div>
+      <p className="od-meta">Placed {when(o.placedAt)}{o.paymentReference && <> · Payment ref {o.paymentReference}</>}</p>
+      <div className="acx-card">
+        <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />
+          <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{i.size} · {i.colour}{i.custom ? " · with logo" : ""}</small>
+            <small>{pcs(i.qty)} × {money(i.unit)} per piece{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul>
+        <dl className="sum-l">
+          <div><dt>Items</dt><dd>{money(o.subtotal)}</dd></div>
+          {o.discount > 0 && <div><dt>Discount</dt><dd>−{money(o.discount)}</dd></div>}
+          <div><dt>Freight</dt><dd>{o.freightPending ? "To be confirmed" : o.shipping ? money(o.shipping) : "Free"}</dd></div>
+          {o.taxAdded > 0 ? <div><dt>GST</dt><dd>{money(o.taxAdded)}</dd></div> : o.tax > 0 ? <div><dt>GST (included in prices)</dt><dd>{money(o.tax)}</dd></div> : null}
+        </dl>
+        <div className="sum-tot"><span>Grand Total</span><b>{money(o.total)}</b></div>
+        <p className="sum-d"><CalIco size={20} /><span><small>Estimated delivery</small><b>{o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>
       </div>
-    </div>
+      <div className="od-addr"><div className="acx-card"><h2>Shipping address</h2><Addr a={o.shippingAddress} /></div><div className="acx-card"><h2>Billing address</h2><Addr a={o.billingAddress} />{o.gstin && <p>GSTIN for invoice: {o.gstin}</p>}</div></div>
+      <div className="od-acts">
+        {o.invoice ? <a className="btn btn-o" href={apiUrl(`orders/${N}/invoice.pdf`)} target="_blank" rel="noopener" onClick={() => toast(o.invoice.number, "Invoice downloaded")}><DownloadIco size={19} />Download Invoice</a>
+          : <span className="acx-empty">The invoice appears here once HAWK issues it.</span>}
+        {o.status !== "CANCELLED" && <a className="btn btn-p" href={`#/account/orders/${N}/track`}>Track Order</a>}
+      </div>
+      <Support number={o.number} />
+    </>
   );
 }
 
-function Addresses() {
-  const { confirm, toast } = useStore();
-  const [list, setList] = useState(null);
-  const [edit, setEdit] = useState(null);           /* null | "new" | address */
-  const [a, setA] = useState(EMPTY_ADDR);
-  const [err, setErr] = useState({});
-  const [msg, setMsg] = useState(null);
-  const load = () => api("account/addresses").then(r => setList(r.addresses)).catch(x => setMsg({ kind: "err", text: x.message }));
-  useEffect(() => { load(); }, []);
-  const open = x => { setEdit(x); setA(x === "new" ? EMPTY_ADDR : { ...EMPTY_ADDR, ...x }); setErr({}); setMsg(null); };
-  const save = async e => {
-    e.preventDefault();
-    const er = checkAddr(a); setErr(er); if (Object.keys(er).length) return;
-    const { id, ...body } = a;
-    try { await api(edit === "new" ? "account/addresses" : `account/addresses/${id}`, { method: edit === "new" ? "POST" : "PUT", body }); setEdit(null); toast("Address saved."); load(); }
-    catch (x) { setMsg({ kind: "err", text: x.message }); }
-  };
-  const del = async x => {
-    if (!(await confirm({ title: "Delete this address?", body: `${x.name}, ${x.line1}, ${x.city}`, ok: "Delete", danger: true }))) return;
-    try { await api(`account/addresses/${x.id}`, { method: "DELETE" }); toast("Address deleted."); load(); } catch (y) { toast(y.message, "Couldn't delete", "err"); }
-  };
-  const makeDefault = async x => { try { const { id, ...body } = x; await api(`account/addresses/${id}`, { method: "PUT", body: { ...body, isDefault: true } }); load(); } catch (y) { toast(y.message, "Couldn't save", "err"); } };
-  if (edit) return (
-    <form className="acct-card" noValidate onSubmit={save}>
-      <h2>{edit === "new" ? "New address" : "Edit address"}</h2><Msg m={msg} />
-      <Field id="ad-l" label="Label (optional, e.g. Shop, Warehouse)" value={a.label} onChange={e => setA({ ...a, label: e.target.value })} />
-      <AddressFields a={a} set={setA} err={err} idp="ad" />
-      <div className="ord-acts"><button className="btn btn-p" type="submit">Save address</button><button className="btn btn-o" type="button" onClick={() => setEdit(null)}>Cancel</button></div>
-    </form>
-  );
+/* ---------- Order tracking: four stages from the order's real status history ---------- */
+const STAGES = [
+  ["Order Confirmed", "Your payment is verified and the order is confirmed.", PackageTick, ["CONFIRMED"]],
+  ["In Progress", "Your order is being prepared and packed at our factory.", PackageIco, ["PROCESSING", "PACKED"]],
+  ["Dispatched", "Your order has left our factory.", Truck, ["SHIPPED"]],
+  ["Delivered", "Your order has been delivered.", CheckCircle, ["DELIVERED"]],
+];
+const RANK = { PENDING: -1, CONFIRMED: 0, PROCESSING: 1, PACKED: 1, SHIPPED: 2, DELIVERED: 3 };
+function Track({ number }) {
+  const [o, e] = useOrder(number);
+  if (e) return <><Back /><div className="form-msg err" role="alert">{e}</div></>;
+  if (!o) return <><Back /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
+  const cancelled = o.status === "CANCELLED", at = RANK[o.status] ?? -1;
+  const firstAt = sts => o.history.find(h => sts.includes(h.status))?.at;
+  const t = o.tracking || {};
   return (
-    <div className="acct-card"><h2>Addresses</h2><Msg m={msg} />
-      {!list ? <p>Loading…</p> : !list.length ? <p className="empty">No saved addresses yet.</p> :
-        <ul className="addr-list">{list.map(x => <li key={x.id}><p><b>{x.name}{x.label ? ` · ${x.label}` : ""}</b>{x.isDefault && <span className="pill ok">Default</span>}<br />{x.line1}{x.line2 && `, ${x.line2}`}, {x.city}, {x.state} {x.pincode}<br />{x.phone}{x.gstin && ` · GSTIN ${x.gstin}`}</p>
-          <div className="ord-acts"><button className="btn btn-o btn-sm" type="button" onClick={() => open(x)}>Edit</button>{!x.isDefault && <button className="btn btn-t" type="button" onClick={() => makeDefault(x)}>Make default</button>}<button className="btn btn-t danger" type="button" onClick={() => del(x)}>Delete</button></div></li>)}</ul>}
-      <button className="btn btn-p" type="button" onClick={() => open("new")}>Add an address</button>
-    </div>
+    <>
+      <Back />
+      <h1 className="acx-h">Track <em>Order</em></h1>
+      <p className="od-meta">Order {o.number} · placed {date(o.placedAt)}</p>
+      <div className="tr-grid">
+        <div className="acx-card">
+          {cancelled ? (
+            <div className="tr-cancel" role="status"><XCircle size={30} /><span><b>This order was cancelled</b><small>{firstAt(["CANCELLED"]) ? when(firstAt(["CANCELLED"])) : ""}{o.paymentStatus === "REFUNDED" ? " · Refunded" : o.paymentStatus === "PAID" ? " · Our team will contact you about the refund." : ""}</small></span></div>
+          ) : (
+            <ol className="tl" aria-label="Order progress">
+              {at < 0 && <li className="cur"><span className="tl-i" aria-hidden="true"><PackageIco size={20} /></span><span><b>Order received</b><small>{o.paymentStatus === "PAID" ? "Payment received. Our team is checking your order." : "Waiting for confirmation."}</small><time>{when(o.placedAt)}</time></span></li>}
+              {STAGES.map(([title, desc, Ico, sts], i) => {
+                const done = i <= at, cur = i === at;
+                const ts = firstAt(sts) || (i === 2 && t.dispatchedAt) || null;
+                return (
+                  <li key={title} className={[done && "done", cur && "cur"].filter(Boolean).join(" ") || undefined} aria-current={cur ? "step" : undefined}>
+                    <span className="tl-i" aria-hidden="true"><Ico size={20} /></span>
+                    <span><b>{title}</b><small>{done ? desc : "Upcoming"}</small>{done && ts && <time>{when(ts)}</time>}</span>
+                  </li>);
+              })}
+            </ol>
+          )}
+        </div>
+        <div className="tr-side">
+          <div className="acx-card">
+            <p className="sum-d"><CalIco size={20} /><span><small>Estimated delivery</small><b>{t.expectedDeliveryAt ? date(t.expectedDeliveryAt) : o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>
+            {(t.carrier || t.number) ? <dl className="pf-dl">
+              {t.carrier && <div><dt>Courier</dt><dd>{t.carrier}</dd></div>}
+              {t.number && <div><dt>Tracking number</dt><dd>{t.number}</dd></div>}
+              {t.url && /^https?:\/\//.test(t.url) && <div><dt>Courier tracking</dt><dd><a href={t.url} target="_blank" rel="noopener noreferrer">Open courier tracking →</a></dd></div>}
+            </dl> : <p className="acx-empty">Courier details appear here once your order is dispatched.</p>}
+          </div>
+          <div className="acx-card"><h2>Shipping address</h2><Addr a={o.shippingAddress} /></div>
+          <div className="acx-card"><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={lineImg(i.slug, i.colour)} alt="" loading="lazy" /><span><b>{i.name}</b><small>{i.size} · {pcs(i.qty)}</small></span></li>)}</ul></div>
+        </div>
+      </div>
+      <Support number={o.number} />
+    </>
   );
 }
 
+/* ---------- Wishlist ---------- */
 function Wishlist() {
   const { wish } = useStore();
   const list = wish.map(byId).filter(Boolean);
   return (
-    <div><h2 className="acct-h2">Saved products</h2>
-      {list.length ? <div className="pgrid">{list.map((p, i) => <ProductCard key={p.id} p={p} i={i} />)}</div> : <div className="acct-card"><p className="empty">Nothing saved yet — tap the heart on a product to keep it here.</p><a className="btn btn-p" href="#/products">See all products</a></div>}
-    </div>
+    <><h1 className="acx-h">My <em>Wishlist</em></h1>
+      {list.length ? <div className="pgrid">{list.map((p, i) => <ProductCard key={p.id} p={p} i={i} />)}</div>
+        : <div className="cx-empty"><span className="cx-empty-i" aria-hidden="true"><Heart size={34} w={1.6} /></span><p>Nothing saved yet — tap the heart on a product to keep it here.</p><a className="btn btn-p" href="#/products">Explore Products</a></div>}
+    </>
   );
 }
-
