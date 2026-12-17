@@ -235,7 +235,7 @@ export async function handleEvent(prov, ev) {
     return done("REJECTED: amount or currency mismatch (needs manual review)");
   }
   const r = await confirmPaid(p.id, ev.providerPaymentId || "");
-  return done(r.duplicate ? `DUPLICATE: checkout already paid by order ${r.order.number}` : `CONFIRMED ${r.order.number}`);
+  return done(r.duplicate ? `DUPLICATE: checkout already paid by order ${r.order.number}` : r.repeated ? `ALREADY_CONFIRMED ${r.order.number}` : `CONFIRMED ${r.order.number}`);
 }
 
 /* exactly-once: payment verified → order */
