@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api.js";
+import { api, ROOT } from "../api.js";
 import { PHONE, TEL } from "../data.js";
 import { useStore } from "../store.jsx";
 import { AuthLogo, AuthScene } from "./AuthScene.jsx";
-import { ArrowL, ArrowR, ClockIco, Layers, LeafLine, MailIco, ShieldTick, Sprig, Truck, UserLine } from "../icons.jsx";
+import { ArrowL, ArrowR, ClockIco, LockIco, Layers, LeafLine, MailIco, ShieldTick, Sprig, Truck, UserLine } from "../icons.jsx";
 
 /* Customer login and signup with a one-time email code (no passwords).
    "#/login/checkout" and "#/signup/checkout" return the customer to checkout afterwards
@@ -161,6 +161,7 @@ function useOtp(path) {
   const [left, setLeft] = useCountdown();
   const send = async body => {
     const r = await api(`auth/otp/${path}`, { method: "POST", body });
+    if (r.password) return r;   /* administrator: the card asks for the password instead (no code is sent) */
     setCh(r); setCode(EMPTY); setErr(null); setLeft(r.resendIn || 60);
     return r;
   };
@@ -183,6 +184,7 @@ function useSender(otp, toast, onFieldErr, setMsg) {
     setSending(true); setMsg(null);
     try {
       const r = await otp.send(body);
+      if (r.password) return r;
       if (r.emailConfigured) toast(`Check ${r.email} for your 6-digit code.`, resend ? "New OTP sent" : "OTP sent");
       else toast("Email sending isn't set up on this website yet.", "Email delivery failed", "err");
     } catch (x) {
@@ -232,10 +234,21 @@ function AuthPage({ focus, next }) {
     toCard(m === "signup" ? "su-n" : "li-e");
   };
 
-  const requestLogin = e => {
+  /* administrator emails get a password step in the same card; the server decides, and checks the password */
+  const [pw, setPw] = useState(null), [pass, setPass] = useState(""), [pErr, setPErr] = useState(null), [pBusy, setPBusy] = useState(false);
+  const requestLogin = async e => {
     e?.preventDefault();
     if (!emailOk(email)) { setEErr("Please enter a valid email address."); firstBad(lRef); return; }
-    lSend({ email: email.trim() }, !!login.ch);
+    if (pw) return adminLogin();
+    const r = await lSend({ email: email.trim() }, !!login.ch);
+    if (r?.password) { setPw(email.trim()); setPass(""); setPErr(null); setTimeout(() => document.getElementById("li-p")?.focus(), 30); }
+  };
+  const adminLogin = async () => {
+    if (pBusy) return;
+    if (!pass) { setPErr("Please enter your password."); document.getElementById("li-p")?.focus(); return; }
+    setPBusy(true); setPErr(null);
+    try { await api("admin/auth/login", { method: "POST", body: { email: pw, password: pass } }); location.replace(ROOT + "admin/dashboard"); }
+    catch (x) { setPErr(x.status === 0 ? "Network error: we couldn't reach the server. Check your connection and try again." : x.message); setPass(""); setPBusy(false); setTimeout(() => document.getElementById("li-p")?.focus(), 0); }
   };
   const verifyLogin = c => login.verify(c, async r => {
     doneRef.current = true;
@@ -282,12 +295,15 @@ function AuthPage({ focus, next }) {
             <form className="au-card au-swap" key="login" ref={lRef} noValidate onSubmit={requestLogin} aria-labelledby="li-h">
               <Logo />
               <h1 className="au-h" id="li-h">Welcome Back</h1>
-              <p className="au-lead">{next === "checkout" ? "Log in to finish your order — your cart is saved." : "Login to your HAWK account with Email OTP"}</p>
+              <p className="au-lead">{pw ? "Administrator account: enter your password to continue." : next === "checkout" ? "Log in to finish your order — your cart is saved." : "Login to your HAWK account with Email OTP"}</p>
               <Msg m={lMsg} />
               <Field id="li-e" label="Email Address" type="email" autoComplete="email" inputMode="email" placeholder="Enter your email address" error={eErr} icon={MailIco}
-                value={email} onChange={e => { setEmail(e.target.value); if (eErr) setEErr(null); }} enterKeyHint="send" />
-              <button className="btn btn-p au-btn" type="submit" disabled={lSending} aria-busy={lSending || undefined}>
-                {lSending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
+                value={email} onChange={e => { setEmail(e.target.value); if (eErr) setEErr(null); if (pw) { setPw(null); setPass(""); setPErr(null); } }} enterKeyHint={pw ? "next" : "send"} />
+              {pw && <Field id="li-p" label="Password" type="password" autoComplete="current-password" placeholder="Enter your password" icon={LockIco} error={pErr}
+                value={pass} onChange={e => { setPass(e.target.value); if (pErr) setPErr(null); }} enterKeyHint="go" />}
+              <button className="btn btn-p au-btn" type="submit" disabled={lSending || pBusy} aria-busy={lSending || pBusy || undefined}>
+                {pw ? (pBusy ? <><Spinner />Logging in…</> : <>Login <span className="ar"><ArrowR size={20} /></span></>)
+                  : lSending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
               <p className="au-or"><span>or</span></p>
               <p className="au-alt">New to HAWK? <a href={next === "checkout" ? "#/signup/checkout" : "#/signup"} onClick={goSignup}>Create an Account</a></p>
               <p className="au-alt"><a className="au-back" href="#/products"><ArrowL size={18} /> Continue Shopping</a></p>

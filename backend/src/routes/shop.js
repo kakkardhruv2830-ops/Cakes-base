@@ -4,7 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, notFound, parse } from "../core.js";
 import { MAX_QTY, priceLine, productInclude, publicProduct, publishedProducts, quoteItems, stripPrivate } from "../catalog.js";
-import { endSession, loadCustomer, publicUser, requireCustomer, startSession } from "../auth.js";
+import { ADMIN_ROLES, endSession, loadCustomer, publicUser, requireCustomer, startSession } from "../auth.js";
 import { checkOtp, requestOtp } from "../otp.js";
 import { smtpConfigured } from "../mail.js";
 import { orderView, placeOrder, changeStatus } from "../orders.js";
@@ -51,6 +51,10 @@ const challenge = z.string().min(20).max(100);
 
 shop.post("/auth/otp/login", otpIpLimit, h(async (req, res) => {
   const b = parse(z.object({ email }), req.body);
+  /* owner's request (Dec 2026): an administrator's email on the shop login asks for the admin password
+     instead of a code. The password itself is checked by POST /api/admin/auth/login (lockout, rate limit, log). */
+  const staff = await db.user.findUnique({ where: { email: b.email }, select: { role: true, disabled: true } });
+  if (staff && ADMIN_ROLES.includes(staff.role) && !staff.disabled) return res.json({ password: true });
   const r = await requestOtp({ email: b.email, purpose: "LOGIN", ip: req.ip });
   res.json({ ...r, emailConfigured: smtpConfigured() });
 }));
