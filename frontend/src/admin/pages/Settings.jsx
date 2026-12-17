@@ -35,7 +35,7 @@ function useForm(init) {
   return { f, setF, dirty, set: (k, v) => setF(x => ({ ...x, [k]: v })), inp: k => ({ value: f[k] ?? "", onChange: e => setF(x => ({ ...x, [k]: e.target.value })) }), reset: () => setF(JSON.parse(base)), commit: v => { setF(v); setBase(JSON.stringify(v)); } };
 }
 function SaveRow({ dirty, busy, onSave, onReset, disabled, label = "Save Changes" }) {
-  return <div className="ad-actions" style={{ alignItems: "center" }}>
+  return <div className={`ad-actions ad-saverow${dirty ? " on" : ""}`} style={{ alignItems: "center" }}>
     {dirty && <span className="ad-dirty" style={{ marginRight: "auto" }}>You have unsaved changes</span>}
     <Btn kind="ghost" icon="reset" onClick={onReset} disabled={!dirty || busy}>Reset</Btn>
     <Btn icon="save" busy={busy} disabled={disabled || !dirty} onClick={onSave}>{label}</Btn>
@@ -237,7 +237,7 @@ function Email({ s, reload }) {
           <Field label="Reply-to email"><input type="email" {...inp("replyTo")} /></Field>
         </div>
       </fieldset>
-      {w && <div className="ad-actions" style={{ alignItems: "center" }}>
+      {w && <div className={`ad-actions ad-saverow${dirty ? " on" : ""}`} style={{ alignItems: "center" }}>
         {dirty && <span className="ad-dirty" style={{ marginRight: "auto" }}>You have unsaved changes</span>}
         <Btn kind="ghost" icon="reset" disabled={!dirty || !!busy} onClick={reset}>Reset</Btn>
         <Btn kind="ghost" icon="link" busy={busy === "test"} disabled={!!busy || !f.host} onClick={test}>Test Connection</Btn>

@@ -240,7 +240,7 @@ function CategoryDialog({ c, close, done }) {
     {err && <p className="ad-err" role="alert">{err}</p>}
     <div className="ad-row"><Field label="Name" req><input value={f.name} onChange={set("name")} maxLength={60} /></Field><Field label="Short label on cards" hint="e.g. Cake bases"><input value={f.label} onChange={set("label")} maxLength={60} /></Field></div>
     <label className="ad-check"><Toggle on={f.active} label="Show this category on the website" onChange={v => setF(x => ({ ...x, active: v }))} /> Show on the website</label>
-    <div className="ad-row"><Field label="Variant attributes" hint="Comma separated, e.g. Size, Colour, Capacity."><input value={f.attributes} onChange={set("attributes")} /></Field><Field label="Display order"><input type="number" value={f.sortOrder} onChange={set("sortOrder")} /></Field></div>
+    <div className="ad-row"><Field label="Variant attributes" hint="Comma separated, e.g. Size, Colour, Capacity."><input value={f.attributes} onChange={set("attributes")} placeholder="Size, colour (default)" /></Field><Field label="Display order"><input type="number" value={f.sortOrder} onChange={set("sortOrder")} /></Field></div>
   </Modal>;
 }
 
