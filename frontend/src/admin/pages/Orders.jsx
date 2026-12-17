@@ -56,7 +56,7 @@ function Orders() {
         : <>
           <div className="ad-tblw ad-only-d" style={{ opacity: busy ? .6 : 1, transition: "opacity .2s" }}>
             <table className="ad-tbl ad-otbl">
-              <thead><tr><Th k="number">Order ID</Th><Th k="customer">Customer Name</Th><Th k="date">Order Date</Th><th className="num">Qty</th><th className="num">Subtotal</th><Th k="freight" cls="num">Freight</Th><th className="num">Tax</th><Th k="total" cls="num">Grand Total</Th><th>Payment</th><th>Order Status</th><th className="c">Invoice</th><th><span className="ad-sr">Actions</span></th><th><span className="ad-sr">Expand</span></th></tr></thead>
+              <thead><tr><Th k="number">Order ID</Th><Th k="customer">Customer Name</Th><Th k="date">Order Date</Th><th className="num">Qty</th><th className="num">Subtotal</th><Th k="freight" cls="num">Freight</Th><th className="num">Tax</th><Th k="total" cls="num">Grand Total</Th><th>Payment</th><th>Order Status</th><th className="c">Invoice</th><th><span className="ad-sr">Actions and details</span></th></tr></thead>
               <tbody>{d.orders.map(o => <Fragment key={o.id}>
                 <tr className={`ad-orow${open === o.id ? " open" : ""}`} onClick={e => { if (!e.target.closest("button,a,select,input,.ad-menu")) toggle(o.id); }}>
                   <td className="nw"><b>{o.number}</b>{o.containsSample && <small>sample prices</small>}</td>
@@ -70,10 +70,9 @@ function Orders() {
                   <td><Pay s={o.paymentStatus} /></td>
                   <td><StageSelect o={o} done={reload} /></td>
                   <td className="c"><InvoiceMenu o={o} done={reload} /></td>
-                  <td><RowMenu o={o} open={() => setOpen(o.id)} /></td>
-                  <td><button type="button" className="ad-chevb" aria-expanded={open === o.id} aria-controls={`od-${o.id}`} aria-label={`${open === o.id ? "Hide" : "Show"} details of ${o.number}`} onClick={() => toggle(o.id)}><Ico n="chev" s={18} /></button></td>
+                  <td><div className="ad-rowact"><RowMenu o={o} open={() => setOpen(o.id)} /><button type="button" className="ad-chevb" aria-expanded={open === o.id} aria-controls={`od-${o.id}`} aria-label={`${open === o.id ? "Hide" : "Show"} details of ${o.number}`} onClick={() => toggle(o.id)}><Ico n="chev" s={18} /></button></div></td>
                 </tr>
-                <tr className="ad-exp" id={`od-${o.id}`}><td colSpan={13} className="ad-exp-c" style={open === o.id ? undefined : { borderBottom: 0 }}>
+                <tr className="ad-exp" id={`od-${o.id}`}><td colSpan={12} className="ad-exp-c" style={open === o.id ? undefined : { borderBottom: 0 }}>
                   <div className={`ad-exp-in${open === o.id ? " on" : ""}`}><div>{open === o.id && <OrderDetail id={o.id} onChange={reload} />}</div></div>
                 </td></tr>
               </Fragment>)}</tbody>
