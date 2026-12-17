@@ -100,23 +100,55 @@ shop.get("/auth/me", h(async (req, res) => res.json({ user: publicUser(req.user)
 // ---------- account ----------
 const acct = Router();
 acct.use(requireCustomer);
+const PIN = /^[1-9][0-9]{5}$/, GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+/* Indian mobile: 10 digits starting 6–9, optionally written with +91 / 0 and spaces or dashes */
+export const IN_MOBILE = v => /^(?:\+?91|0)?[6-9]\d{9}$/.test(String(v).replace(/[\s()-]/g, ""));
 acct.patch("/profile", h(async (req, res) => {
-  const b = parse(z.object({ name: z.string().trim().min(1, "Please enter your name.").max(100), phone: z.string().trim().max(20).optional() }), req.body);
-  const u = await db.user.update({ where: { id: req.user.id }, data: { name: b.name, phone: b.phone ?? req.user.phone } });
+  const b = parse(z.object({ name: z.string().trim().min(1, "Please enter your name.").max(100),
+    phone: z.string().trim().max(20).refine(v => !v || IN_MOBILE(v), "Please enter a valid 10-digit Indian mobile number.").optional(),
+    company: z.string().trim().max(120).optional(),
+    gstin: z.string().trim().toUpperCase().refine(v => !v || GSTIN.test(v), "That GSTIN doesn't look right.").optional() }), req.body);
+  const u = await db.user.update({ where: { id: req.user.id }, data: { name: b.name, phone: b.phone ?? req.user.phone, company: b.company ?? req.user.company, gstin: b.gstin ?? req.user.gstin } });
   res.json({ user: publicUser(u) });
 }));
-const PIN = /^[1-9][0-9]{5}$/, GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+/* change the account's email: a code goes to the NEW address; the change happens only when it is entered */
+const emailChangeLimit = rateLimit({ windowMs: 15 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many attempts. Please wait a few minutes and try again." } });
+acct.post("/email/request", emailChangeLimit, h(async (req, res) => {
+  const b = parse(z.object({ email }), req.body);
+  if (b.email === req.user.email) throw bad("That is already your email address.", { field: "email" });
+  const r = await requestOtp({ email: b.email, purpose: "EMAIL_CHANGE", name: req.user.name, ip: req.ip, userId: req.user.id });
+  res.json({ ...r, emailConfigured: smtpConfigured() });
+}));
+acct.post("/email/verify", emailChangeLimit, h(async (req, res) => {
+  const b = parse(z.object({ challenge, code: otpCode }), req.body);
+  const c = await checkOtp(b.challenge, b.code, "EMAIL_CHANGE");
+  if (c.userId !== req.user.id) throw bad("That code isn't right or has expired. Please check it or ask for a new one.", { expired: true });
+  let u;
+  try { u = await db.user.update({ where: { id: req.user.id }, data: { email: c.email, emailVerifiedAt: new Date() } }); }
+  catch (e) { if (e.code === "P2002") throw new HttpError(409, "That email address is already used by another account."); throw e; }
+  res.json({ user: publicUser(u) });
+}));
+const phoneRule = z.string().trim().regex(/^[+0-9 ()-]{8,20}$/, "Please enter a valid phone number.");
 export const addressSchema = z.object({
   label: z.string().trim().max(40).optional().default(""), name: z.string().trim().min(1, "Please enter the name.").max(100),
   company: z.string().trim().max(120).optional().default(""),
-  phone: z.string().trim().regex(/^[+0-9 ()-]{8,20}$/, "Please enter a valid phone number."),
+  type: z.enum(["HOME", "OFFICE", "WAREHOUSE", "OTHER"]).optional().default("OTHER"),
+  phone: phoneRule, altPhone: z.union([z.literal(""), phoneRule]).optional().default(""),
+  landmark: z.string().trim().max(120).optional().default(""),
+  country: z.string().trim().min(2).max(60).optional().default("India"),
   line1: z.string().trim().min(3, "Please enter the address.").max(200), line2: z.string().trim().max(200).optional().default(""),
   city: z.string().trim().min(2, "Please enter the city.").max(80), state: z.string().trim().min(2, "Please enter the state.").max(80),
   pincode: z.string().trim().regex(PIN, "Please enter a valid 6-digit PIN code."),
   gstin: z.string().trim().toUpperCase().refine(v => !v || GSTIN.test(v), "That GSTIN doesn't look right.").optional().default(""),
   isDefault: z.boolean().optional(),
+}).superRefine((a, ctx) => {
+  /* Indian mobile numbers when the address is in India */
+  if (a.country.toLowerCase() !== "india") return;
+  if (!IN_MOBILE(a.phone)) ctx.addIssue({ code: "custom", path: ["phone"], message: "Please enter a valid 10-digit Indian mobile number." });
+  if (a.altPhone && !IN_MOBILE(a.altPhone)) ctx.addIssue({ code: "custom", path: ["altPhone"], message: "Please enter a valid 10-digit Indian mobile number." });
 });
-const addrOut = a => ({ id: a.id, label: a.label, name: a.name, company: a.company, phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode, gstin: a.gstin, isDefault: a.isDefault });
+const addrOut = a => ({ id: a.id, label: a.label, type: a.type, name: a.name, company: a.company, phone: a.phone, altPhone: a.altPhone, line1: a.line1, line2: a.line2, landmark: a.landmark,
+  city: a.city, state: a.state, pincode: a.pincode, country: a.country, gstin: a.gstin, isDefault: a.isDefault });
 acct.get("/addresses", h(async (req, res) => res.json({ addresses: (await db.address.findMany({ where: { userId: req.user.id }, orderBy: [{ isDefault: "desc" }, { id: "asc" }] })).map(addrOut) })));
 acct.post("/addresses", h(async (req, res) => {
   const b = parse(addressSchema, req.body);
@@ -133,6 +165,11 @@ acct.put("/addresses/:id", h(async (req, res) => {
   if (b.isDefault) await db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } });
   const a = await db.address.update({ where: { id: a0.id }, data: { ...b, isDefault: b.isDefault ?? a0.isDefault } });
   res.json({ address: addrOut(a) });
+}));
+acct.post("/addresses/:id/default", h(async (req, res) => {
+  const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
+  await db.$transaction([db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } }), db.address.update({ where: { id: a0.id }, data: { isDefault: true } })]);
+  res.json({ ok: true });
 }));
 acct.delete("/addresses/:id", h(async (req, res) => {
   const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
@@ -200,7 +237,11 @@ async function myOrder(req) {
   const o = await db.order.findFirst({ where: { number: req.params.number, userId: req.user.id }, include: orderInc });
   if (!o) throw notFound("Order not found"); return o;
 }
-shop.get("/orders/:number", requireCustomer, h(async (req, res) => res.json({ order: orderView(await myOrder(req)) })));
+shop.get("/orders/:number", requireCustomer, h(async (req, res) => {
+  const o = await myOrder(req);
+  const mail = await db.emailLog.findFirst({ where: { orderId: o.id, kind: "order_confirmed" }, orderBy: { id: "desc" }, select: { status: true, to: true, createdAt: true } });
+  res.json({ order: { ...orderView(o), confirmationEmail: mail ? { status: mail.status, to: mail.to, at: mail.createdAt } : null } });
+}));
 shop.post("/orders/:number/cancel", requireCustomer, h(async (req, res) => {
   const o = await myOrder(req);
   if (o.status !== "PENDING" || o.paymentStatus === "PAID") throw bad("This order can no longer be cancelled online. Please call us.");

@@ -286,5 +286,6 @@ export function orderView(o) {
     tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl, dispatchedAt: o.dispatchedAt, expectedDeliveryAt: o.expectedDeliveryAt },
     items: (o.items || []).map(i => ({ name: i.productName, slug: i.slug, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: i.unitPricePaise / 100, total: i.lineTotalPaise / 100, sample: i.priceIsSample })),
     history: (o.history || []).map(h => ({ status: h.status, at: h.createdAt, note: h.note })),
-    invoice: o.invoice ? { number: o.invoice.number, issuedAt: o.invoice.issuedAt } : null };
+    invoice: o.invoice ? { number: o.invoice.number, issuedAt: o.invoice.issuedAt, emailStatus: o.invoice.emailStatus || "", sentAt: o.invoice.sentAt || null } : null,
+    paymentReference: o.paymentReference || "", deliveryEstimate: o.deliveryEstimate || "", customerName: o.customerName, email: o.email };
 }

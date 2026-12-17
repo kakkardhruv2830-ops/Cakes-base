@@ -83,4 +83,5 @@ export const requireAdmin = perm => (req, _res, next) => {
 
 export const PASSWORD_RULE = "Use at least 8 characters.";
 export const okPassword = pw => typeof pw === "string" && pw.length >= 8 && pw.length <= 200;
-export const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, phone: u.phone, role: u.role, roleLabel: ROLE_LABEL[u.role], emailVerified: !!u.emailVerifiedAt, mustChangePassword: u.mustChangePassword });
+export const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, phone: u.phone, role: u.role, roleLabel: ROLE_LABEL[u.role], emailVerified: !!u.emailVerifiedAt, mustChangePassword: u.mustChangePassword,
+  company: u.company || "", gstin: u.gstin || "", createdAt: u.createdAt });

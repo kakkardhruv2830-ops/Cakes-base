@@ -64,10 +64,10 @@ export async function sendMail({ to, subject, html, text, kind = "", attachments
 
 /* one-time code: never logged in production (sendMail only prints bodies outside production) */
 export const mailOtp = (to, code, purpose, name) => {
-  const signup = purpose === "SIGNUP";
-  const title = signup ? "Confirm your email address" : "Your HAWK login code";
-  return sendMail({ to, kind: signup ? "otp_signup" : "otp_login", subject: `${code} is your HAWK ${signup ? "verification" : "login"} code`,
-    html: layout(title, `<p>Hi ${esc(name || "there")},</p><p>${signup ? "Use this code to confirm your email address and create your HAWK account:" : "Use this code to log in to your HAWK account:"}</p>
+  const signup = purpose === "SIGNUP", change = purpose === "EMAIL_CHANGE";
+  const title = signup ? "Confirm your email address" : change ? "Confirm your new email address" : "Your HAWK login code";
+  return sendMail({ to, kind: signup ? "otp_signup" : change ? "otp_email_change" : "otp_login", subject: `${code} is your HAWK ${signup || change ? "verification" : "login"} code`,
+    html: layout(title, `<p>Hi ${esc(name || "there")},</p><p>${signup ? "Use this code to confirm your email address and create your HAWK account:" : change ? "Use this code to make this the email address of your HAWK account:" : "Use this code to log in to your HAWK account:"}</p>
 <p style="font-size:30px;font-weight:800;letter-spacing:.3em;margin:18px 0;color:#15241e">${code}</p>
 <p>The code works once and expires in 5 minutes. Never share it with anyone — HAWK staff will never ask for it.</p>
 <p style="color:#667">If you didn't ask for this code, you can ignore this email.</p>`),

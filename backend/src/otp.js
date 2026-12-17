@@ -26,7 +26,7 @@ export const maskEmail = e => {
 const GENERIC = "That code isn't right or has expired. Please check it or ask for a new one.";
 
 /* purpose LOGIN | SIGNUP; for SIGNUP, name is kept on the challenge until the code is confirmed */
-export async function requestOtp({ email, purpose, name = "", ip = "" }) {
+export async function requestOtp({ email, purpose, name = "", ip = "", userId = null }) {
   const now = Date.now();
   const recent = await db.otpChallenge.findMany({ where: { email, purpose, createdAt: { gte: new Date(now - 36e5) } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
   if (recent[0]) {
@@ -36,12 +36,13 @@ export async function requestOtp({ email, purpose, name = "", ip = "" }) {
   if (recent.length >= PER_EMAIL_HOUR) throw new HttpError(429, "Too many codes requested for this email address. Please try again in an hour.");
 
   const user = await db.user.findUnique({ where: { email } });
+  /* LOGIN: an active customer; SIGNUP and EMAIL_CHANGE: an address nobody uses yet */
   const deliverable = purpose === "LOGIN" ? !!user && user.role === "CUSTOMER" && !user.disabled : !user;
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, "0");
   const publicId = crypto.randomBytes(24).toString("base64url");
   await db.$transaction([
     db.otpChallenge.updateMany({ where: { email, purpose, consumedAt: null, invalidatedAt: null }, data: { invalidatedAt: new Date() } }),
-    db.otpChallenge.create({ data: { publicId, email, purpose, codeHash: hmac(publicId, code), name, deliverable, expiresAt: new Date(now + OTP_TTL_MS), ip } }),
+    db.otpChallenge.create({ data: { publicId, email, purpose, codeHash: hmac(publicId, code), name, deliverable, userId, expiresAt: new Date(now + OTP_TTL_MS), ip } }),
   ]);
   /* background send keeps timing the same for every email; failures land in the email log */
   const send = deliverable ? () => mailOtp(email, code, purpose, name || user?.name)
