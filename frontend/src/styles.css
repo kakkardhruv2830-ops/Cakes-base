@@ -927,3 +927,12 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 .pp-thumbs .tcard{position:relative;background:linear-gradient(180deg,#162540 0 46%,#f8f7f3 46%)}
 .pp-thumbs .tcard img{max-width:60%;max-height:60%}
 .pp-thumbs .tcard b{position:absolute;left:4px;right:4px;bottom:3px;font:800 9.5px var(--sans);text-transform:uppercase;color:#162540;text-align:center}
+
+/* products switched off in the admin panel (Inventory › On website) */
+.pc .add.off,.pp-ctas .btn:disabled{opacity:.55;cursor:not-allowed;box-shadow:none;transform:none}
+.pc .add.off{font-size:12.5px}
+.pp-off{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fbefe9;color:#7a3a1d;font-size:14px;line-height:1.45}
+.pp-off b{display:inline-block;margin-right:4px}
+.pp-off a{color:inherit;font-weight:700}
+.pp-offt{font-size:12.5px;font-weight:700;color:#7a3a1d}
+.buybar .btn:disabled{opacity:.55;cursor:not-allowed}

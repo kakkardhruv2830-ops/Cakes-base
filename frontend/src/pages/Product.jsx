@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, CMP, COLOURS, defOf, FACTS, fixQty, imgOf, inr, inr2, isReal, P, perOf, PHONE, REDUCE, src, startQty, TEL, unitOf } from "../data.js";
+import { byId, CMP, COLOURS, defOf, FACTS, fixQty, imgOf, inr, inr2, isOffline, isReal, P, perOf, PHONE, REDUCE, src, startQty, TEL, unitOf } from "../data.js";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Chev, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -118,12 +118,14 @@ export function Product({ p }) {
   const szRefs = useRef({}), tabRefs = useRef([]), sizePicked = useRef(false);
 
   const n = fixQty(p, qty, st.size);
-  const unit = usePrice(p, st.size, n), real = isReal(p), cost = unit == null ? "…" : inr(unit * n);
+  const unit = usePrice(p, st.size, n, st.colour), real = isReal(p), cost = unit == null ? "…" : inr(unit * n);
   const more = p.more || [];
   const extra = typeof st.view === "number" ? more[st.view] : null;   /* a numeric view = one of the extra photos */
   const card = st.view === "c-size" || st.view === "c-feat" ? st.view : null;   /* Amazon-style info cards built from the genuine photo */
   const shown = p.img[st.view] ? st.view : photos[0];
   const sub = p.sizes.find(z => z[0] === st.size)?.[1];
+  /* switched off in the admin panel (whole product, or this size and colour) */
+  const off = isOffline(p, st.size, st.colour);
   const add = e => addToCart({ id: p.id, size: st.size, colour: st.colour, packs: n }, e?.currentTarget);
   /* Buy now: this product, size, colour and quantity only; the cart is left as it is */
   const buyNow = () => buyOne({ id: p.id, size: st.size, colour: st.colour, packs: n });
@@ -131,8 +133,8 @@ export function Product({ p }) {
   /* the mobile buy bar mirrors the current choice */
   const addRef = useRef(add); addRef.current = add;
   useEffect(() => {
-    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: `${n.toLocaleString("en-IN")} ${unitOf(p, n)} · ${cost}`, add: e => addRef.current(e) });
-  }, [p, st, n, unit, cost, setBuybar]);
+    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: off ? "Unavailable" : `${n.toLocaleString("en-IN")} ${unitOf(p, n)} · ${cost}`, add: e => addRef.current(e), off });
+  }, [p, st, n, unit, cost, off, setBuybar]);
   useEffect(() => {
     if (!sizePicked.current) return;
     szRefs.current[st.size]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: REDUCE() ? "auto" : "smooth" });
@@ -202,8 +204,9 @@ export function Product({ p }) {
           <div className="pp-buy">
             <div className="pp-bt"><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="pq" value={n} onChange={setQty} size={st.size} /></div></div>
             <BulkCall p={p} size={st.size} />
-            <div className="pp-ctas"><button className="btn btn-p" type="button" onClick={add}><Bag />Add to cart</button>
-              <button className="btn btn-n pp-buynow" type="button" onClick={buyNow}>Buy now</button>
+            {off && <p className="pp-off" role="status"><b>Unavailable</b> {p.available === false ? "This product can't be ordered online right now." : `${st.size}${p.mixed ? "" : " in " + COLOURS[st.colour].n.toLowerCase()} can't be ordered online right now — try another ${p.mixed ? "size" : "size or colour"}.`} Call <a href={TEL}>{PHONE}</a> to ask.</p>}
+            <div className="pp-ctas"><button className="btn btn-p" type="button" onClick={add} disabled={off}><Bag />{off ? "Unavailable" : "Add to cart"}</button>
+              <button className="btn btn-n pp-buynow" type="button" onClick={buyNow} disabled={off}>Buy now</button>
               {p.logo ? <a className="btn btn-o" href={`#/design/${p.id}`}><Pen />Customize with logo</a> : <a className="btn btn-o" href="#/contact">Request a quote</a>}</div>
           </div>
           <div className="pp-trust">{trust.map(([ic, [t, d]]) => <div key={t}><span>{ic}</span><p><b>{t}</b>{d}</p></div>)}</div>
@@ -230,7 +233,7 @@ export function Product({ p }) {
               <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour)} alt="" loading="lazy" /></a>
               <div className="pp-rb"><span className="pp-k">{x.cat}</span><a className="nm" href={`#/product/${x.id}`}>{x.name}</a><span className="rg">{x.range}</span>
                 <div className="bt">{isReal(x) || x.from == null ? <PriceTag p={x} /> : <span className="pr"><b>{inr(x.from)}</b> <span className="sample">SAMPLE</span> / {perOf(x)}</span>}
-                  <button type="button" aria-label={`Add ${x.name} to cart`} onClick={() => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: startQty(x) })}>+ Add</button></div></div>
+                  {isOffline(x) ? <span className="pp-offt">Unavailable</span> : <button type="button" aria-label={`Add ${x.name} to cart`} onClick={e => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: startQty(x) }, e.currentTarget)}>+ Add</button>}</div></div>
             </article>
           );
         })}</div>

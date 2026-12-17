@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, tiersOf, unitOf } from "./data.js";
+import { byId, COLOURS, fixQty, isOffline, tiersOf, unitOf } from "./data.js";
 /* the new shop animations (fly to cart, checkmarks) respect the device's reduced-motion setting */
 export const REDUCE_UI = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 import { api } from "./api.js";
@@ -105,6 +105,8 @@ export function StoreProvider({ children }) {
   const addToCart = useCallback(async (it, from) => {
     const k = c => [c.id, c.size, c.colour, !!c.custom].join("|");
     const p = byId(it.id);
+    /* switched off in the admin panel (Inventory › On website) */
+    if (isOffline(p, it.size, it.colour)) { toast(`${p?.name || "This product"}${p && p.available !== false ? ` ${it.size}` : ""} is unavailable right now.`, "Not added", "err"); return false; }
     const cs = cartRef.current, i = cs.findIndex(c => k(c) === k(it));
     /* piece-quantity items take the newly chosen step; others add up */
     const packs = i < 0 ? it.packs : tiersOf(p, it.size) ? it.packs : fixQty(p, cs[i].packs + it.packs, it.size);
@@ -138,9 +140,11 @@ export function StoreProvider({ children }) {
 
   /* Buy now: one product straight to checkout, the cart untouched. Kept for this tab through login. */
   const buyNow = useCallback(it => {
+    const p = byId(it.id);
+    if (isOffline(p, it.size, it.colour)) { toast(`${p?.name || "This product"} is unavailable right now.`, "Not available", "err"); return false; }
     try { sessionStorage.setItem("sb-buynow", JSON.stringify({ id: it.id, size: it.size, colour: it.colour, qty: it.packs, custom: !!it.custom })); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ }
     location.hash = userRef.current ? "#/checkout/address" : "#/login/checkout";
-  }, []);
+  }, [toast]);
 
   const toggleWish = useCallback(id => {
     const on = wish.includes(id);
@@ -188,9 +192,9 @@ export function useHash() {
 
 /* re-render when a price arrives from the API */
 import { fetchPrice, onPrice, unitPrice } from "./data.js";
-export function usePrice(p, size, n) {
+export function usePrice(p, size, n, colour) {
   const [, bump] = useState(0);
   useEffect(() => onPrice(() => bump(x => x + 1)), []);
-  useEffect(() => { if (p && size && n) fetchPrice(p, size, n); }, [p, size, n]);
-  return p ? unitPrice(p, size, n) : undefined;
+  useEffect(() => { if (p && size && n) fetchPrice(p, size, n, colour); }, [p, size, n, colour]);
+  return p ? unitPrice(p, size, n, colour) : undefined;
 }

@@ -55,16 +55,19 @@ export const startQty=(p,size)=>{const t=tiersOf(p,size??defOf(p).size);return t
 export const fixQty=(p,v,size)=>{const t=tiersOf(p,size);if(!t||!t.length)return Math.max(minOf(p),Math.min(100000,Math.round(+v)||minOf(p)));v=+v||0;return t.includes(v)?v:(t.filter(x=>x<=v).pop()||t[0])};
 /* per-piece price cache, filled by /api/price; flat (sample) prices are known straight away */
 const PC=new Map(),PEND=new Map(),SUBS=new Set();
-export const priceKey=(p,size,n)=>`${p.id}|${size}|${n}`;
-export const unitPrice=(p,size,n)=>p.tiered?PC.get(priceKey(p,size,n)):p.from;
-export function fetchPrice(p,size,n){const k=priceKey(p,size,n);if(!p.tiered||PC.has(k))return Promise.resolve(unitPrice(p,size,n));
-  if(!PEND.has(k))PEND.set(k,fetch(`api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}`,{credentials:"same-origin"}).then(r=>r.json()).then(j=>{PEND.delete(k);if(j.unit!=null){PC.set(k,j.unit);SUBS.forEach(f=>f())}return j.unit}).catch(()=>{PEND.delete(k)}));
+/* p.vp: some sizes/colours have their own price set in the admin panel, so ask the server like tiered prices */
+const asks=p=>p.tiered||p.vp;
+export const priceKey=(p,size,n,colour)=>`${p.id}|${size}|${n}${p.vp&&colour?"|"+colour:""}`;
+export const unitPrice=(p,size,n,colour)=>asks(p)?PC.get(priceKey(p,size,n,colour)):p.from;
+export function fetchPrice(p,size,n,colour){const k=priceKey(p,size,n,colour);if(!asks(p)||PC.has(k)||isOffline(p,size,colour))return Promise.resolve(unitPrice(p,size,n,colour));
+  if(!PEND.has(k))PEND.set(k,fetch(`api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}${p.vp&&colour?"&colour="+encodeURIComponent(colour):""}`,{credentials:"same-origin"}).then(r=>r.json()).then(j=>{PEND.delete(k);if(j.unit!=null){PC.set(k,j.unit);SUBS.forEach(f=>f())}return j.unit}).catch(()=>{PEND.delete(k)}));
   return PEND.get(k)}
 export const onPrice=f=>{SUBS.add(f);return()=>SUBS.delete(f)};
 /* the cheapest way in: smallest size at the minimum quantity (shown on cards and the landing page) */
 export const entryOf=p=>p.entry||{size:defOf(p).size,n:startQty(p),u:p.from,total:(p.from||0)*startQty(p)};
 /* load the live catalogue from the API into the shared arrays above */
 export async function loadCatalog(){
+  const site=loadSite();
   const r=await fetch("api/catalog",{credentials:"same-origin"});if(!r.ok)throw new Error("catalog "+r.status);
   const j=await r.json();
   Object.assign(COLOURS,j.colours);
@@ -72,7 +75,8 @@ export async function loadCatalog(){
   CATS.splice(0,CATS.length,"All",...j.categories.map(c=>c.name));
   for(const c of j.categories)CAT_L[c.name]=c.label;
   SF.splice(0,SF.length,["All","All"],...j.categories.map(c=>[c.name,c.label]));
-  for(const p of P)if(p.entry&&p.tiered)PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
+  for(const p of P)if(p.entry&&asks(p))PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
+  await site;
   return j;
 }
 /* fixed print spot and size per base (owner, Dec 2026): bottom on round, bottom-right on square,
@@ -83,7 +87,27 @@ export const LOGO_SPOT={
   "square-cake-base":    {logo:{x:.26,y:.1,s:14},         text:{x:.26,y:.23,s:26}},
   "cake-base-with-handle": {logo:{x:.32,y:.38,s:10,r:-40}, text:{x:-.04,y:.25,s:32}}
 };
-export const PHONE="+91 98118 64847",TEL="tel:+919811864847",EMAIL="balajiagroinds@gmail.com";
+/* Contact details: these defaults are replaced at start-up by the ones saved in Admin › Settings › General
+   (GET /api/site). WHATSAPP is digits only ("" = not set). */
+export let PHONE="+91 98118 64847",TEL="tel:+919811864847",EMAIL="balajiagroinds@gmail.com",WHATSAPP="";
+export const SITE={};
+/* Theme colours from Admin › Settings › Appearance. Only colours the owner has changed from the defaults
+   (which equal styles.css :root) are applied, so the site looks exactly as designed until then. */
+const THEME_VAR={primary:["--g","#184735"],primaryDark:["--g-d","#0f3326"],secondary:["--g-l","#cfe6dc"],surface:["--mint-2","#f6fafc"],text:["--ink","#15241e"]};
+export async function loadSite(){
+  try{const r=await fetch("api/site",{credentials:"same-origin"});if(!r.ok)return;const j=await r.json();Object.assign(SITE,j);
+    const b=j.business||{};
+    if(b.phone&&/\d{6}/.test(b.phone.replace(/\D/g,""))){PHONE=b.phone;TEL="tel:"+b.phone.replace(/[^\d+]/g,"")}
+    if(b.email&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email))EMAIL=b.email;
+    WHATSAPP=(b.whatsapp||"").replace(/\D/g,"");
+    const t=j.theme||{};for(const k in THEME_VAR){const v=t[k],[cv,def]=THEME_VAR[k];if(/^#[0-9a-f]{6}$/i.test(v||"")&&v.toLowerCase()!==def)document.documentElement.style.setProperty(cv,v)}
+  }catch{/* keep the built-in details */}
+}
+/* a product, or one size/colour of it, switched off in the admin panel (Inventory › On website) */
+export function isOffline(p,size,colour){if(!p||p.available===false)return true;if(size==null)return false;
+  const off=new Set(p.off||[]),cs=p.mixed?["mixed"]:p.colours||[];
+  if(colour!=null)return off.has(`${size}|${p.mixed?"mixed":colour}`);
+  return cs.length>0&&cs.every(c=>off.has(`${size}|${c}`))}
 
 /* restart a one-shot CSS animation class on an element */
 export const replay=(el,cls)=>{if(!el)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)};

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, inr2, isReal, minOf, perOf, PHONE, REDUCE, TEL, tiersOf, unitOf } from "../data.js";
+import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, inr2, isReal, minOf, perOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
 import { CartIco, ChevDown, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
 import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
@@ -118,7 +118,7 @@ export function Menu({ navKey }) {
         {links.map(([h, l, r]) => <a key={h} href={h} {...cur(r, navKey)}>{l} <span aria-hidden="true">→</span></a>)}
       </nav>
       <div className="mfoot">
-        <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />HSIDC Food Park, Rai, Sonipat, Haryana
+        <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />{WHATSAPP && <><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">WhatsApp us</a><br /></>}HSIDC Food Park, Rai, Sonipat, Haryana
         <a className="btn btn-p" href="#/s/bulk">Request a quote</a>
         <a className="btn btn-o" href="#/design/round-cake-base">Design a logo base</a>
       </div>
@@ -176,7 +176,8 @@ export function Footer() {
             <li><a href="#/cart">Cart</a></li></ul></nav>
           <div className="fc"><h4>Factory</h4>
             <p><b>Shree Balaji Agro Industries</b><br />Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)</p>
-            <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a></div>
+            <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            {WHATSAPP && <><br /><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">WhatsApp us</a></>}</div>
         </div>
         <svg className="ft-word" viewBox="0 0 1000 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
           <text x="2" y="118" textLength="996" lengthAdjust="spacing">HAWK</text></svg>
@@ -283,7 +284,7 @@ export function BuyBar({ on }) {
   return (
     <div className={`buybar${on ? " on" : ""}`}>
       <div><span>{buybar?.name}</span><b>{buybar?.price}</b></div>
-      <button className="btn btn-p btn-sm" type="button" onClick={e => buybar?.add(e)}>Add to cart</button>
+      <button className="btn btn-p btn-sm" type="button" disabled={!!buybar?.off} onClick={e => buybar?.add(e)}>{buybar?.off ? "Unavailable" : "Add to cart"}</button>
     </div>
   );
 }

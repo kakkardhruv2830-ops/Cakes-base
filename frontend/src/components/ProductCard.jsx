@@ -1,4 +1,4 @@
-import { CARD_BG, CAT_L, COLOURS, defOf, entryOf, imgOf, inr, inr2, isReal, minOf, perOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, entryOf, imgOf, inr, inr2, isOffline, isReal, minOf, perOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -6,6 +6,7 @@ import { useStore } from "../store.jsx";
 export function ProductCard({ p, i = 0, feat, anim }) {
   const { wish, toggleWish, addToCart } = useStore();
   const on = wish.includes(p.id), cat = CAT_L[p.cat] || p.cat;
+  const d0 = defOf(p), off = isOffline(p, d0.size, d0.colour);   /* switched off in the admin panel */
   const quickAdd = e => { const d = defOf(p); addToCart({ id: p.id, size: d.size, colour: d.colour, packs: startQty(p) }, e.currentTarget); };
   const style = { "--bg": CARD_BG[p.id] || CARD_BG[p.cat], "--d": `${i * 0.04}s` };
 
@@ -13,7 +14,9 @@ export function ProductCard({ p, i = 0, feat, anim }) {
     <button className="heart" type="button" aria-pressed={on} onClick={() => toggleWish(p.id)}
       aria-label={`${on ? "Remove" : "Save"} ${p.name} ${on ? "from" : "to"} saved`}><Heart on={on} /></button>
   );
-  const add = (
+  const add = off ? (
+    <button className="add off" type="button" disabled aria-label={`${p.name} is unavailable right now`}>Unavailable</button>
+  ) : (
     <button className="add" type="button" onClick={quickAdd} aria-label={`Add ${p.name} to cart`}>
       {feat ? "Add to cart" : <><Plus />Add</>}
     </button>
