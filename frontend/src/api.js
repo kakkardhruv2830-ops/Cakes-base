@@ -19,6 +19,8 @@ export async function api(path, { method = "GET", body, form } = {}) {
   }
   const type = r.headers.get("content-type") || "";
   const data = type.includes("json") ? await r.json().catch(() => ({})) : {};
+  /* a signed-in session ended on the server (expired or signed out elsewhere): let the shop react */
+  if (r.status === 401 && !/^\/?auth\//.test(path)) dispatchEvent(new CustomEvent("sb-auth-lost"));
   if (!r.ok) throw new ApiError(r.status, data.error || (r.status === 429 ? "Too many attempts. Please wait a little." : "Something went wrong. Please try again."), data);
   return data;
 }

@@ -21,6 +21,7 @@ export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => load("sb-cart", valid).map(c => ({ ...c, packs: fixQty(byId(c.id), c.packs, c.size) })));
   const [wish, setWish] = useState(() => load("sb-wish", byId));
   const [user, setUser] = useState(null);
+  const userRef = useRef(null); userRef.current = user;
   const [authReady, setAuthReady] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
   const [dialog, setDialog] = useState(null);
@@ -75,6 +76,17 @@ export function StoreProvider({ children }) {
     const t = setTimeout(() => api("wishlist", { method: "PUT", body: { ids: wish } }).catch(() => {}), 400);
     return () => clearTimeout(t);
   }, [wish, user]);
+
+  /* the server says the session is gone: sign out here too and say so (the cart stays in this browser) */
+  useEffect(() => {
+    const lost = () => {
+      if (!userRef.current) return;
+      userRef.current = null; synced.current = false; setUser(null);
+      toast("Please log in again to continue.", "Session expired", "err");
+    };
+    addEventListener("sb-auth-lost", lost);
+    return () => removeEventListener("sb-auth-lost", lost);
+  }, [toast]);
 
   const logout = useCallback(async () => {
     try { await api("auth/logout", { method: "POST" }); } catch { /* signed out locally anyway */ }

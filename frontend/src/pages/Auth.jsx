@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { PHONE, TEL } from "../data.js";
 import { useStore } from "../store.jsx";
+import { AuthLogo, AuthScene } from "./AuthScene.jsx";
 import { ArrowL, ArrowR, ClockIco, Layers, LeafLine, MailIco, ShieldTick, Sprig, Truck, UserLine } from "../icons.jsx";
 
 /* Customer login and signup with a one-time email code (no passwords).
@@ -11,7 +12,6 @@ import { ArrowL, ArrowR, ClockIco, Layers, LeafLine, MailIco, ShieldTick, Sprig,
    After "Send OTP" the card changes to the shared "Verify Your Email" screen. */
 const nextHash = b => (b === "checkout" ? "#/checkout" : "#/account");
 const PREFILL = "sb-login-email";   /* verified email handed from signup to login (this tab only) */
-const A = "assets/auth/";
 
 export function AuthView({ v, b, n }) {
   const on = v === "login" || v === "signup" || v === "legal";
@@ -24,29 +24,7 @@ export function AuthView({ v, b, n }) {
   );
 }
 
-/* ---------- product composition: only genuine HAWK product photos, scaled, never altered ---------- */
-const SCENE = [
-  ["drum-gold", "Gold drum board", "s-drum", 720, 720],
-  ["square-gold", "Gold square cake base", "s-sqg", 720, 628],
-  ["round-black", "Black round cake base", "s-rbk", 500, 500],
-  ["round-gold-flat", "Gold round cake base", "s-rgf", 534, 385],
-  ["kraft-lid", "Kraft paper container with clear lid", "s-kraft", 610, 386],
-  ["white-lid", "White paper container with clear lid", "s-white", 720, 638],
-  ["pastry-handle-gold", "Gold pastry base with handle", "s-pastry", 720, 469],
-  ["square-black-flat", "Black square cake base", "s-sqb", 720, 531],
-];
-export function AuthScene() {
-  return (
-    <div className="au-scene" role="img" aria-label="HAWK products: gold drum board, gold and black cake bases, gold pastry base with handle, kraft and white paper containers with clear lids">
-      <i className="au-stone st-a" /><i className="au-stone st-b" /><i className="au-stone st-c" />
-      {SCENE.map(([f, , cls, w, h], i) => (
-        <img key={f} className={`au-p ${cls}`} src={A + f + ".webp"} alt="" width={w} height={h} decoding="async" fetchPriority={i < 3 ? "high" : undefined} />
-      ))}
-    </div>
-  );
-}
-
-const Logo = () => <img className="au-logo" src={A + "logo.webp"} alt="HAWK — Bakery & Food Packaging" width="420" height="375" />;
+const Logo = AuthLogo;
 const Divider = () => <span className="au-div" aria-hidden="true"><i /><Sprig size={20} /><i /></span>;
 
 const BENEFITS = [[LeafLine, "Food-Grade", "Materials"], [Layers, "Wide", "Product Range"], [ShieldTick, "Premium", "Quality"], [Truck, "Bulk & Business", "Orders"]];
@@ -143,9 +121,10 @@ function OtpBoxes({ digits, setDigits, onComplete, disabled, invalid, idPrefix }
     <div className="otp-boxes" role="group" aria-label="6-digit code">
       {digits.map((d, i) => (
         <input key={i} id={`${idPrefix}-${i}`} ref={el => (refs.current[i] = el)} className={`otp-box${d ? " has" : ""}`} value={d}
-          type="text" inputMode="numeric" pattern="[0-9]*" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={i === 0 ? 6 : 2}
+          type="text" inputMode="numeric" pattern="[0-9]*" autoComplete={i === 0 ? "one-time-code" : "off"} maxLength={6}
           aria-label={`Digit ${i + 1} of 6`} aria-invalid={invalid || undefined} disabled={disabled}
-          onChange={e => { const v = e.target.value.replace(/\D/g, ""); if (!v) return; put(i, v.length > 1 && i > 0 ? v.slice(-1) : v); }}
+          /* one new digit normally; several when a keyboard suggestion or autofill drops the code into any box */
+          onChange={e => { let v = e.target.value.replace(/\D/g, ""); if (!v) return; if (v.length === 2 && d) v = v[0] === d ? v[1] : v[0]; put(i, v); }}
           onKeyDown={e => key(i, e)} onFocus={e => e.target.select()}
           onPaste={e => { e.preventDefault(); const t = e.clipboardData.getData("text").replace(/\D/g, ""); put(t.length >= 6 ? 0 : i, t); }} />
       ))}

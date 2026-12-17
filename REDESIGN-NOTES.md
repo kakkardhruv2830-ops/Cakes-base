@@ -426,3 +426,49 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 - Not done, by the rules: no web/marketplace photos and no generated "cake on base" images. Real cake-on-base photos are requested in ASSETS-NEEDED §8.
 - v5.12.1: the owner confirmed the loose `catalogue/img/` photos are their own. Added 11 of them (cake on rectangle pastry bases, bases and containers on a wooden table, printed-logo samples, size stacks), shown full-frame and listed first. `5.png` left out (its 7"/9" sizes are not in the range).
 - v5.12.2: owner asked to scrape Amazon/Google product photos; declined (other sellers' products and copyright). Instead every gallery gets two Amazon-style cards built in HTML around the genuine photo: a size card (title with the chosen size, width arrow measured to the board's real edges, or capacity for containers) and a features card. All text comes from product data.
+
+## v6 — Backend, email-code sign-in, admin portal and sign-in redesign (18 Dec 2026)
+
+### What changed
+- **Backend** (`backend/`, Node + Express 5 + Prisma 6, SQLite locally): catalogue API, server-side pricing, cart quote, orders with idempotency keys, stock policy, PDF invoices, email log, admin activity log, Razorpay code (written, untested, no keys). Details in `backend/README.md`.
+- **Customer sign-in by emailed 6-digit code** (no passwords): codes from `crypto.randomInt`, stored hashed, valid 5 minutes, single use, 5 attempts, 60 s resend cooldown, hourly per-email limit, no account enumeration. Sessions are HTTP-only cookies; nothing about sign-in is kept in localStorage.
+- **Admin sign-in** at `#/login/ADMIN` (case-sensitive, no public link): email + password, bcrypt, lockout after 8 wrong passwords, Owner/Manager/Staff permissions checked on the server, forced password change at first sign-in.
+- **Sign-in redesign** to the owner-approved designs (`assets/design-references/auth-pages/`):
+  - `frontend/src/pages/Auth.jsx`: login, signup and the shared "Verify Your Email" code screen; benefits strip under login.
+  - `frontend/src/pages/AuthScene.jsx` (new): the product composition (genuine background-removed cut-outs only, on CSS "stone" platforms) and the logo, in their own module so the admin bundle can use them without loading the shop.
+  - `frontend/src/auth.css`: `.au-*` (customer) and `.adp-*` (admin) styles. Serif headings (DM Serif Display) are used **only on these pages**, at moderate size, as the owner asked.
+  - `frontend/src/admin/AdminApp.jsx`: the admin portal rebuilt to `admin-login-desktop.webp` (scene + "HAWK Administrator *Control Panel*" on the left; logo, shield, "Administrator Login", email, password with show/hide, "Login to Admin →", "Secure Administrator Access Only" on the right). No shop navigation. Same `POST /api/admin/auth/login`, first-login password change and redirect.
+  - Code boxes: any box now accepts several digits at once (keyboard suggestions/autofill), not only the first.
+  - New **"Session expired"** toast: when the server answers 401 for a signed-in customer, the shop signs out locally and says so; the cart stays (`api.js` raises `sb-auth-lost`, `store.jsx` handles it).
+  - Fixes found in testing: the signup terms error sat beside the checkbox instead of under it; the admin page overflowed at 320 px (grid column grew to its widest content; now `minmax(0,1fr)`), and the admin tag line could not wrap; "Administrator Login" wrapped at 1024 px.
+
+### Tests actually run (18 Dec 2026, built-in browser, own dev servers on 5183/4320; admin tests and the expiry/session tests on a **copy** of the dev database with a throwaway test admin)
+| Check | Result |
+|---|---|
+| `#/login`, `#/signup`, `#/login/ADMIN` at 320, 360, 375, 390, 414, 768, 1024, 1440, 1920 px: `scrollWidth <= innerWidth`, no element past the screen edge (checked per element, because the wrappers use `overflow:hidden`), no broken images | Pass at every width after the fixes above |
+| Code screen at 320 px | Pass: six boxes 39 × 48 px, no overflow, `autocomplete="one-time-code"` |
+| Mobile login (375): scene 183 px with all products uncropped, inputs 52 px / 16 px text, button 52 px, side padding 20 px | Pass |
+| Signup: empty form shows three inline errors; real code from the backend console; account exists only after the code (second test address never verified → no account) | Pass |
+| Signup success → "Account created successfully" toast → login with email filled in (sessionStorage key removed after use) | Pass |
+| Wrong code (server message, boxes clear, focus back on box 1); 5 wrong codes → "Too many wrong attempts"; the correct code is then refused | Pass |
+| Expired code (back-dated in the database copy) → server's expired message, Resend offered | Pass |
+| Resend before 60 s → server's wait message and countdown restarts; resend after cooldown → new code works | Pass |
+| Paste of the full code (with spaces) | Pass |
+| Backspace on an empty box clears the previous box and moves back | Pass |
+| "Send OTP" shows a spinner and is disabled while sending | Pass |
+| No SMTP configured → honest "Email delivery failed" toast and message (nothing faked) | Pass |
+| Network error (fetch blocked) → "Network error" toast and inline message | Pass |
+| Session removed on the server → "Session expired" toast, signed out, cart kept | Pass |
+| Invalid email → inline error | Pass |
+| "Change Email Address" → back to the form, email kept and focused | Pass |
+| Guest flow: add to cart → `#/checkout` → `#/login/checkout` → code → back at checkout with the item | Pass |
+| Admin: empty submit → inline errors; wrong password → server message, password cleared; show/hide eye; correct login → forced password change → `/admin/dashboard`; sign out → portal; `/admin/orders` signed out → portal; lowercase `#/login/admin` → not the portal | Pass |
+| Public bundle: `login/ADMIN` appears in `index-*.js` only as the router's address comparison in `main.jsx` (no link anywhere); `App-*.js` has none | Checked |
+| `npm run build`; `node --check` on every backend file | Pass |
+| Console | Only the expected 400/429 responses from the wrong-code and rate-limit tests |
+
+### Not tested / known limits
+- Real email delivery (no SMTP account yet), Razorpay (no keys).
+- Real phones and the on-screen keyboard (tested in an emulated mobile viewport only).
+- At 320 px the code boxes are 39 px wide, under the 44 px touch-target rule; six boxes cannot reach 44 px at that width. They are 48 px tall and focus moves automatically, so they rarely need tapping.
+- The product scene is layered cut-outs on CSS platforms; a real composition photo would look more premium (requested in `frontend/ASSETS-NEEDED.md` §9).

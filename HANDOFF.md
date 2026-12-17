@@ -1,5 +1,7 @@
 # HANDOFF: finish the half-written work (written 18 Dec 2026)
 
+> **Status (18 Dec 2026, later):** §5 is finished and tested. See the v6 entry in `REDESIGN-NOTES.md` for what changed and every test that was run. §8 (owner items) is still open.
+
 This file is for whoever continues this project next, a person or another AI coding tool. The previous Claude session ran out of usage in the middle of a task. Read this whole file before changing anything.
 
 ---

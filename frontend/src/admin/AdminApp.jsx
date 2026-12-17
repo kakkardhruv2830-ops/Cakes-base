@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api, ROOT } from "../api.js";
 import "./admin.css";
+import { AuthScene, AUTH_ASSETS } from "../pages/AuthScene.jsx";
+import { ArrowR, EyeIco, EyeOffIco, LockIco, MailIco, ShieldLock } from "../icons.jsx";
 import { Dashboard, Reports, Settings, EmailLog, Activity, AdminUsers } from "./pages/Overview.jsx";
 import { Products, ProductEdit, Categories, Inventory } from "./pages/Catalogue.jsx";
 import { Orders, OrderDetail, Customers, CustomerDetail, Invoices } from "./pages/Sales.jsx";
@@ -112,42 +114,68 @@ function Confirm({ d }) {
   );
 }
 
-/* Administrator Portal: "#/login/ADMIN". Email and password only (never the customer email-code login). */
-const Eye = ({ off }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{off && <path d="M3 3l18 18" />}</svg>;
-
+/* Administrator Portal: "#/login/ADMIN". Email and password only (never the customer email-code login).
+   No shop navigation here. The server checks every admin request; this page only collects the sign-in. */
 export function AdminPortal() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    document.title = "Administrator Portal — HAWK";
+    document.title = "Administrator Login — HAWK";
     api("admin/auth/me").then(r => { if (r.user) location.replace(ROOT + "admin/dashboard"); else setReady(true); }).catch(() => setReady(true));
   }, []);
-  return <div className="ad ad-portal">{ready ? <Login /> : <div className="ad-center"><p>Loading…</p></div>}</div>;
+  return (
+    <main className="adp" aria-label="HAWK administrator login">
+      {ready ? <PortalLogin /> : <p className="adp-wait" role="status">Loading…</p>}
+    </main>
+  );
 }
 
-function Login() {
+function PortalLogin() {
   const [f, setF] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const [err, setErr] = useState({}), [busy, setBusy] = useState(false);
+  const formRef = useRef(null);
+  const set = k => e => { setF(x => ({ ...x, [k]: e.target.value })); if (err[k] || err.form) setErr({}); };
   const submit = async e => {
     e.preventDefault();
-    if (!f.email.trim() || !f.password) { setErr("Please enter your admin email and password."); return; }
-    setBusy(true); setErr("");
+    if (busy) return;
+    const er = { email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim()) ? "Please enter your admin email address." : null, password: !f.password ? "Please enter your password." : null };
+    if (er.email || er.password) { setErr(er); setTimeout(() => formRef.current?.querySelector("[aria-invalid=true]")?.focus(), 0); return; }
+    setBusy(true); setErr({});
     try { await api("admin/auth/login", { method: "POST", body: { email: f.email.trim(), password: f.password } }); location.replace(ROOT + "admin/dashboard"); }
-    catch (x) { setErr(x.message); setBusy(false); }
+    catch (x) { setErr({ form: x.status === 0 ? "Network error: we couldn't reach the server. Check your connection and try again." : x.message }); setF(v => ({ ...v, password: "" })); setBusy(false); }
   };
   return (
-    <div className="ad-center">
-      <form className="ad-login" noValidate onSubmit={submit}>
-        <img src={ROOT + "assets/logo-nav.png"} alt="HAWK" width="48" height="52" />
-        <h1>Administrator Portal</h1>
-        <p className="ad-muted">Authorised staff only. Every sign-in is recorded.</p>
-        {err && <p className="ad-err" role="alert">{err}</p>}
-        <label>Admin email<input type="email" autoComplete="username" inputMode="email" value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
-        <label>Password<span className="ad-pw"><input type={show ? "text" : "password"} autoComplete="current-password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} />
-          <button type="button" className="ad-eye" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show} onClick={() => setShow(s => !s)}><Eye off={show} /></button></span></label>
-        <button className="ad-btn" type="submit" disabled={busy}>{busy ? "Signing in…" : "Secure Login"}</button>
-        <a className="ad-small" href={ROOT}>← Back to Website</a>
+    <div className="adp-grid">
+      <div className="adp-brand"><img src={AUTH_ASSETS + "logo.webp"} alt="HAWK — Bakery & Food Packaging" width="420" height="375" /></div>
+      <div className="adp-show">
+        <h2>HAWK Administrator <span>Control Panel</span></h2>
+        <p className="adp-tags"><span>Manage products</span><i>|</i><span>Inventory</span><i>|</i><span>Orders</span><i>|</i><span>Invoices</span></p>
+        <AuthScene />
+      </div>
+      <form className="adp-card" ref={formRef} noValidate onSubmit={submit} aria-labelledby="adp-h">
+        <span className="adp-shield" aria-hidden="true"><ShieldLock size={46} /></span>
+        <h1 id="adp-h">Administrator Login</h1>
+        <p className="adp-sub">HAWK Admin Panel</p>
+        {err.form && <p className="adp-err" role="alert">{err.form}</p>}
+        <div className={`adp-fld${err.email ? " bad" : ""}`}>
+          <label htmlFor="adp-e">Admin Email</label>
+          <div className="adp-in"><span className="adp-ico" aria-hidden="true"><MailIco size={22} /></span>
+            <input id="adp-e" type="email" autoComplete="username" inputMode="email" placeholder="Enter administrator email" value={f.email} onChange={set("email")}
+              aria-invalid={!!err.email || undefined} aria-describedby={err.email ? "adp-e-e" : undefined} /></div>
+          {err.email && <p className="adp-fe" id="adp-e-e">{err.email}</p>}
+        </div>
+        <div className={`adp-fld${err.password ? " bad" : ""}`}>
+          <label htmlFor="adp-p">Password</label>
+          <div className="adp-in"><span className="adp-ico" aria-hidden="true"><LockIco size={22} /></span>
+            <input id="adp-p" type={show ? "text" : "password"} autoComplete="current-password" placeholder="Enter password" value={f.password} onChange={set("password")}
+              aria-invalid={!!err.password || undefined} aria-describedby={err.password ? "adp-p-e" : undefined} />
+            <button type="button" className="adp-eye" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show} aria-controls="adp-p" onClick={() => setShow(s => !s)}>
+              {show ? <EyeOffIco size={22} /> : <EyeIco size={22} />}</button></div>
+          {err.password && <p className="adp-fe" id="adp-p-e">{err.password}</p>}
+        </div>
+        <button className="adp-btn" type="submit" disabled={busy} aria-busy={busy || undefined}>
+          {busy ? <><span className="au-spin" aria-hidden="true" />Signing in…</> : <>Login to Admin <ArrowR size={20} /></>}</button>
+        <p className="adp-note"><LockIco size={18} /> Secure Administrator Access Only</p>
       </form>
     </div>
   );
