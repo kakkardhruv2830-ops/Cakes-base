@@ -632,3 +632,7 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
   background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgba(20, 40, 28, .18); animation: ad-fade .2s ease both; }
 @media (min-width: 700px) { .ad-saverow.on { left: auto; right: 24px; bottom: 24px; max-width: calc(100vw - 48px); } }
 html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* Admin Users table: actions stay reachable while the table scrolls sideways */
+.ad-utbl th:last-child, .ad-utbl td:last-child { position: sticky; right: 0; z-index: 1; background: var(--card); box-shadow: -8px 0 12px -10px rgba(20,40,28,.25); }
+@media (max-width: 1279px) { .ad-utbl th:nth-child(6), .ad-utbl td:nth-child(6) { display: none; } }

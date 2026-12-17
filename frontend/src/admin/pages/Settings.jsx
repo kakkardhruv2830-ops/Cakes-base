@@ -392,7 +392,7 @@ function Users() {
   return <>
     {err && <ErrorBox e={err} retry={reload} />}
     <Card title="Admin *Users*" pad={false} actions={<Btn icon="plus" onClick={() => setEdit({})}>Add Admin User</Btn>}>
-      {!d ? <div style={{ padding: 18 }}><Skel rows={4} /></div> : <div className="ad-tblw"><table className="ad-tbl">
+      {!d ? <div style={{ padding: 18 }}><Skel rows={4} /></div> : <div className="ad-tblw"><table className="ad-tbl ad-utbl">
         <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last login</th><th>Date added</th><th><span className="ad-sr">Actions</span></th></tr></thead>
         <tbody>{d.users.map(u => <tr key={u.id}>
           <td><div className="ad-ucell"><Avatar name={u.name || u.email} /><div><b>{u.name || "—"}</b>{u.id === me.id && <small>You</small>}</div></div></td>
