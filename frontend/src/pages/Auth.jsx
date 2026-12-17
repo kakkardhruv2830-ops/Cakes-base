@@ -3,7 +3,7 @@ import { api, ROOT } from "../api.js";
 import { PHONE, TEL } from "../data.js";
 import { useStore } from "../store.jsx";
 import { AuthLogo, AuthScene } from "./AuthScene.jsx";
-import { ArrowL, ArrowR, ClockIco, LockIco, Layers, LeafLine, MailIco, ShieldTick, Sprig, Truck, UserLine } from "../icons.jsx";
+import { ArrowL, ArrowR, ClockIco, LockIco, MailIco, Sprig, UserLine } from "../icons.jsx";
 
 /* Customer login and signup with a one-time email code (no passwords).
    "#/login/checkout" and "#/signup/checkout" return the customer to checkout afterwards
@@ -27,14 +27,6 @@ export function AuthView({ v, b, n }) {
 const Logo = AuthLogo;
 const Divider = () => <span className="au-div" aria-hidden="true"><i /><Sprig size={20} /><i /></span>;
 
-const BENEFITS = [[LeafLine, "Food-Grade", "Materials"], [Layers, "Wide", "Product Range"], [ShieldTick, "Premium", "Quality"], [Truck, "Bulk & Business", "Orders"]];
-function Benefits() {
-  return (
-    <ul className="au-ben" aria-label="Why HAWK">
-      {BENEFITS.map(([Ico, a, b]) => <li key={a}><Ico size={30} /><span>{a}<br />{b}</span></li>)}
-    </ul>
-  );
-}
 
 /* field with label, inline error, optional leading icon and (for passwords) a show/hide toggle */
 export function Field({ label, error, type = "text", id, hint, icon: Ico, ...rest }) {
@@ -329,7 +321,6 @@ function AuthPage({ focus, next }) {
             </form>}
         </div>
       </div>
-      <Benefits />
     </>
   );
 }

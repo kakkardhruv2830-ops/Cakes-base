@@ -57,7 +57,7 @@ export default function App() {
         <CheckoutView on={v === "checkout"} n={n} />
         <AccountView on={v === "account"} tab={b} sub={c} n={n} />
       </main>
-      <Footer />
+      {v !== "login" && v !== "signup" && <Footer />}   {/* sign-in page ends at its card (owner, Dec 2026) */}
       <CartSheet />
       <BuyBar on={v === "product"} />
       <Toast />

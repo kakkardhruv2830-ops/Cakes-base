@@ -488,3 +488,8 @@ These are other sellers' listed rates (GST/shipping unclear), not Shree Balaji's
 - The server decides this: `POST /api/auth/otp/login` returns `{ password: true }` for an admin email and sends no code. The password goes to the existing `POST /api/admin/auth/login`, with its lockout, rate limit and activity log, and then the admin portal opens (including the forced first-time password change). No password is stored in the frontend. `#/login/ADMIN` still works.
 - Trade-off: anyone who types an email into the shop login can now tell whether it belongs to an administrator. Customer and unknown emails still get the same code screen.
 - Tested on a copy of the database: the admin email (any letter case) shows the password step; a wrong password gives "That email and password don't match.", clears the field and refocuses it; the correct password opens the portal's "Choose a new password" page. A customer email still gets the code screen. No overflow at 320 px; the Show button is 48 px tall.
+
+## v6.3 — Sign-in page ends at its card (owner's request, Dec 2026)
+
+- Removed the benefits strip ("Food-Grade Materials …") and the site footer from `#/login` and `#/signup`; the card is the last thing on the page. Every other page keeps the footer.
+- Checked on the dev server: at 414 px there is 30 px of space below the card; at 1440 × 900 the page fits one screen with no scrolling; the footer is still on `#/products`; no console errors.

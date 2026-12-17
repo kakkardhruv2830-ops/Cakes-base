@@ -106,10 +106,6 @@
 .au-change{justify-self:center}
 
 /* benefits strip */
-.au-ben{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;width:100%;max-width:1180px;margin:24px auto 0;padding:18px 20px 0;border-top:1px solid rgba(160,140,110,.22)}
-.au-ben li{display:flex;align-items:center;gap:12px;color:var(--g);min-width:0}
-.au-ben svg{flex:none}
-.au-ben span{color:var(--ink);font-size:14px;line-height:1.3}
 
 /* ---------- entrance & state transitions (restrained) ---------- */
 .au-show{animation:au-fade .6s ease both}
@@ -130,7 +126,6 @@
 @media (min-width:600px){
   .au-card{padding:28px 32px 24px}
   .au-scene{width:min(460px,70vw)}
-  .au-ben{grid-template-columns:repeat(4,1fr)}
 }
 @media (min-width:768px){
   .au{padding:24px 0 34px}
@@ -153,10 +148,6 @@
   .au-logo{height:72px}
   .au-h{font-size:clamp(42px,3.6vw,54px)}
   .au-hero{font-size:clamp(46px,4.2vw,62px)}
-  .au-ben{margin-top:26px}
-  .au-ben li{justify-content:center}
-  .au-ben li+li{border-left:1px solid rgba(160,140,110,.3)}
-  .au-ben span{font-size:16px}
 }
 @media (min-width:1600px){.au-scene{width:min(100%,720px)}}
 
