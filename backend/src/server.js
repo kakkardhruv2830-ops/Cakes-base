@@ -10,6 +10,8 @@ import { admin, UPLOAD_DIR } from "./routes/admin.js";
 import { payments, razorpayWebhook } from "./payments.js";
 import { expireUnpaid } from "./orders.js";
 import { purgeOtps } from "./otp.js";
+import { reloadMail } from "./mail.js";
+import { scheduleBackups } from "./backup.js";
 
 const app = express();
 app.set("trust proxy", "loopback");   // the Vite dev proxy / a reverse proxy on the same machine
@@ -38,7 +40,7 @@ app.use("/api/payments", payments);
 app.use("/api", shop);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
-app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d", fallthrough: false }));
+app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true, fallthrough: false, setHeaders: r => r.set("X-Content-Type-Options", "nosniff") }));
 
 /* production: serve the built site; /admin/* gets the same app (it switches to the admin panel) */
 const dist = path.resolve(import.meta.dirname, "../../frontend/dist");
@@ -50,13 +52,16 @@ if (existsSync(dist)) {
 
 // errors → JSON with a readable message
 app.use((err, req, res, _next) => {
-  if (err?.code === "LIMIT_FILE_SIZE") err = new HttpError(400, "That photo is over 5 MB.");
+  if (err?.code === "LIMIT_FILE_SIZE") err = new HttpError(400, "That file is over 8 MB.");
+  if (err?.code === "LIMIT_FILE_COUNT" || err?.code === "LIMIT_UNEXPECTED_FILE") err = new HttpError(400, "Too many files at once (up to 10).");
   if (err?.type === "entity.parse.failed") err = new HttpError(400, "The request could not be read.");
   const status = err.status || 500;
   if (status >= 500) console.error(req.method, req.originalUrl, err);
   res.status(status).json({ error: status >= 500 ? "Something went wrong on our side. Please try again." : err.message, ...(err.extra || {}) });
 });
 
+await reloadMail();
+scheduleBackups();
 const port = +(process.env.PORT || 4310);
 app.listen(port, "127.0.0.1", () => console.log(`HAWK API on http://127.0.0.1:${port} (${isProd ? "production" : "development"})`));
 setInterval(() => { expireUnpaid().catch(e => console.error("expireUnpaid", e.message)); purgeOtps().catch(() => {}); }, 15 * 6e4);

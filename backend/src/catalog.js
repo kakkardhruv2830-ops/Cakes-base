@@ -23,6 +23,7 @@ export function stepsFor(p, size) {
 /* price one line. Throws a readable message when the choice isn't sold. */
 export function priceLine(p, size, colour, qty) {
   if (!p || p.status !== "PUBLISHED") throw new Error("This product is no longer available.");
+  if (!p.available) throw new Error(`${p.name} is temporarily unavailable.`);
   if (!p.sizes.some(s => s.label === size)) throw new Error(`Size ${size} isn't available for ${p.name}.`);
   const colourKey = p.mixedColours ? "mixed" : colour;
   if (!p.mixedColours && !p.colours.some(c => c.colourKey === colour)) throw new Error(`That colour isn't available for ${p.name}.`);
@@ -31,11 +32,14 @@ export function priceLine(p, size, colour, qty) {
   qty = Number(qty);
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) throw new Error("Please choose a valid quantity.");
   const steps = stepsFor(p, size);
+  const min = v.minQty ?? p.minQty, max = v.maxQty ?? p.maxQty, inc = Math.max(1, p.qtyIncrement || 1);
   if (steps && !steps.includes(qty)) throw new Error(`${p.name} ${size} is sold in ${steps.join(", ")} pieces.`);
-  if (!steps && qty < p.minQty) throw new Error(`The minimum for ${p.name} is ${p.minQty} pieces.`);
+  if (!steps && qty < min) throw new Error(`The minimum for ${p.name} ${size} is ${min} pieces.`);
+  if (!steps && inc > 1 && (qty - min) % inc) throw new Error(`${p.name} is sold in steps of ${inc} pieces (from ${min}).`);
+  if (max && qty > max) throw new Error(`The most you can order online for ${p.name} ${size} is ${max} pieces. Please call us for larger orders.`);
   let unit;
   if (p.priceMode === "TIERED") unit = p.tiers.find(t => t.sizeLabel === size && t.qty === qty)?.unitPricePaise;
-  else unit = p.flatPricePaise;
+  else unit = v.pricePaise ?? p.flatPricePaise;
   if (unit == null) throw new Error(`${p.name} ${size} has no price yet — please ask us for a quote.`);
   if (v.trackStock && v.stock - v.reserved < qty) throw new Error(v.stock - v.reserved > 0 ? `Only ${v.stock - v.reserved} pieces of ${p.name} ${size} are in stock.` : `${p.name} ${size} is out of stock.`);
   return { variant: v, unitPaise: unit, qty, lineTotalPaise: unit * qty, colourKey };
@@ -59,8 +63,13 @@ export function publicProduct(p) {
     sizes: p.sizes.map(s => [s.label, s.sub]), colours: p.colours.map(c => c.colourKey), mixed: p.mixedColours || undefined,
     logo: p.logoPrint, shape: p.shape || undefined, material: p.material || undefined, img, more,
     tiered: p.priceMode === "TIERED", sample: p.priceIsSample, gstIncl: p.pricesIncludeGst,
-    from: p.priceMode === "FLAT" && p.flatPricePaise != null ? p.flatPricePaise / 100 : entry?.u ?? null,
-    steps, minQty: p.minQty, entry,
+    from: entry?.u ?? (p.priceMode === "FLAT" && p.flatPricePaise != null ? p.flatPricePaise / 100 : null),
+    steps, minQty: p.minQty, maxQty: p.maxQty || undefined, inc: p.qtyIncrement > 1 ? p.qtyIncrement : undefined, entry,
+    vp: p.priceMode === "FLAT" && p.variants.some(v => v.active && v.pricePaise != null) || undefined,
+    available: p.available, featured: p.featured || undefined, best: p.bestSeller || undefined,
+    specs: p.specs ? JSON.parse(p.specs) : undefined, features: p.features ? JSON.parse(p.features) : undefined, usage: p.usage || undefined,
+    seo: p.seoTitle || p.seoDescription ? { title: p.seoTitle, desc: p.seoDescription } : undefined,
+    off: p.variants.filter(v => !v.active).map(v => `${v.sizeLabel}|${v.colourKey}`),
     stock: Object.fromEntries(p.variants.filter(v => v.trackStock).map(v => [`${v.sizeLabel}|${v.colourKey}`, Math.max(0, v.stock - v.reserved)])),
   };
 }
@@ -86,6 +95,20 @@ export async function quoteItems(items) {
       return { ...base, _p: p, _l: l, colourName: colours[l.colourKey]?.name || l.colourKey, sku: l.variant.sku, unitPaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise, sample: p.priceIsSample, gstIncl: p.pricesIncludeGst };
     } catch (e) { ok = false; return { ...base, error: e.message }; }
   });
-  return { lines, subtotalPaise: subtotal, anySample, ok };
+  const tax = taxOf(lines.filter(l => !l.error));
+  return { lines, subtotalPaise: subtotal, anySample, ok, ...tax };
+}
+
+/* GST contained in (prices include GST) or added to (prices exclude GST) the lines. Only lines whose
+   GST rate and inclusion are configured by the owner count; nothing is guessed. */
+export function taxOf(lines) {
+  let taxPaise = 0, taxAddedPaise = 0, known = lines.length > 0;
+  for (const l of lines) {
+    const rate = l._p.gstRatePct, incl = l._p.pricesIncludeGst;
+    if (rate == null || incl == null) { known = false; continue; }
+    if (incl) taxPaise += l.lineTotalPaise - Math.round(l.lineTotalPaise / (1 + rate / 100));
+    else { const t = Math.round(l.lineTotalPaise * rate / 100); taxPaise += t; taxAddedPaise += t; }
+  }
+  return { taxPaise, taxAddedPaise, taxKnown: known };
 }
 export const stripPrivate = q => ({ ...q, lines: q.lines.map(({ _p, _l, ...rest }) => rest) });

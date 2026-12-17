@@ -10,6 +10,8 @@ import { smtpConfigured } from "../mail.js";
 import { orderView, placeOrder, changeStatus } from "../orders.js";
 import { invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
+import { freightFor } from "../freight.js";
+import { publicSite } from "../settings.js";
 
 export const shop = Router();
 shop.use(loadCustomer);
@@ -36,9 +38,16 @@ shop.get("/price", h(async (req, res) => {
   } catch (e) { throw bad(e.message); }
 }));
 
+/* public business details, theme and shipping rules (no secrets) */
+shop.get("/site", h(async (_req, res) => { res.set("Cache-Control", "no-store"); res.json(await publicSite()); }));
+
 shop.post("/cart/quote", h(async (req, res) => {
-  const q = await quoteItems(parse(z.object({ items }), req.body).items);
-  res.json(stripPrivate(q));
+  const b = parse(z.object({ items, state: z.string().trim().max(80).optional() }), req.body);
+  const q = await quoteItems(b.items);
+  const fr = await freightFor(q.subtotalPaise, b.state);
+  const out = stripPrivate(q);
+  res.json({ ...out, freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
+    tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, total: (q.subtotalPaise + fr.paise + q.taxAddedPaise) / 100 });
 }));
 
 // ---------- auth ----------
@@ -99,6 +108,7 @@ acct.patch("/profile", h(async (req, res) => {
 const PIN = /^[1-9][0-9]{5}$/, GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 export const addressSchema = z.object({
   label: z.string().trim().max(40).optional().default(""), name: z.string().trim().min(1, "Please enter the name.").max(100),
+  company: z.string().trim().max(120).optional().default(""),
   phone: z.string().trim().regex(/^[+0-9 ()-]{8,20}$/, "Please enter a valid phone number."),
   line1: z.string().trim().min(3, "Please enter the address.").max(200), line2: z.string().trim().max(200).optional().default(""),
   city: z.string().trim().min(2, "Please enter the city.").max(80), state: z.string().trim().min(2, "Please enter the state.").max(80),
@@ -106,7 +116,7 @@ export const addressSchema = z.object({
   gstin: z.string().trim().toUpperCase().refine(v => !v || GSTIN.test(v), "That GSTIN doesn't look right.").optional().default(""),
   isDefault: z.boolean().optional(),
 });
-const addrOut = a => ({ id: a.id, label: a.label, name: a.name, phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode, gstin: a.gstin, isDefault: a.isDefault });
+const addrOut = a => ({ id: a.id, label: a.label, name: a.name, company: a.company, phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode, gstin: a.gstin, isDefault: a.isDefault });
 acct.get("/addresses", h(async (req, res) => res.json({ addresses: (await db.address.findMany({ where: { userId: req.user.id }, orderBy: [{ isDefault: "desc" }, { id: "asc" }] })).map(addrOut) })));
 acct.post("/addresses", h(async (req, res) => {
   const b = parse(addressSchema, req.body);
@@ -167,7 +177,8 @@ shop.get("/checkout/options", h(async (_req, res) => {
   const pay = await getSetting("payments") || {}, o = await getSetting("orders") || {};
   const methods = Object.entries(pay).filter(([k, v]) => v.enabled && (k !== "RAZORPAY" || razorpayConfigured()))
     .map(([k, v]) => ({ id: k, label: v.label, details: k === "BANK_TRANSFER" ? v.details || "" : undefined }));
-  res.json({ methods, shippingNote: o.shippingNote || "", requireVerifiedEmail: !!o.requireVerifiedEmail, razorpayKey: razorpayConfigured() ? process.env.RAZORPAY_KEY_ID : null });
+  const ship = await publicSite();
+  res.json({ methods, shippingNote: ship.shipping.note || o.shippingNote || "", shipping: ship.shipping, requireVerifiedEmail: !!o.requireVerifiedEmail, razorpayKey: razorpayConfigured() ? process.env.RAZORPAY_KEY_ID : null });
 }));
 const orderLimit = rateLimit({ windowMs: 10 * 6e4, limit: 15, standardHeaders: true, legacyHeaders: false, message: { error: "Too many orders in a short time. Please wait a few minutes." } });
 shop.post("/orders", orderLimit, requireCustomer, h(async (req, res) => {

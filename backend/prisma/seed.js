@@ -59,11 +59,11 @@ async function main() {
     await db.setting.upsert({ where: { key }, update: {}, create: { key, value: JSON.stringify(v) } });
 
   const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase(), pw = process.env.ADMIN_PASSWORD || "";
-  if (!(await db.user.findFirst({ where: { role: "SUPER_ADMIN" } }))) {
+  if (!(await db.user.findFirst({ where: { role: "OWNER" } }))) {
     if (!email || pw.length < 8) console.warn("ADMIN_EMAIL / ADMIN_PASSWORD (8+ characters) not set: no admin created");
     else {
       const ex = await db.user.findUnique({ where: { email } });
-      const data = { role: "SUPER_ADMIN", passwordHash: await bcrypt.hash(pw, 12), mustChangePassword: true, emailVerifiedAt: new Date(), name: "Owner" };
+      const data = { role: "OWNER", passwordHash: await bcrypt.hash(pw, 12), mustChangePassword: true, emailVerifiedAt: new Date(), name: "Owner" };
       if (ex) await db.user.update({ where: { email }, data }); else await db.user.create({ data: { email, ...data } });
       console.log("admin created:", email, "(must change password at first login)");
     }

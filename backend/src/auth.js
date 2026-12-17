@@ -50,22 +50,28 @@ export async function verifyLogin(email, password) {
   return user;
 }
 
-export const ADMIN_ROLES = ["STAFF", "MANAGER", "SUPER_ADMIN"];
-const PERMS = {
-  SUPER_ADMIN: ["*"],
+export const ADMIN_ROLES = ["OWNER", "MANAGER", "INVENTORY_MANAGER", "ORDER_MANAGER"];
+export const ROLE_LABEL = { OWNER: "Owner", MANAGER: "Manager", INVENTORY_MANAGER: "Inventory Manager", ORDER_MANAGER: "Order Manager" };
+/* every permission the owner can hand out (Owner has all of them) */
+export const ALL_PERMS = ["dashboard", "products:read", "products:write", "inventory:read", "inventory:write", "orders:read", "orders:write",
+  "invoices:read", "invoices:write", "customers:read", "customers:write", "reports", "settings:read", "settings:write", "settings:smtp", "emails:read", "activity:read", "users:manage"];
+export const PERMS = {
+  OWNER: ["*"],
   MANAGER: ["dashboard", "products:read", "products:write", "inventory:read", "inventory:write", "orders:read", "orders:write",
     "customers:read", "customers:write", "invoices:read", "invoices:write", "reports", "settings:read", "emails:read"],
-  STAFF: ["dashboard", "products:read", "inventory:read", "inventory:write", "orders:read", "orders:write", "customers:read", "invoices:read"],
+  INVENTORY_MANAGER: ["dashboard", "products:read", "products:write", "inventory:read", "inventory:write"],
+  ORDER_MANAGER: ["dashboard", "orders:read", "orders:write", "invoices:read", "invoices:write", "customers:read", "products:read", "inventory:read", "emails:read"],
 };
-export const can = (user, perm) => !!user && (PERMS[user.role] || []).some(p => p === "*" || p === perm);
-export const permsOf = user => (PERMS[user.role] || []);
+const extra = u => { try { const x = JSON.parse(u.permissions || "[]"); return Array.isArray(x) ? x.filter(p => ALL_PERMS.includes(p)) : []; } catch { return []; } };
+export const permsOf = user => [...new Set([...(PERMS[user.role] || []), ...extra(user)])];
+export const can = (user, perm) => !!user && permsOf(user).some(p => p === "*" || p === perm);
 
 export const loadCustomer = async (req, _res, next) => { req.user = await userFrom(req, "customer"); next(); };
 export const requireCustomer = (req, _res, next) => next(req.user ? undefined : new HttpError(401, "Please log in."));
 
 export const loadAdmin = async (req, _res, next) => {
   const u = await userFrom(req, "admin");
-  req.user = u && ADMIN_ROLES.includes(u.role) ? u : null; next();
+  req.user = u && ADMIN_ROLES.includes(u.role) ? u : null; req.perms = req.user ? permsOf(req.user) : []; next();
 };
 /* requireAdmin("orders:write"). Until the first-login password change is done, only that is allowed. */
 export const requireAdmin = perm => (req, _res, next) => {
@@ -77,4 +83,4 @@ export const requireAdmin = perm => (req, _res, next) => {
 
 export const PASSWORD_RULE = "Use at least 8 characters.";
 export const okPassword = pw => typeof pw === "string" && pw.length >= 8 && pw.length <= 200;
-export const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, phone: u.phone, role: u.role, emailVerified: !!u.emailVerifiedAt, mustChangePassword: u.mustChangePassword });
+export const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, phone: u.phone, role: u.role, roleLabel: ROLE_LABEL[u.role], emailVerified: !!u.emailVerifiedAt, mustChangePassword: u.mustChangePassword });

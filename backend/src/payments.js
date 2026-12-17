@@ -20,6 +20,7 @@ payments.post("/razorpay/order", loadCustomer, requireCustomer, h(async (req, re
   const o = await db.order.findFirst({ where: { number: String(req.body?.number || ""), userId: req.user.id } });
   if (!o) throw notFound("Order not found");
   if (o.paymentMethod !== "RAZORPAY" || o.paymentStatus === "PAID" || o.status === "CANCELLED") throw bad("This order can't be paid online.");
+  if (o.freightStatus === "PENDING") throw bad("We are still confirming the freight for this order. You can pay once it is confirmed.");
   let p = await db.payment.findFirst({ where: { orderId: o.id, provider: "razorpay", status: "CREATED" } });
   if (!p) {
     const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { Authorization: auth(), "Content-Type": "application/json" },
@@ -36,7 +37,7 @@ async function markPaid(providerOrderId, paymentId, raw) {
   if (!p) return null;
   if (p.status === "PAID") return p.order;
   await db.$transaction([
-    db.payment.update({ where: { id: p.id }, data: { status: "PAID", providerPaymentId: paymentId, raw: JSON.stringify(raw) } }),
+    db.payment.update({ where: { id: p.id }, data: { status: "PAID", kind: "PAYMENT", paidAt: new Date(), providerPaymentId: paymentId, raw: JSON.stringify(raw) } }),
     db.order.update({ where: { id: p.orderId }, data: { paymentStatus: "PAID" } }),
     db.orderStatusHistory.create({ data: { orderId: p.orderId, status: p.order.status, note: `Payment received online (${paymentId})` } }),
   ]);
