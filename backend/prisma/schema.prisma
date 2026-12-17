@@ -27,6 +27,8 @@ model User {
   lockedUntil        DateTime?
   lastLoginAt        DateTime?
   termsAcceptedAt    DateTime?
+  company            String    @default("")
+  gstin              String    @default("")
   permissions        String    @default("") // JSON list of extra permissions granted by the owner (admins only)
   invitedById        Int?
   createdAt          DateTime  @default(now())
@@ -39,6 +41,7 @@ model User {
   wishlist  WishlistItem[]
   orders    Order[]
   activity  AdminActivityLog[]
+  checkouts CheckoutSession[]
 }
 
 model Session {
@@ -66,14 +69,17 @@ model AuthToken {
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-/* one-time email code for customer login or signup. Only an HMAC of the code is stored.
-   A challenge is created for every request (even for unknown emails) so responses never reveal
-   whether an account exists; "deliverable" says whether a code was actually emailed. */
+/**
+ * one-time email code for customer login or signup. Only an HMAC of the code is stored.
+ * A challenge is created for every request (even for unknown emails) so responses never reveal
+ * whether an account exists; "deliverable" says whether a code was actually emailed.
+ */
 model OtpChallenge {
   id            Int       @id @default(autoincrement())
   publicId      String    @unique
   email         String
-  purpose       String // LOGIN | SIGNUP
+  purpose       String // LOGIN | SIGNUP | EMAIL_CHANGE
+  userId        Int? // EMAIL_CHANGE: the signed-in customer changing their address
   codeHash      String
   name          String    @default("")
   deliverable   Boolean
@@ -95,11 +101,15 @@ model Address {
   name      String
   company   String   @default("")
   phone     String
+  altPhone  String   @default("")
+  type      String   @default("OTHER") // HOME | OFFICE | WAREHOUSE | OTHER
   line1     String
   line2     String   @default("")
   city      String
   state     String
   pincode   String
+  landmark  String   @default("")
+  country   String   @default("India")
   gstin     String   @default("")
   isDefault Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -109,21 +119,21 @@ model Address {
 
 // ---------- catalogue ----------
 model Category {
-  id        Int       @id @default(autoincrement())
-  slug      String    @unique
-  name      String    @unique
-  label     String    @default("") // short label used on cards, e.g. "Cake bases"
-  sortOrder Int       @default(0)
-  active    Boolean   @default(true)
-  attributes String   @default("") // JSON: variant attributes suggested for this category, e.g. ["Diameter (in)","Finish"]
-  products  Product[]
+  id         Int       @id @default(autoincrement())
+  slug       String    @unique
+  name       String    @unique
+  label      String    @default("") // short label used on cards, e.g. "Cake bases"
+  sortOrder  Int       @default(0)
+  active     Boolean   @default(true)
+  attributes String    @default("") // JSON: variant attributes suggested for this category, e.g. ["Diameter (in)","Finish"]
+  products   Product[]
 }
 
 model Colour {
-  key    String  @id // gold, white, black, ...
+  key    String @id // gold, white, black, ...
   name   String
   swatch String // CSS background value
-  note   String  @default("")
+  note   String @default("")
 }
 
 model Product {
@@ -210,24 +220,24 @@ model ProductImage {
 }
 
 model ProductVariant {
-  id          Int      @id @default(autoincrement())
+  id          Int                    @id @default(autoincrement())
   productId   Int
   sizeLabel   String
   colourKey   String // "mixed" for mixed-colour products
-  sku         String   @unique
-  active      Boolean  @default(true)
-  trackStock  Boolean  @default(false) // stock levels were not supplied: made to order until the owner turns tracking on
-  stock       Int      @default(0)
-  reserved    Int      @default(0)
-  lowStockAt  Int      @default(0)
+  sku         String                 @unique
+  active      Boolean                @default(true)
+  trackStock  Boolean                @default(false) // stock levels were not supplied: made to order until the owner turns tracking on
+  stock       Int                    @default(0)
+  reserved    Int                    @default(0)
+  lowStockAt  Int                    @default(0)
   pricePaise  Int? // per-variant price per piece (overrides the product's flat price)
   minQty      Int?
   maxQty      Int?
-  imageUrl    String   @default("")
-  attrs       String   @default("") // JSON {attribute: value}
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  imageUrl    String                 @default("")
+  attrs       String                 @default("") // JSON {attribute: value}
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  product     Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
   inventoryTx InventoryTransaction[]
 
   @@unique([productId, sizeLabel, colourKey])
@@ -292,55 +302,58 @@ model WishlistItem {
 
 // ---------- orders ----------
 model Order {
-  id                Int       @id @default(autoincrement())
-  number            String    @unique
-  userId            Int
-  status            String    @default("PENDING") // PENDING | CONFIRMED | PROCESSING | PACKED | SHIPPED | DELIVERED | CANCELLED
-  paymentMethod     String // COD | BANK_TRANSFER | RAZORPAY
-  paymentStatus     String    @default("UNPAID") // UNPAID | PENDING | PAID | FAILED | REFUNDED
-  subtotalPaise     Int
-  shippingPaise     Int       @default(0)
-  discountPaise     Int       @default(0)
-  taxPaise          Int       @default(0) // GST contained in or added to the total (0 when not itemised)
-  taxAddedPaise     Int       @default(0) // part of taxPaise added on top of prices that exclude GST
-  freightStatus     String    @default("FINAL") // FINAL | PENDING (manual freight still to be quoted)
-  freightNote       String    @default("")
-  customerName      String    @default("")
-  customerPhone     String    @default("")
-  customerCompany   String    @default("")
-  dispatchedAt      DateTime?
+  id                 Int                  @id @default(autoincrement())
+  number             String               @unique
+  userId             Int
+  status             String               @default("PENDING") // PENDING | CONFIRMED | PROCESSING | PACKED | SHIPPED | DELIVERED | CANCELLED
+  paymentMethod      String // COD | BANK_TRANSFER | RAZORPAY
+  paymentStatus      String               @default("UNPAID") // UNPAID | PENDING | PAID | FAILED | REFUNDED
+  subtotalPaise      Int
+  shippingPaise      Int                  @default(0)
+  discountPaise      Int                  @default(0)
+  taxPaise           Int                  @default(0) // GST contained in or added to the total (0 when not itemised)
+  taxAddedPaise      Int                  @default(0) // part of taxPaise added on top of prices that exclude GST
+  freightStatus      String               @default("FINAL") // FINAL | PENDING (manual freight still to be quoted)
+  freightNote        String               @default("")
+  customerName       String               @default("")
+  customerPhone      String               @default("")
+  customerCompany    String               @default("")
+  dispatchedAt       DateTime?
   expectedDeliveryAt DateTime?
-  deliveredAt       DateTime?
-  cancelledAt       DateTime?
-  stockMode         String    @default("RESERVED") // RESERVED (taken at dispatch) | DEDUCTED (legacy: taken at placement)
-  stockDeductedAt   DateTime?
-  totalPaise        Int
-  containsSample    Boolean   @default(false)
-  email             String
-  shippingAddress   String // JSON snapshot
-  billingAddress    String // JSON snapshot
-  customerGstin     String    @default("")
-  customerNote      String    @default("")
-  idempotencyKey    String    @unique
-  trackingCarrier   String    @default("")
-  trackingNumber    String    @default("")
-  trackingUrl       String    @default("")
-  stockReleasedAt   DateTime?
-  placedAt          DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  user              User      @relation(fields: [userId], references: [id])
-  items             OrderItem[]
-  history           OrderStatusHistory[]
-  notes             OrderNote[]
-  payments          Payment[]
-  invoice           Invoice?
-  adjustments       OrderAdjustment[]
+  deliveredAt        DateTime?
+  cancelledAt        DateTime?
+  stockMode          String               @default("RESERVED") // RESERVED (taken at dispatch) | DEDUCTED (legacy: taken at placement)
+  stockDeductedAt    DateTime?
+  totalPaise         Int
+  containsSample     Boolean              @default(false)
+  email              String
+  shippingAddress    String // JSON snapshot
+  billingAddress     String // JSON snapshot
+  customerGstin      String               @default("")
+  customerNote       String               @default("")
+  idempotencyKey     String               @unique
+  trackingCarrier    String               @default("")
+  trackingNumber     String               @default("")
+  trackingUrl        String               @default("")
+  stockReleasedAt    DateTime?
+  placedAt           DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  user               User                 @relation(fields: [userId], references: [id])
+  items              OrderItem[]
+  history            OrderStatusHistory[]
+  notes              OrderNote[]
+  payments           Payment[]
+  invoice            Invoice?
+  adjustments        OrderAdjustment[]
+  deliveryEstimate   String               @default("") // text shown to the customer, e.g. "Mon 21 Jan – Wed 23 Jan" (empty = confirmed after processing)
+  paymentReference   String               @default("")
+  checkout           CheckoutSession?
 
   @@index([placedAt])
 }
 
 model OrderItem {
-  id               Int     @id @default(autoincrement())
+  id               Int      @id @default(autoincrement())
   orderId          Int
   productId        Int?
   variantId        Int?
@@ -350,15 +363,15 @@ model OrderItem {
   sku              String
   sizeLabel        String
   colourName       String
-  custom           Boolean @default(false)
+  custom           Boolean  @default(false)
   qty              Int
   unitPricePaise   Int
   lineTotalPaise   Int
   priceIsSample    Boolean
   pricesIncludeGst Boolean?
   gstRatePct       Float?
-  hsnCode          String  @default("")
-  order            Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  hsnCode          String   @default("")
+  order            Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
 model OrderStatusHistory {
@@ -371,7 +384,9 @@ model OrderStatusHistory {
   order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
-/* documented change to an order's money after it was placed (freight quote, refund, extra charge) */
+/**
+ * documented change to an order's money after it was placed (freight quote, refund, extra charge)
+ */
 model OrderAdjustment {
   id          Int      @id @default(autoincrement())
   orderId     Int
@@ -395,23 +410,23 @@ model OrderNote {
 }
 
 model Payment {
-  id                Int      @id @default(autoincrement())
+  id                Int       @id @default(autoincrement())
   orderId           Int
   method            String
-  provider          String   @default("")
-  providerOrderId   String   @default("")
-  providerPaymentId String   @default("")
+  provider          String    @default("")
+  providerOrderId   String    @default("")
+  providerPaymentId String    @default("")
   amountPaise       Int
   status            String // CREATED | PAID | FAILED | REFUNDED
-  kind              String   @default("PAYMENT") // PAYMENT | REFUND (refund amounts are positive)
-  reference         String   @default("")
-  note              String   @default("")
+  kind              String    @default("PAYMENT") // PAYMENT | REFUND (refund amounts are positive)
+  reference         String    @default("")
+  note              String    @default("")
   adminId           Int?
   paidAt            DateTime?
-  raw               String   @default("")
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  raw               String    @default("")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
 
 model Invoice {
@@ -466,4 +481,86 @@ model EmailLog {
   orderId   Int?
   invoiceId Int?
   createdAt DateTime @default(now())
+}
+
+// ---------- checkout & payment sessions (unpaid; never counted as orders or revenue) ----------
+/**
+ * one checkout attempt: what is being bought (cart or Buy Now), the chosen address and the
+ * server-calculated amounts. An Order is created only when a verified payment arrives.
+ */
+model CheckoutSession {
+  id               Int              @id @default(autoincrement())
+  publicId         String           @unique
+  userId           Int
+  source           String // CART | BUY_NOW
+  items            String // JSON [{id,size,colour,qty,custom}]
+  stage            String           @default("ADDRESS") // ADDRESS | PAYMENT | COMPLETED | EXPIRED | CANCELLED
+  addressId        Int?
+  shipping         String           @default("") // JSON snapshot of the delivery address
+  billing          String           @default("") // JSON snapshot of the billing address
+  gstin            String           @default("")
+  subtotalPaise    Int              @default(0)
+  shippingPaise    Int              @default(0)
+  discountPaise    Int              @default(0)
+  taxPaise         Int              @default(0)
+  taxAddedPaise    Int              @default(0)
+  totalPaise       Int              @default(0)
+  freightPending   Boolean          @default(false)
+  deliveryEstimate String           @default("")
+  orderId          Int?             @unique
+  expiresAt        DateTime
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order            Order?           @relation(fields: [orderId], references: [id])
+  payments         PaymentSession[]
+
+  @@index([userId, createdAt])
+}
+
+/**
+ * one request for payment of an exact amount through a payment provider
+ */
+model PaymentSession {
+  id                Int             @id @default(autoincrement())
+  reference         String          @unique // our payment reference, shown to the customer and sent to the provider
+  checkoutId        Int
+  provider          String // TEST | (future provider id)
+  amountPaise       Int
+  currency          String          @default("INR")
+  status            String          @default("PENDING") // PENDING | PAID | FAILED | EXPIRED | CANCELLED | DUPLICATE
+  providerRef       String          @default("") // provider's own id for this request
+  providerPaymentId String          @default("")
+  qrPayload         String          @default("") // what the QR encodes (empty when the provider gives none)
+  upiIntent         String          @default("") // same-phone UPI app link, when the provider gives one
+  failureReason     String          @default("")
+  expiresAt         DateTime
+  paidAt            DateTime?
+  orderId           Int?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  checkout          CheckoutSession @relation(fields: [checkoutId], references: [id], onDelete: Cascade)
+  events            PaymentEvent[]
+
+  @@index([checkoutId])
+}
+
+/**
+ * every notification received from a payment provider (verified or not), kept for reconciliation
+ */
+model PaymentEvent {
+  id               Int             @id @default(autoincrement())
+  provider         String
+  eventId          String // provider's event id: the same event is processed only once
+  paymentSessionId Int?
+  type             String // PAID | FAILED | ...
+  verified         Boolean         @default(false)
+  amountPaise      Int?
+  currency         String          @default("")
+  payload          String          @default("")
+  result           String          @default("") // CONFIRMED | DUPLICATE | IGNORED | REJECTED: reason
+  createdAt        DateTime        @default(now())
+  session          PaymentSession? @relation(fields: [paymentSessionId], references: [id])
+
+  @@unique([provider, eventId])
 }

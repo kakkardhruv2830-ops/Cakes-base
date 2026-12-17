@@ -1,0 +1,67 @@
+// Payment providers behind one interface, so a real UPI / bank provider can be added later
+// without touching checkout, orders or the customer pages.
+//
+// A provider object:
+//   id, label, testMode
+//   createSession({ reference, amountPaise, currency, expiresAt, description, customer })
+//       → { providerRef, qrPayload, upiIntent }       (qrPayload "" = the provider gives no QR)
+//   fetchStatus(session) → { status: "PENDING"|"PAID"|"FAILED"|"EXPIRED", providerPaymentId?, amountPaise?, currency? } | null
+//   verifyWebhook(rawBody: Buffer, headers) → { ok, events: [{ eventId, reference, type, amountPaise, currency, providerPaymentId, payload }] }
+//   cancelSession(session) → void
+//
+// Which provider is active:
+//   PAYMENT_PROVIDER=test   isolated test provider (development only; refused when NODE_ENV=production)
+//   anything else / unset   none: "Payment service is not configured yet". Nothing can be paid or confirmed.
+//
+// To add a live provider later: implement the interface above in its own file, register it in
+// PROVIDERS, set PAYMENT_PROVIDER and its credentials in .env, and point the provider's webhook at
+// POST /api/payments/webhook/<id>. Orders are confirmed only from verified webhook events or a
+// server-side fetchStatus() call, never from anything the browser says.
+import crypto from "node:crypto";
+import { isProd } from "../core.js";
+
+/* ---------- test provider (development only) ---------- */
+/* Simulates a provider that signs its webhooks. The simulate endpoint builds an event, signs it with
+   the test secret and passes it through the same verify → confirm path a live provider would use. */
+const TEST_SECRET = process.env.PAYMENT_TEST_SECRET || crypto.randomBytes(32).toString("hex");
+const sign = body => crypto.createHmac("sha256", TEST_SECRET).update(body).digest("hex");
+const safeEq = (a, b) => a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+const testProvider = {
+  id: "TEST", label: "Test Mode (no real money)", testMode: true,
+  async createSession({ reference }) {
+    /* visibly labelled, non-payable placeholder: never a real UPI address or amount request */
+    return { providerRef: `test_${reference}`, qrPayload: `HAWK-TEST-MODE NOT-PAYABLE ${reference}`, upiIntent: "" };
+  },
+  async fetchStatus() { return null; },      /* the test provider only reports through its webhook */
+  verifyWebhook(raw, headers) {
+    const sig = String(headers["x-hawk-test-signature"] || "");
+    if (!sig || !safeEq(sign(raw), sig)) return { ok: false, events: [] };
+    const e = JSON.parse(raw.toString("utf8"));
+    return { ok: true, events: [{ eventId: e.id, reference: e.reference, type: e.type, amountPaise: e.amount, currency: e.currency, providerPaymentId: e.paymentId, payload: e }] };
+  },
+  async cancelSession() {},
+  /* development helper: the signed notification a provider would send */
+  simulated(session, outcome) {
+    const body = Buffer.from(JSON.stringify({ id: `evt_${crypto.randomBytes(9).toString("hex")}`, type: outcome === "fail" ? "FAILED" : "PAID",
+      reference: session.reference, amount: session.amountPaise, currency: session.currency, paymentId: `testpay_${crypto.randomBytes(6).toString("hex")}` }));
+    return { body, headers: { "x-hawk-test-signature": sign(body) } };
+  },
+};
+
+const PROVIDERS = { test: testProvider };
+
+/* the active provider, or null when payments are not configured */
+export function activeProvider() {
+  const id = String(process.env.PAYMENT_PROVIDER || "").trim().toLowerCase();
+  if (id === "test") {
+    if (isProd) { warnOnce("PAYMENT_PROVIDER=test is ignored in production."); return null; }
+    return testProvider;
+  }
+  return PROVIDERS[id] && !PROVIDERS[id].testMode ? PROVIDERS[id] : null;
+}
+export const providerById = id => Object.values(PROVIDERS).find(p => p.id === id && (!p.testMode || !isProd)) || null;
+export const testModeOn = () => activeProvider()?.testMode === true;
+
+let warned = false;
+function warnOnce(m) { if (!warned) { warned = true; console.warn(m); } }

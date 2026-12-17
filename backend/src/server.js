@@ -12,6 +12,9 @@ import { expireUnpaid } from "./orders.js";
 import { purgeOtps } from "./otp.js";
 import { reloadMail } from "./mail.js";
 import { scheduleBackups } from "./backup.js";
+import { checkout, paymentWebhook } from "./routes/checkout.js";
+import { expireCheckouts } from "./checkout.js";
+import { activeProvider } from "./payment/providers.js";
 
 const app = express();
 app.set("trust proxy", "loopback");   // the Vite dev proxy / a reverse proxy on the same machine
@@ -19,6 +22,8 @@ app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
 
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "1mb" }), razorpayWebhook);
+/* payment-provider notifications: raw body for signature checks, no session, no Origin check */
+app.post("/api/payments/webhook/:provider", express.raw({ type: "*/*", limit: "1mb" }), paymentWebhook);
 app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 
@@ -38,6 +43,7 @@ app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/admin", admin);
 app.use("/api/payments", payments);
 app.use("/api", shop);
+app.use("/api", checkout);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true, fallthrough: false, setHeaders: r => r.set("X-Content-Type-Options", "nosniff") }));
@@ -63,6 +69,10 @@ app.use((err, req, res, _next) => {
 await reloadMail();
 scheduleBackups();
 const port = +(process.env.PORT || 4310);
-app.listen(port, "127.0.0.1", () => console.log(`HAWK API on http://127.0.0.1:${port} (${isProd ? "production" : "development"})`));
-setInterval(() => { expireUnpaid().catch(e => console.error("expireUnpaid", e.message)); purgeOtps().catch(() => {}); }, 15 * 6e4);
+app.listen(port, "127.0.0.1", () => {
+  console.log(`HAWK API on http://127.0.0.1:${port} (${isProd ? "production" : "development"})`);
+  const p = activeProvider();
+  console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
+});
+setInterval(() => { expireUnpaid().catch(e => console.error("expireUnpaid", e.message)); purgeOtps().catch(() => {}); expireCheckouts().catch(() => {}); }, 15 * 6e4);
 process.on("SIGINT", async () => { await db.$disconnect(); process.exit(0); });
