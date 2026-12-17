@@ -15,8 +15,8 @@
   -webkit-font-smoothing: antialiased;
 }
 .ad *, .ad *::before, .ad *::after { box-sizing: border-box; }
-.ad button, .ad input, .ad select, .ad textarea { font: inherit; color: inherit; }
-.ad a { color: var(--g); }
+.ad :where(button, input, select, textarea) { font: inherit; color: inherit; } /* :where keeps this below component classes such as .ad-btn */
+.ad :where(a) { color: var(--g); }
 .ad img { max-width: 100%; }
 .ad :focus-visible { outline: 2.5px solid #2f8a5b; outline-offset: 2px; }
 .ad h1, .ad h2, .ad h3 { margin: 0; font-weight: 400; }
@@ -157,7 +157,7 @@ html.ad-lock { overflow: hidden; }
 .ad-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ad-rot .7s linear infinite; }
 @keyframes ad-rot { to { transform: rotate(1turn); } }
 .ad-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px; }
-.ad-fld { display: grid; gap: 6px; margin-bottom: 14px; min-width: 0; }
+.ad-fld { display: grid; align-content: start; gap: 6px; margin-bottom: 14px; min-width: 0; }
 .ad-lbl { font-size: 13px; font-weight: 650; color: var(--ink2); }
 .ad-lbl i { color: var(--red); font-style: normal; }
 .ad-hint { font-size: 12.5px; color: var(--mute); }
@@ -412,7 +412,7 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 .ad-odet { display: grid; gap: 14px; padding: 4px 16px 18px; }
 @media (min-width: 1200px) { .ad-odet { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr); padding: 4px 18px 20px; } }
 .ad-odet > section { background: var(--card); border: 1px solid var(--sage-l); border-radius: 14px; padding: 16px; min-width: 0; }
-.ad-odet h3 { font: 400 19px var(--serif); color: var(--sb); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ad-odet h3 { font: 400 19px var(--serif); color: var(--sb); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; white-space: nowrap; gap: 6px 8px; } .ad-odet h3 > .ad-pill { flex: none; }
 .ad-items { display: grid; gap: 2px; }
 .ad-item { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line2); }
 .ad-item:last-child { border: 0; }

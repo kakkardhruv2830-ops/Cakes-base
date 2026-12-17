@@ -224,8 +224,19 @@ function OrderDetail({ id, onChange, mobile }) {
       </div>)}</div>
       {o.note && <div className="ad-note" style={{ marginTop: 12 }}><Ico n="info" s={18} /><span><b>Customer note:</b> {o.note}</span></div>}
       <h3 style={{ marginTop: 16 }}>Timeline</h3>
-      <ol className="ad-timeline">{o.timeline.map((t, k) => <li key={k}><b>{t.status === "PENDING" ? "Order placed" : t.status.charAt(0) + t.status.slice(1).toLowerCase()}</b>{t.note && t.note !== "Order placed" ? ` — ${t.note}` : ""}<small>{dt(t.at)}{t.by ? ` · ${t.by}` : ""}</small></li>)}
-        {o.adjustments.map((x, k) => <li key={"a" + k}><b>{x.type === "FREIGHT" ? "Freight set" : x.type.charAt(0) + x.type.slice(1).toLowerCase()}</b> {rs(x.amount)}{x.note ? ` — ${x.note}` : ""}<small>{dt(x.at)}{x.by ? ` · ${x.by}` : ""} · total {rs(x.before)} → {rs(x.after)}</small></li>)}</ol>
+      <ol className="ad-timeline">{o.timeline.map((t, k) => {
+        const label = t.status === "PENDING" ? "Order placed" : t.status.charAt(0) + t.status.slice(1).toLowerCase();
+        const note = t.note && t.note !== "Order placed" ? t.note : "";
+        /* A later entry with the same status (freight, payment, refund) is headed by its note, not the status again. */
+        const repeat = k > 0 && o.timeline[k - 1].status === t.status && note;
+        return <li key={k}>{repeat ? <b>{note}</b> : <><b>{label}</b>{note ? ` — ${note}` : ""}</>}<small>{dt(t.at)}{t.by ? ` · ${t.by}` : ""}</small></li>;
+      })}</ol>
+      {o.adjustments.length > 0 && <>
+        <h3 style={{ marginTop: 16 }}>Changes to the total</h3>
+        <ol className="ad-timeline">{o.adjustments.map((x, k) => <li key={k}>
+          <b>{{ FREIGHT: "Freight changed", REFUND: "Refund", ADDITIONAL_CHARGE: "Additional charge" }[x.type] || x.type.charAt(0) + x.type.slice(1).toLowerCase()}</b> {x.amount > 0 ? "+" : x.amount < 0 ? "−" : ""}{rs(Math.abs(x.amount))}{x.note ? ` — ${x.note}` : ""}
+          <small>{dt(x.at)}{x.by ? ` · ${x.by}` : ""} · {x.type === "REFUND" ? "received" : "total"} {rs(x.before)} → {rs(x.after)}</small></li>)}</ol>
+      </>}
       <Notes o={o} done={reload} />
     </section>
     <section aria-label="Customer and delivery">
@@ -256,7 +267,7 @@ function OrderDetail({ id, onChange, mobile }) {
         <dt>Freight{w && !o.freightLocked && o.stage !== "CANCELLED" && <> · <button type="button" className="ad-link" onClick={() => setDlg("freight")}>{o.freightPending ? "set" : "edit"}</button></>}</dt>
         <dd>{o.freightPending ? <span className="ad-pill amber">To be quoted</span> : o.freight ? rs(o.freight) : "Free"}</dd>
         {o.tax > 0 ? <><dt>GST {o.taxAdded ? "(added)" : "(included in prices)"}</dt><dd>{rs(o.tax)}</dd></> : <><dt>GST</dt><dd className="ad-muted">Not set on these products</dd></>}
-        {o.adjustments.filter(x => x.type === "CHARGE").map((x, k) => <Fragment key={k}><dt>{x.note || "Additional charge"}</dt><dd>{rs(x.amount)}</dd></Fragment>)}
+        {o.adjustments.filter(x => x.type === "ADDITIONAL_CHARGE").map((x, k) => <Fragment key={k}><dt>{x.note || "Additional charge"}</dt><dd>{rs(x.amount)}</dd></Fragment>)}
         <dt className="tot">Grand total</dt><dd className="tot">{rs(o.total)}</dd>
         <dt>Paid</dt><dd>{rs(o.paidGross)}</dd>
         {o.refunded > 0 && <><dt>Refunded</dt><dd>−{rs(o.refunded)}</dd></>}
@@ -265,7 +276,7 @@ function OrderDetail({ id, onChange, mobile }) {
       </dl>
       {o.containsSample && <p className="ad-note" style={{ marginTop: 12 }}><Ico n="info" s={18} /><span>This order used SAMPLE prices.</span></p>}
       {o.payments.length > 0 && <ul className="ad-hist" style={{ marginTop: 10 }}>{o.payments.map(p => <li key={p.id}><span className={`d ${p.kind === "REFUND" ? "m" : "p"}`}>{p.kind === "REFUND" ? "−" : "+"}{rs(p.amount)}</span><span>{p.method?.replace("_", " ").toLowerCase()} {p.reference ? `· ${p.reference}` : ""}</span><Pay s={p.status} /><small>{dt(p.at)}{p.by ? ` · ${p.by}` : ""}{p.note ? ` · ${p.note}` : ""}</small></li>)}</ul>}
-      {w && o.stage !== "CANCELLED" && <div className="ad-osum-a" style={{ gridTemplateColumns: "1fr 1fr" }}>
+      {w && o.stage !== "CANCELLED" && <div className="ad-osum-a" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}>
         {o.outstanding > 0 && <Btn kind="soft sm" icon="rupee" onClick={() => setDlg("payment")}>Record payment</Btn>}
         {o.paidGross - o.refunded > 0 && <Btn kind="ghost sm" icon="reset" onClick={() => setDlg("refund")}>Record refund</Btn>}
         {o.freightLocked && <Btn kind="ghost sm" icon="plus" onClick={() => setDlg("charge")}>Add charge</Btn>}
