@@ -74,7 +74,7 @@ catalog.get("/products/:id", requireAdmin("products:read"), h(async (req, res) =
 }));
 const money0 = z.coerce.number().min(0).max(1e7);
 const optInt = z.union([z.coerce.number().int().min(1).max(1e6), z.literal(""), z.null()]).optional().transform(v => v === "" || v == null ? null : v);
-const optMoney = z.union([money0, z.literal(""), z.null()]).optional().transform(v => v === "" || v == null ? null : v);
+const optMoney = z.union([z.literal(""), z.null(), money0]).optional().transform(v => v === "" || v == null ? null : v); // empty first: z.coerce turns "" and null into 0
 const variantSchema = z.object({ id: z.number().int().optional(), size: z.string().trim().min(1).max(30), colour: z.string().trim().min(1).max(30),
   sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{0,60}$/, "SKU: capital letters, digits and dashes.").optional().default(""),
   price: optMoney, minQty: optInt, maxQty: optInt, active: z.boolean().optional().default(true), imageUrl: z.string().max(300).optional().default(""),
@@ -85,7 +85,7 @@ const productSchema = z.object({
   material: z.string().max(80).default(""), shape: z.enum(["", "round", "square"]).default(""), logoPrint: z.boolean().default(false), mixedColours: z.boolean().default(false),
   priceMode: z.enum(["FLAT", "TIERED"]), priceIsSample: z.boolean(), flatPrice: optMoney, qtySteps: z.array(z.coerce.number().int().min(1).max(100000)).max(12).default([]),
   minQty: z.coerce.number().int().min(1).max(100000).default(1), maxQty: optInt, qtyIncrement: z.coerce.number().int().min(1).max(100000).default(1),
-  pricesIncludeGst: z.boolean().nullable().optional(), gstRatePct: z.union([z.coerce.number().min(0).max(28), z.literal(""), z.null()]).optional().transform(v => v === "" || v == null ? null : v),
+  pricesIncludeGst: z.boolean().nullable().optional(), gstRatePct: z.union([z.literal(""), z.null(), z.coerce.number().min(0).max(28)]).optional().transform(v => v === "" || v == null ? null : v),
   hsnCode: z.string().trim().regex(/^([0-9]{4,8})?$/, "HSN code: 4–8 digits.").default(""), sortOrder: z.coerce.number().int().default(0),
   sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{0,40}$/, "SKU: capital letters, digits and dashes.").default(""), colourText: z.string().trim().max(80).default(""),
   specs: z.array(z.tuple([z.string().trim().max(60), z.string().trim().max(200)])).max(30).default([]), features: z.array(z.string().trim().max(200)).max(20).default([]), usage: z.string().max(1000).default(""),

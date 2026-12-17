@@ -264,6 +264,7 @@ html.ad-lock { overflow: hidden; }
 /* ---------- toasts ---------- */
 .ad-toasts { position: fixed; z-index: 95; left: 12px; right: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 8px; pointer-events: none; }
 html.ad-lock .ad-toasts { bottom: auto; top: calc(14px + env(safe-area-inset-top)); } /* a dialog is open: keep toasts off its footer buttons */
+html:has(.ad-savebar):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe-area-inset-bottom)); } /* stay above the sticky save bar */
 @media (min-width: 700px) { .ad-toasts { left: auto; right: 24px; bottom: 24px; width: 380px; } }
 .ad-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 13px 10px 13px 15px; border-radius: 14px; background: #173f2c; color: #fff; box-shadow: 0 16px 40px -14px rgba(0, 0, 0, .45); animation: ad-up .3s cubic-bezier(.2, .8, .2, 1) both; font-size: 14px; }
 .ad-toast.err { background: #7d2620; }

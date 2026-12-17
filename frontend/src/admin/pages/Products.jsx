@@ -66,6 +66,12 @@ export function ProductEditor({ id }) {
   const [cats] = useLoad("categories"), [cols] = useLoad("colours");
   const [f, setF] = useState(id ? null : BLANK), [saved, setSaved] = useState(id ? null : JSON.stringify(BLANK));
   const [tab, setTab] = useState("basic"), [errs, setErrs] = useState({}), [busy, setBusy] = useState(""), [pending, setPending] = useState([]);
+  const gridRef = useRef(null);
+  useEffect(() => { /* a new tab starts at its top, just under the sticky tab bar */
+    const g = gridRef.current, bar = g?.previousElementSibling; if (!g || !bar) return;
+    const gap = g.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+    if (gap < 0) scrollBy({ top: gap - 12 });
+  }, [tab]);
   useEffect(() => { if (d) { const v = fromApi(d.product); setF(v); setSaved(JSON.stringify(v)); } }, [d]);
   const dirty = f && (JSON.stringify(f) !== saved || pending.length > 0);
   useEffect(() => { const b = e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } }; addEventListener("beforeunload", b); return () => removeEventListener("beforeunload", b); }, [dirty]);
@@ -142,7 +148,7 @@ export function ProductEditor({ id }) {
     <PageHead title={id ? <>Edit <em>{f.name || "Product"}</em></> : "Add *Product*"} crumbs={[["/inventory", "Inventory"], ["/inventory/products", "Products"], [null, id ? f.name : "New product"]]}
       sub={id ? <>{<Pill c={STATUS[f.status][1]} dot>{STATUS[f.status][0]}</Pill>} {f.status === "PUBLISHED" && <a href={`${ROOT}#/product/${f.slug}`} target="_blank" rel="noopener">View on website</a>}</> : "Fill in the details, then save as a draft or publish."} />
     <div className="ad-ptabs" role="tablist" aria-label="Product sections">{TABS.map(([k, l, i]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}><Ico n={i} s={17} />{l}{tabErr[k]?.some(e => errs[e]) && <i aria-label="has errors" />}</button>)}</div>
-    <div className="ad-pgrid">
+    <div className="ad-pgrid" ref={gridRef}>
       <div className="ad-stack">
         {tab === "basic" && <Basic {...p} cats={cats.categories} />}
         {tab === "variants" && <Variants {...p} />}
