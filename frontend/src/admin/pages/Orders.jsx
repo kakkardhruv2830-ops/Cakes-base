@@ -54,7 +54,7 @@ function Orders() {
         ? <Empty icon="orders" title="No Orders Found" action={filtered || f.tab ? <Btn kind="ghost" icon="reset" onClick={() => set({ tab: "", q: "", range: "", from: "", to: "", payment: "" })}>Clear Filters</Btn> : null}>
           {filtered || f.tab ? "No orders match these filters." : "Orders placed on the website will appear here."}</Empty>
         : <>
-          <div className="ad-tblw ad-only-d" style={{ opacity: busy ? .6 : 1, transition: "opacity .2s" }}>
+          <div className="ad-tblw ad-otblw ad-only-d" style={{ opacity: busy ? .6 : 1, transition: "opacity .2s" }}>
             <table className="ad-tbl ad-otbl">
               <thead><tr><Th k="number">Order ID</Th><Th k="customer">Customer Name</Th><Th k="date">Order Date</Th><th className="num">Qty</th><th className="num">Subtotal</th><Th k="freight" cls="num">Freight</Th><th className="num">Tax</th><Th k="total" cls="num">Grand Total</Th><th>Payment</th><th>Order Status</th><th className="c">Invoice</th><th><span className="ad-sr">Actions and details</span></th></tr></thead>
               <tbody>{d.orders.map(o => <Fragment key={o.id}>

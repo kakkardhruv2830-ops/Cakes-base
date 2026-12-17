@@ -290,7 +290,7 @@ html.ad-lock { overflow: hidden; }
 .ad-note b { color: inherit; }
 
 /* ---------- tables ---------- */
-.ad-tblw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ad-tblw { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; } /* relative: keeps absolute .ad-sr labels inside the scroller */
 .ad-tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .ad-tbl th { text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); padding: 12px 14px; background: var(--cream); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .ad-tbl th button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
@@ -595,9 +595,15 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 }
 .ad-link { border: 0; background: none; padding: 0; color: var(--g); font: inherit; font-weight: 650; text-decoration: underline; cursor: pointer; min-height: 0; }
 .ad-subnav { overflow-y: hidden; }
-.ad-otbl th, .ad-otbl td { padding-left: 8px; padding-right: 8px; }
-.ad-otbl th:first-child, .ad-otbl td:first-child { padding-left: 16px; }
-.ad-otbl th:last-child, .ad-otbl td:last-child { padding-right: 12px; }
+.ad-otbl th, .ad-otbl td { padding-left: 6px; padding-right: 6px; }
+.ad-otbl th:first-child, .ad-otbl td:first-child { padding-left: 14px; }
+.ad-otbl th:last-child, .ad-otbl td:last-child { padding-right: 10px; }
+.ad-otbl th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+.ad-otbl th button { text-align: inherit; }
+/* Orders: the 12-column table needs ~1070px. Below 1360px the expandable order cards are used instead;
+   1360-1439px hides Subtotal and Tax (the expanded Order Summary shows them); 1440px+ shows every column. */
+@media (min-width: 900px) and (max-width: 1359px) { .ad-ocards.ad-only-m { display: grid !important; } .ad-tblw.ad-otblw { display: none; } }
+@media (max-width: 1439px) { .ad-otbl th:nth-child(5), .ad-otbl td:nth-child(5), .ad-otbl th:nth-child(7), .ad-otbl td:nth-child(7) { display: none; } }
 .ad-otbl { font-size: 13.5px; }
 .ad-otbl td:nth-child(2) { min-width: 120px; max-width: 170px; }
 .ad-rowact { display: flex; gap: 2px; justify-content: flex-end; align-items: center; }
