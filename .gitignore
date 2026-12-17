@@ -5,3 +5,4 @@ desktop.ini
 .claude/settings.local.json
 node_modules/
 dist/
+tools/container-frames/.work/

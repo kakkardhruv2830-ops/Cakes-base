@@ -1,33 +1,38 @@
 import { useEffect } from "react";
 import { byId } from "./data.js";
-import { BuyBar, CartSheet, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
+import { BuyBar, CartSheet, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
+import { AuthView } from "./pages/Auth.jsx";
+import { CheckoutView } from "./pages/Checkout.jsx";
+import { AccountView } from "./pages/Account.jsx";
+import "./shop.css";
 import { Home } from "./home/Home.jsx";
-import { SCR } from "./home/scrollTrack.js";
+import { CINE } from "./home/cinematic/cineTrack.js";
 import { Products, About, Contact } from "./pages/Simple.jsx";
 import { ProductView } from "./pages/Product.jsx";
 import { DesignView } from "./pages/Design.jsx";
 import { useHash, useStore } from "./store.jsx";
 
-const HOME_TITLE = "Shree Balaji Agro Industries — Cake bases, drum boards & paper containers";
+const HOME_TITLE = "Hawk — Cake bases, drum boards & paper containers";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 export default function App() {
   const route = useHash();
-  const { v, a, b, n } = route;
+  const { v, a, b, c, n } = route;
   const { setCartOpen, setMenuOpen } = useStore();
-  const navKey = { product: "products", design: "products" }[v] || v;
+  const navKey = { product: "products", design: "products", signup: "login", legal: "login" }[v] || v;
 
   /* every route change: title, buy bar, close overlays, then scroll (to a home section or the top) */
   useEffect(() => {
     document.title = v === "home" ? HOME_TITLE
-      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact" })[v]} — Shree Balaji Agro Industries`;
+      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: b === "privacy" ? "Privacy Policy" : "Terms of Use", checkout: "Checkout", account: "My account" })[v]} — Hawk`;
     document.body.classList.toggle("has-buybar", v === "product");
     setCartOpen(false); setMenuOpen(false);
-    const target = a === "s" && b ? document.getElementById("s-" + b) : null;
+    const sec = b === "kraft" ? "containers" : b;   /* old #/s/kraft links land on the combined showcase */
+    const target = a === "s" && sec ? document.getElementById("s-" + sec) : null;
     if (target) {
       target.querySelectorAll("[data-rv]").forEach(el => el.classList.add("in"));
-      requestAnimationFrame(() => { if (b === "kraft" && SCR.on) SCR.toEnd(); else target.scrollIntoView({ block: "start" }); });
-    } else scrollTo(0, 0);
+      requestAnimationFrame(() => { if (sec === "containers" && CINE.on) CINE.toEnd(); else target.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    } else scrollTo({ top: 0, behavior: "smooth" });
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -48,11 +53,15 @@ export default function App() {
         <DesignView on={v === "design"} id={b} n={n} />
         <About on={v === "about"} />
         <Contact on={v === "contact"} />
+        <AuthView v={v} b={b} n={n} />
+        <CheckoutView on={v === "checkout"} n={n} />
+        <AccountView on={v === "account"} tab={b} sub={c} n={n} />
       </main>
       <Footer />
       <CartSheet />
       <BuyBar on={v === "product"} />
       <Toast />
+      <Dialog />
     </>
   );
 }

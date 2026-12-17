@@ -1,0 +1,58 @@
+// Shared helpers: database client, errors, settings, counters, activity log.
+import { PrismaClient } from "@prisma/client";
+import crypto from "node:crypto";
+
+export const db = new PrismaClient();
+export const isProd = process.env.NODE_ENV === "production";
+export const PUBLIC_URL = (process.env.PUBLIC_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
+
+export class HttpError extends Error {
+  constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; }
+}
+export const bad = (msg, extra) => new HttpError(400, msg, extra);
+export const notFound = (msg = "Not found") => new HttpError(404, msg);
+
+/* wraps async route handlers (Express 5 already forwards rejections; kept for clarity) */
+export const h = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+/* zod parse → 400 with the first readable message */
+export function parse(schema, data) {
+  const r = schema.safeParse(data);
+  if (!r.success) {
+    const i = r.error.issues[0];
+    throw bad(i.message && !/^Invalid input/.test(i.message) ? i.message : `Please check ${i.path.join(".") || "the form"}`, { field: i.path.join(".") });
+  }
+  return r.data;
+}
+
+export const sha256 = s => crypto.createHash("sha256").update(s).digest("hex");
+export const randomToken = () => crypto.randomBytes(32).toString("base64url");
+
+const DEFAULTS = {};
+export async function getSetting(key) {
+  const s = await db.setting.findUnique({ where: { key } });
+  return s ? JSON.parse(s.value) : DEFAULTS[key] ?? null;
+}
+export async function setSetting(key, value) {
+  await db.setting.upsert({ where: { key }, update: { value: JSON.stringify(value) }, create: { key, value: JSON.stringify(value) } });
+}
+
+/* sequential numbers (orders, invoices) — call inside a transaction so numbers never repeat or skip */
+export async function nextNumber(tx, name) {
+  const c = await tx.counter.upsert({ where: { name }, update: { value: { increment: 1 } }, create: { name, value: 1 } });
+  return c.value;
+}
+
+/* Indian financial year label for a date, e.g. 2026-27 */
+export function finYear(d = new Date()) {
+  const y = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
+}
+
+export async function logActivity(req, action, entity = "", entityId = "", details = "") {
+  try {
+    await db.adminActivityLog.create({ data: { adminId: req.user?.id ?? null, action, entity, entityId: String(entityId), details: typeof details === "string" ? details : JSON.stringify(details), ip: req.ip || "" } });
+  } catch (e) { console.error("activity log failed", e.message); }
+}
+
+export const rupees = p => (p / 100).toLocaleString("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 });

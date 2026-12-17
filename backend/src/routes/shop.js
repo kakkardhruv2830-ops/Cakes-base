@@ -1,0 +1,200 @@
+// Customer-facing API: catalogue, prices, auth, cart, wishlist, account, checkout, orders.
+import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
+import { z } from "zod";
+import { bad, db, getSetting, h, HttpError, notFound, parse } from "../core.js";
+import { MAX_QTY, priceLine, productInclude, publicProduct, publishedProducts, quoteItems, stripPrivate } from "../catalog.js";
+import { endSession, loadCustomer, publicUser, requireCustomer, startSession } from "../auth.js";
+import { checkOtp, requestOtp } from "../otp.js";
+import { smtpConfigured } from "../mail.js";
+import { orderView, placeOrder, changeStatus } from "../orders.js";
+import { invoicePdf } from "../invoice.js";
+import { razorpayConfigured } from "../payments.js";
+
+export const shop = Router();
+shop.use(loadCustomer);
+
+
+const email = z.string().trim().toLowerCase().email("Please enter a valid email address.").max(200);
+const item = z.object({ id: z.string().max(100), size: z.string().max(40), colour: z.string().max(40), qty: z.coerce.number().int().min(1).max(MAX_QTY), custom: z.boolean().optional() });
+const items = z.array(item).max(100);
+
+// ---------- catalogue ----------
+shop.get("/catalog", h(async (_req, res) => {
+  const [prods, cats, colours] = await Promise.all([publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
+  res.set("Cache-Control", "no-store");
+  res.json({ products: prods.map(publicProduct), categories: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ name: c.name, label: c.label })),
+    colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
+}));
+
+/* cost of one size + quantity — the only way the site learns a price */
+shop.get("/price", h(async (req, res) => {
+  const p = await db.product.findUnique({ where: { slug: String(req.query.id || "") }, include: productInclude });
+  try {
+    const l = priceLine(p, String(req.query.size || ""), String(req.query.colour || (p?.mixedColours ? "mixed" : p?.colours[0]?.colourKey) || ""), Number(req.query.qty));
+    res.json({ unit: l.unitPaise / 100, total: l.lineTotalPaise / 100, sample: p.priceIsSample, gstIncl: p.pricesIncludeGst });
+  } catch (e) { throw bad(e.message); }
+}));
+
+shop.post("/cart/quote", h(async (req, res) => {
+  const q = await quoteItems(parse(z.object({ items }), req.body).items);
+  res.json(stripPrivate(q));
+}));
+
+// ---------- auth ----------
+/* Customers sign in with a one-time code sent to their email (no passwords).
+   Public responses never say whether an email has an account. */
+const otpIpLimit = rateLimit({ windowMs: 15 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many codes requested from this connection. Please wait 15 minutes and try again." } });
+const otpVerifyLimit = rateLimit({ windowMs: 15 * 6e4, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: "Too many attempts. Please wait a few minutes and try again." } });
+const otpCode = z.string().trim().regex(/^\d{6}$/, "Please enter the 6-digit code.");
+const challenge = z.string().min(20).max(100);
+
+shop.post("/auth/otp/login", otpIpLimit, h(async (req, res) => {
+  const b = parse(z.object({ email }), req.body);
+  const r = await requestOtp({ email: b.email, purpose: "LOGIN", ip: req.ip });
+  res.json({ ...r, emailConfigured: smtpConfigured() });
+}));
+shop.post("/auth/otp/signup", otpIpLimit, h(async (req, res) => {
+  const b = parse(z.object({ name: z.string().trim().min(2, "Please enter your full name.").max(100), email,
+    acceptTerms: z.literal(true, { message: "Please accept the Terms and Privacy Policy." }) }), req.body);
+  const r = await requestOtp({ email: b.email, purpose: "SIGNUP", name: b.name, ip: req.ip });
+  res.json({ ...r, emailConfigured: smtpConfigured() });
+}));
+shop.post("/auth/otp/login/verify", otpVerifyLimit, h(async (req, res) => {
+  const b = parse(z.object({ challenge, code: otpCode }), req.body);
+  const c = await checkOtp(b.challenge, b.code, "LOGIN");
+  const u = await db.user.findUnique({ where: { email: c.email } });
+  if (!u || u.role !== "CUSTOMER" || u.disabled) throw bad("That code isn't right or has expired. Please check it or ask for a new one.", { expired: true });
+  const user = await db.user.update({ where: { id: u.id }, data: { lastLoginAt: new Date(), emailVerifiedAt: u.emailVerifiedAt || new Date() } });
+  await startSession(req, res, user, "customer");
+  res.json({ user: publicUser(user) });
+}));
+/* the account is created only now, after the email is proven; the customer then logs in with a fresh code */
+shop.post("/auth/otp/signup/verify", otpVerifyLimit, h(async (req, res) => {
+  const b = parse(z.object({ challenge, code: otpCode }), req.body);
+  const c = await checkOtp(b.challenge, b.code, "SIGNUP");
+  try {
+    await db.user.create({ data: { email: c.email, name: c.name, emailVerifiedAt: new Date(), termsAcceptedAt: new Date() } });
+  } catch (e) {
+    if (e.code === "P2002") throw new HttpError(409, "An account with this email already exists. Please log in.");
+    throw e;
+  }
+  res.status(201).json({ created: true, email: c.email });
+}));
+shop.post("/auth/logout", h(async (req, res) => { await endSession(req, res, "customer"); res.json({ ok: true }); }));
+shop.get("/auth/me", h(async (req, res) => res.json({ user: publicUser(req.user) })));
+
+// ---------- account ----------
+const acct = Router();
+acct.use(requireCustomer);
+acct.patch("/profile", h(async (req, res) => {
+  const b = parse(z.object({ name: z.string().trim().min(1, "Please enter your name.").max(100), phone: z.string().trim().max(20).optional() }), req.body);
+  const u = await db.user.update({ where: { id: req.user.id }, data: { name: b.name, phone: b.phone ?? req.user.phone } });
+  res.json({ user: publicUser(u) });
+}));
+const PIN = /^[1-9][0-9]{5}$/, GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+export const addressSchema = z.object({
+  label: z.string().trim().max(40).optional().default(""), name: z.string().trim().min(1, "Please enter the name.").max(100),
+  phone: z.string().trim().regex(/^[+0-9 ()-]{8,20}$/, "Please enter a valid phone number."),
+  line1: z.string().trim().min(3, "Please enter the address.").max(200), line2: z.string().trim().max(200).optional().default(""),
+  city: z.string().trim().min(2, "Please enter the city.").max(80), state: z.string().trim().min(2, "Please enter the state.").max(80),
+  pincode: z.string().trim().regex(PIN, "Please enter a valid 6-digit PIN code."),
+  gstin: z.string().trim().toUpperCase().refine(v => !v || GSTIN.test(v), "That GSTIN doesn't look right.").optional().default(""),
+  isDefault: z.boolean().optional(),
+});
+const addrOut = a => ({ id: a.id, label: a.label, name: a.name, phone: a.phone, line1: a.line1, line2: a.line2, city: a.city, state: a.state, pincode: a.pincode, gstin: a.gstin, isDefault: a.isDefault });
+acct.get("/addresses", h(async (req, res) => res.json({ addresses: (await db.address.findMany({ where: { userId: req.user.id }, orderBy: [{ isDefault: "desc" }, { id: "asc" }] })).map(addrOut) })));
+acct.post("/addresses", h(async (req, res) => {
+  const b = parse(addressSchema, req.body);
+  const count = await db.address.count({ where: { userId: req.user.id } });
+  if (count >= 20) throw bad("You can save up to 20 addresses.");
+  const isDefault = b.isDefault || count === 0;
+  if (isDefault) await db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } });
+  const a = await db.address.create({ data: { ...b, isDefault, userId: req.user.id } });
+  res.status(201).json({ address: addrOut(a) });
+}));
+acct.put("/addresses/:id", h(async (req, res) => {
+  const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
+  const b = parse(addressSchema, req.body);
+  if (b.isDefault) await db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } });
+  const a = await db.address.update({ where: { id: a0.id }, data: { ...b, isDefault: b.isDefault ?? a0.isDefault } });
+  res.json({ address: addrOut(a) });
+}));
+acct.delete("/addresses/:id", h(async (req, res) => {
+  const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
+  await db.address.delete({ where: { id: a0.id } });
+  if (a0.isDefault) { const n = await db.address.findFirst({ where: { userId: req.user.id } }); if (n) await db.address.update({ where: { id: n.id }, data: { isDefault: true } }); }
+  res.json({ ok: true });
+}));
+shop.use("/account", acct);
+
+// ---------- cart & wishlist (server copy for signed-in customers) ----------
+const cartOut = c => (c?.items || []).map(i => ({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, qty: i.qty, custom: i.custom }));
+const keyOf = i => [i.id, i.size, i.colour, !!i.custom].join("|");
+async function saveCart(userId, list) {
+  const cart = await db.cart.upsert({ where: { userId }, update: {}, create: { userId } });
+  const uniq = Object.values(Object.fromEntries(list.map(i => [keyOf(i), i])));
+  await db.$transaction([db.cartItem.deleteMany({ where: { cartId: cart.id } }),
+    ...uniq.map(i => db.cartItem.create({ data: { cartId: cart.id, slug: i.id, sizeLabel: i.size, colourKey: i.colour, custom: !!i.custom, qty: i.qty } }))]);
+  return db.cart.findUnique({ where: { userId }, include: { items: { orderBy: { id: "asc" } } } });
+}
+shop.get("/cart", requireCustomer, h(async (req, res) => res.json({ items: cartOut(await db.cart.findUnique({ where: { userId: req.user.id }, include: { items: { orderBy: { id: "asc" } } } })) })));
+shop.put("/cart", requireCustomer, h(async (req, res) => res.json({ items: cartOut(await saveCart(req.user.id, parse(z.object({ items }), req.body).items)) })));
+/* after login: guest cart + saved cart. Same line in both → the guest's (latest) choice wins. */
+shop.post("/cart/merge", requireCustomer, h(async (req, res) => {
+  const guest = parse(z.object({ items }), req.body).items;
+  const saved = cartOut(await db.cart.findUnique({ where: { userId: req.user.id }, include: { items: { orderBy: { id: "asc" } } } }));
+  const m = new Map(saved.map(i => [keyOf(i), i])); guest.forEach(i => m.set(keyOf(i), i));
+  res.json({ items: cartOut(await saveCart(req.user.id, [...m.values()])) });
+}));
+const wishOut = async userId => (await db.wishlistItem.findMany({ where: { userId }, include: { product: true }, orderBy: { id: "asc" } })).filter(w => w.product.status === "PUBLISHED").map(w => w.product.slug);
+async function saveWish(userId, slugs) {
+  const prods = await db.product.findMany({ where: { slug: { in: slugs } } });
+  await db.$transaction([db.wishlistItem.deleteMany({ where: { userId } }), ...prods.map(p => db.wishlistItem.create({ data: { userId, productId: p.id } }))]);
+  return wishOut(userId);
+}
+const ids = z.object({ ids: z.array(z.string().max(100)).max(200) });
+shop.get("/wishlist", requireCustomer, h(async (req, res) => res.json({ ids: await wishOut(req.user.id) })));
+shop.put("/wishlist", requireCustomer, h(async (req, res) => res.json({ ids: await saveWish(req.user.id, parse(ids, req.body).ids) })));
+shop.post("/wishlist/merge", requireCustomer, h(async (req, res) => res.json({ ids: await saveWish(req.user.id, [...new Set([...(await wishOut(req.user.id)), ...parse(ids, req.body).ids])]) })));
+
+// ---------- checkout & orders ----------
+shop.get("/checkout/options", h(async (_req, res) => {
+  const pay = await getSetting("payments") || {}, o = await getSetting("orders") || {};
+  const methods = Object.entries(pay).filter(([k, v]) => v.enabled && (k !== "RAZORPAY" || razorpayConfigured()))
+    .map(([k, v]) => ({ id: k, label: v.label, details: k === "BANK_TRANSFER" ? v.details || "" : undefined }));
+  res.json({ methods, shippingNote: o.shippingNote || "", requireVerifiedEmail: !!o.requireVerifiedEmail, razorpayKey: razorpayConfigured() ? process.env.RAZORPAY_KEY_ID : null });
+}));
+const orderLimit = rateLimit({ windowMs: 10 * 6e4, limit: 15, standardHeaders: true, legacyHeaders: false, message: { error: "Too many orders in a short time. Please wait a few minutes." } });
+shop.post("/orders", orderLimit, requireCustomer, h(async (req, res) => {
+  const b = parse(z.object({
+    items: items.min(1, "Your cart is empty."), shipping: addressSchema, billing: addressSchema.optional(),
+    gstin: z.string().trim().toUpperCase().refine(v => !v || GSTIN.test(v), "That GSTIN doesn't look right.").optional(),
+    note: z.string().trim().max(500).optional(), paymentMethod: z.enum(["COD", "BANK_TRANSFER", "RAZORPAY"], { message: "Please choose how you'll pay." }),
+    idempotencyKey: z.string().min(16).max(80),
+  }), req.body);
+  const r = await placeOrder(req.user, b);
+  res.status(r.repeated ? 200 : 201).json({ number: r.order.number, repeated: r.repeated, emailStatus: r.emailStatus, paymentMethod: r.order.paymentMethod });
+}));
+const orderInc = { items: true, history: { orderBy: { createdAt: "asc" } }, invoice: true };
+shop.get("/orders", requireCustomer, h(async (req, res) => {
+  const os = await db.order.findMany({ where: { userId: req.user.id }, include: orderInc, orderBy: { placedAt: "desc" } });
+  res.json({ orders: os.map(orderView) });
+}));
+async function myOrder(req) {
+  const o = await db.order.findFirst({ where: { number: req.params.number, userId: req.user.id }, include: orderInc });
+  if (!o) throw notFound("Order not found"); return o;
+}
+shop.get("/orders/:number", requireCustomer, h(async (req, res) => res.json({ order: orderView(await myOrder(req)) })));
+shop.post("/orders/:number/cancel", requireCustomer, h(async (req, res) => {
+  const o = await myOrder(req);
+  if (o.status !== "PENDING" || o.paymentStatus === "PAID") throw bad("This order can no longer be cancelled online. Please call us.");
+  await changeStatus(o.id, "CANCELLED", "Cancelled by the customer", null);
+  res.json({ order: orderView(await myOrder(req)) });
+}));
+shop.get("/orders/:number/invoice.pdf", requireCustomer, h(async (req, res) => {
+  const o = await myOrder(req);
+  if (!o.invoice) throw notFound("No invoice has been issued for this order yet.");
+  const pdf = await invoicePdf(o.invoice);
+  res.type("application/pdf").set("Content-Disposition", `inline; filename="${o.invoice.number.replace(/\//g, "-")}.pdf"`).send(pdf);
+}));

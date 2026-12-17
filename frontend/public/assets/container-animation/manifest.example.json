@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "width": 1600,
+  "height": 900,
+  "fit": "cover",
+  "segments": [
+    { "id": "hero-focus", "pattern": "frames/01-hero-focus/{####}.webp", "count": 0, "start": 1, "scroll": [0, 0.5] },
+    { "id": "overhead-seal", "pattern": "frames/02-overhead-seal/{####}.webp", "count": 0, "start": 1, "scroll": [0.5, 0.75] },
+    { "id": "product-landing", "pattern": "frames/03-product-landing/{####}.webp", "count": 0, "start": 1, "scroll": [0.75, 0.9] }
+  ],
+  "landing": { "white": [0.3, 0.55, 0.24], "kraft": [0.7, 0.55, 0.24] },
+  "cacheFrames": 48
+}

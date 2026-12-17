@@ -1,0 +1,404 @@
+// HAWK storefront — database schema.
+// Local development uses SQLite (no PostgreSQL server is installed on the dev machine).
+// For production switch `provider` to "postgresql", point DATABASE_URL at Postgres and run
+// `npx prisma migrate dev` once to create a Postgres migration. Money is stored as integer paise.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- people ----------
+model User {
+  id                 Int       @id @default(autoincrement())
+  email              String    @unique
+  passwordHash       String? // admins only; customers sign in with an email OTP
+  name               String    @default("")
+  phone              String    @default("")
+  role               String    @default("CUSTOMER") // CUSTOMER | STAFF | MANAGER | SUPER_ADMIN
+  emailVerifiedAt    DateTime?
+  mustChangePassword Boolean   @default(false)
+  disabled           Boolean   @default(false)
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  termsAcceptedAt    DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sessions  Session[]
+  tokens    AuthToken[]
+  addresses Address[]
+  cart      Cart?
+  wishlist  WishlistItem[]
+  orders    Order[]
+  activity  AdminActivityLog[]
+}
+
+model Session {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  userId    Int
+  kind      String // customer | admin
+  expiresAt DateTime
+  ip        String   @default("")
+  userAgent String   @default("")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuthToken {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  type      String // VERIFY_EMAIL | RESET_PASSWORD
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/* one-time email code for customer login or signup. Only an HMAC of the code is stored.
+   A challenge is created for every request (even for unknown emails) so responses never reveal
+   whether an account exists; "deliverable" says whether a code was actually emailed. */
+model OtpChallenge {
+  id            Int       @id @default(autoincrement())
+  publicId      String    @unique
+  email         String
+  purpose       String // LOGIN | SIGNUP
+  codeHash      String
+  name          String    @default("")
+  deliverable   Boolean
+  attempts      Int       @default(0)
+  expiresAt     DateTime
+  consumedAt    DateTime?
+  invalidatedAt DateTime?
+  ip            String    @default("")
+  createdAt     DateTime  @default(now())
+
+  @@index([email, purpose, createdAt])
+  @@index([ip, createdAt])
+}
+
+model Address {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  label     String   @default("")
+  name      String
+  phone     String
+  line1     String
+  line2     String   @default("")
+  city      String
+  state     String
+  pincode   String
+  gstin     String   @default("")
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---------- catalogue ----------
+model Category {
+  id        Int       @id @default(autoincrement())
+  slug      String    @unique
+  name      String    @unique
+  label     String    @default("") // short label used on cards, e.g. "Cake bases"
+  sortOrder Int       @default(0)
+  active    Boolean   @default(true)
+  products  Product[]
+}
+
+model Colour {
+  key    String  @id // gold, white, black, ...
+  name   String
+  swatch String // CSS background value
+  note   String  @default("")
+}
+
+model Product {
+  id               Int      @id @default(autoincrement())
+  slug             String   @unique
+  name             String
+  categoryId       Int
+  short            String   @default("")
+  description      String   @default("")
+  rangeText        String   @default("")
+  material         String   @default("")
+  shape            String   @default("")
+  logoPrint        Boolean  @default(false) // logo designer available (owner: round cake base only)
+  mixedColours     Boolean  @default(false)
+  status           String   @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  // pricing: TIERED = PriceTier rows per size and quantity step; FLAT = one per-piece price
+  priceMode        String   @default("FLAT")
+  priceIsSample    Boolean  @default(true) // shown with a SAMPLE label until the owner supplies real prices
+  flatPricePaise   Int?
+  qtySteps         String   @default("") // JSON array of allowed piece counts for FLAT products ("" = free count)
+  minQty           Int      @default(2)
+  pricesIncludeGst Boolean? // null = not confirmed by the owner
+  gstRatePct       Float? // null = not configured (never guessed)
+  hsnCode          String   @default("")
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  category Category         @relation(fields: [categoryId], references: [id])
+  sizes    ProductSize[]
+  colours  ProductColour[]
+  images   ProductImage[]
+  variants ProductVariant[]
+  tiers    PriceTier[]
+  wishedBy WishlistItem[]
+}
+
+model ProductSize {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  label     String
+  sub       String  @default("")
+  sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, label])
+}
+
+model ProductColour {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  colourKey String
+  sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, colourKey])
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  url       String // bare catalogue name (served from frontend/public/assets/<name>.webp) or /uploads/<file>
+  colourKey String  @default("") // set = main photo for that colour; empty = gallery photo
+  caption   String  @default("")
+  fill      Boolean @default(false)
+  sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model ProductVariant {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  sizeLabel   String
+  colourKey   String // "mixed" for mixed-colour products
+  sku         String   @unique
+  active      Boolean  @default(true)
+  trackStock  Boolean  @default(false) // stock levels were not supplied: made to order until the owner turns tracking on
+  stock       Int      @default(0)
+  reserved    Int      @default(0)
+  lowStockAt  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  inventoryTx InventoryTransaction[]
+
+  @@unique([productId, sizeLabel, colourKey])
+}
+
+model PriceTier {
+  id             Int     @id @default(autoincrement())
+  productId      Int
+  sizeLabel      String
+  qty            Int
+  unitPricePaise Int
+  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, sizeLabel, qty])
+}
+
+model InventoryTransaction {
+  id         Int            @id @default(autoincrement())
+  variantId  Int
+  delta      Int
+  stockAfter Int
+  reason     String // ADJUSTMENT | ORDER | CANCEL | RESTOCK | IMPORT
+  note       String         @default("")
+  orderId    Int?
+  adminId    Int?
+  createdAt  DateTime       @default(now())
+  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+}
+
+// ---------- cart & wishlist ----------
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int        @unique
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+}
+
+model CartItem {
+  id        Int     @id @default(autoincrement())
+  cartId    Int
+  slug      String
+  sizeLabel String
+  colourKey String
+  custom    Boolean @default(false)
+  qty       Int
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, slug, sizeLabel, colourKey, custom])
+}
+
+model WishlistItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+// ---------- orders ----------
+model Order {
+  id                Int       @id @default(autoincrement())
+  number            String    @unique
+  userId            Int
+  status            String    @default("PENDING") // PENDING | CONFIRMED | PROCESSING | PACKED | SHIPPED | DELIVERED | CANCELLED
+  paymentMethod     String // COD | BANK_TRANSFER | RAZORPAY
+  paymentStatus     String    @default("UNPAID") // UNPAID | PENDING | PAID | FAILED | REFUNDED
+  subtotalPaise     Int
+  shippingPaise     Int       @default(0)
+  totalPaise        Int
+  containsSample    Boolean   @default(false)
+  email             String
+  shippingAddress   String // JSON snapshot
+  billingAddress    String // JSON snapshot
+  customerGstin     String    @default("")
+  customerNote      String    @default("")
+  idempotencyKey    String    @unique
+  trackingCarrier   String    @default("")
+  trackingNumber    String    @default("")
+  trackingUrl       String    @default("")
+  stockReleasedAt   DateTime?
+  placedAt          DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  user              User      @relation(fields: [userId], references: [id])
+  items             OrderItem[]
+  history           OrderStatusHistory[]
+  notes             OrderNote[]
+  payments          Payment[]
+  invoice           Invoice?
+
+  @@index([placedAt])
+}
+
+model OrderItem {
+  id               Int     @id @default(autoincrement())
+  orderId          Int
+  productId        Int?
+  variantId        Int?
+  // historical snapshot: never re-read from the catalogue
+  productName      String
+  slug             String
+  sku              String
+  sizeLabel        String
+  colourName       String
+  custom           Boolean @default(false)
+  qty              Int
+  unitPricePaise   Int
+  lineTotalPaise   Int
+  priceIsSample    Boolean
+  pricesIncludeGst Boolean?
+  gstRatePct       Float?
+  hsnCode          String  @default("")
+  order            Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model OrderStatusHistory {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  status    String
+  note      String   @default("")
+  adminId   Int?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model OrderNote {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  adminId   Int
+  body      String
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id                Int      @id @default(autoincrement())
+  orderId           Int
+  method            String
+  provider          String   @default("")
+  providerOrderId   String   @default("")
+  providerPaymentId String   @default("")
+  amountPaise       Int
+  status            String // CREATED | PAID | FAILED | REFUNDED
+  raw               String   @default("")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id          Int       @id @default(autoincrement())
+  number      String    @unique
+  orderId     Int       @unique
+  issuedAt    DateTime  @default(now())
+  snapshot    String // JSON: seller, buyer, lines, totals as issued
+  sentAt      DateTime?
+  sentTo      String    @default("")
+  emailStatus String    @default("") // SENT | NOT_CONFIGURED | FAILED
+  order       Order     @relation(fields: [orderId], references: [id])
+}
+
+// ---------- system ----------
+model Counter {
+  name  String @id
+  value Int    @default(0)
+}
+
+model Setting {
+  key       String   @id
+  value     String // JSON
+  updatedAt DateTime @updatedAt
+}
+
+model AdminActivityLog {
+  id        Int      @id @default(autoincrement())
+  adminId   Int?
+  action    String
+  entity    String   @default("")
+  entityId  String   @default("")
+  details   String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+  admin     User?    @relation(fields: [adminId], references: [id])
+
+  @@index([createdAt])
+}
+
+model EmailLog {
+  id        Int      @id @default(autoincrement())
+  to        String
+  subject   String
+  kind      String   @default("")
+  status    String // SENT | NOT_CONFIGURED | FAILED
+  error     String   @default("")
+  createdAt DateTime @default(now())
+}

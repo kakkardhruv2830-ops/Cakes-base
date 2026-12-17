@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, perOf, PHONE, REDUCE, TEL, tiersOf, unitOf } from "../data.js";
-import { CartIco, Close, Heart, MenuIco } from "../icons.jsx";
+import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, inr2, isReal, minOf, perOf, PHONE, REDUCE, TEL, tiersOf, unitOf } from "../data.js";
+import { CartIco, Close, Heart, MenuIco, User } from "../icons.jsx";
+import { api } from "../api.js";
 import { useStore } from "../store.jsx";
 
-const NAV = [["#/s/kraft", "Kraft containers"], ["#/s/range", "Our range"], ["#/products", "All products", "products"], ["#/s/logo", "Logo printing"], ["#/s/bulk", "Bulk orders"]];
+const NAV = [["#/", "Home"], ["#/s/range", "Range"], ["#/s/bestsellers", "Best Sellers"], ["#/s/logo", "Logo Printing"], ["#/s/bulk", "Bulk Orders"]];
 const cur = (r, key) => (r && r === key ? { "aria-current": "page" } : {});
 const itemsLabel = n => `Open cart, ${n} item${n === 1 ? "" : "s"}`;
 
 export function Header({ navKey }) {
-  const { wish, cart, setCartOpen, menuOpen, setMenuOpen, setShopF, bumpRef } = useStore();
+  const { wish, cart, setCartOpen, menuOpen, setMenuOpen, setShopF, bumpRef, user } = useStore();
   return (
     <header className="hdr" id="hdr">
-      <a className="brand" href="#/" aria-label="Shree Balaji Agro Industries, home">
-        <img src="assets/logo.webp" alt="" width="36" height="39" /><b>SHREE BALAJI</b>
+      <a className="brand" href="#/" aria-label="Home">
+        <img src="assets/logo-nav.png" alt="Hawk" width="60" height="65" />
       </a>
       <nav className="nav" aria-label="Main">
         {NAV.map(([h, l, r]) => <a key={h} href={h} {...cur(r, navKey)}>{l}</a>)}
@@ -23,6 +24,8 @@ export function Header({ navKey }) {
           onClick={() => { if (wish.length) setShopF("saved"); }}>
           <Heart size={22} w={1.8} /><span className="wish-n" id="wishN" aria-hidden="true">{wish.length}</span>
         </a>
+        <a className="icon-btn acct-btn" href={user ? "#/account" : "#/login"} aria-label={user ? `Your account, ${user.name || user.email}` : "Log in or create an account"}>
+          <User /></a>
         <button className="cart-btn" id="cartBtn" ref={bumpRef} type="button" aria-label={itemsLabel(cart.length)} onClick={() => setCartOpen(true)}>
           <CartIco /><span className="lbl">Cart</span><span className="n" id="cartN">{cart.length}</span>
         </button>
@@ -48,10 +51,11 @@ function useModal(open, firstRef, restore) {
 }
 
 export function Menu({ navKey }) {
-  const { menuOpen, setMenuOpen } = useStore();
+  const { menuOpen, setMenuOpen, user } = useStore();
   const closeRef = useRef(null);
   useModal(menuOpen, closeRef, () => { const b = document.getElementById("menuBtn"); b && b.focus({ preventScroll: true }); });
-  const links = [...NAV, ["#/about", "About", "about"], ["#/contact", "Contact", "contact"]];
+  const links = [...NAV, ["#/about", "About", "about"], ["#/contact", "Contact", "contact"],
+    user ? ["#/account", "My account", "account"] : ["#/login", "Log in / Sign up", "login"]];
   return (
     <div className={`menu${menuOpen ? " on" : ""}`} id="menu" role="dialog" aria-modal="true" aria-label="Menu"
       onClick={e => { if (e.target.closest("a")) setMenuOpen(false); }}>
@@ -105,8 +109,8 @@ export function Footer() {
         </div>
         <div className="fgrid">
           <div className="fb">
-            <a className="fbrand" href="#/"><img src="assets/logo.webp" alt="" width="32" height="35" loading="lazy" /><span><b>SHREE BALAJI</b><small>AGRO INDUSTRIES</small></span></a>
-            <p>Food-grade paper and board products for bakeries and food businesses. Moulding paper &amp; board into masterpieces.</p>
+            <a className="fbrand" href="#/"><img src="assets/logo.png" alt="" width="32" height="35" loading="lazy" /><span><b>HAWK</b><small>BAKERY & FOOD PACKAGING</small></span></a>
+            <p>Food-grade paper and board products for bakeries and food businesses.</p>
           </div>
           <nav aria-label="Products"><h4>Products</h4><ul>
             <li><a href="#/products/Cake Bases">Cake Bases</a></li><li><a href="#/products/Pastry Bases">Pastry Bases</a></li>
@@ -116,12 +120,12 @@ export function Footer() {
             <li><a href="#/design/round-cake-base">Logo designer</a></li>
             <li><a href="#" onClick={e => { e.preventDefault(); setCartOpen(true); }}>Cart</a></li></ul></nav>
           <div className="fc"><h4>Factory</h4>
-            <p>Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)</p>
+            <p><b>Shree Balaji Agro Industries</b><br />Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)</p>
             <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a></div>
         </div>
         <svg className="ft-word" viewBox="0 0 1000 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-          <text x="2" y="118" textLength="996" lengthAdjust="spacing">SHREE BALAJI</text></svg>
-        <div className="fbot"><span>© 2026 Shree Balaji Agro Industries · Product photos from the 2026–27 catalogue</span>
+          <text x="2" y="118" textLength="996" lengthAdjust="spacing">HAWK</text></svg>
+        <div className="fbot"><span>© 2026 Hawk Bakery & Food Packaging · Product photos from the 2026–27 catalogue</span>
           <button className="totop" type="button" onClick={() => scrollTo({ top: 0, behavior: REDUCE() ? "auto" : "smooth" })}>Back to top <i aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg></i></button></div>
       </div>
@@ -129,14 +133,18 @@ export function Footer() {
   );
 }
 
+/* the cart drawer: every line is priced by the server (/api/cart/quote), which also flags anything
+   that can no longer be bought as chosen. Checkout needs an account; the cart is kept through login. */
 export function CartSheet() {
-  const { cart, setCart, cartOpen, setCartOpen, setQuoteMsg } = useStore();
+  const { cart, setCart, cartOpen, setCartOpen } = useStore();
   const closeRef = useRef(null), lastFocus = useRef(null), x0 = useRef(null);
+  const quote = useCartQuote(cart, cartOpen);
   useEffect(() => { if (cartOpen) lastFocus.current = document.activeElement; }, [cartOpen]);
   useModal(cartOpen, closeRef, () => { const l = lastFocus.current; lastFocus.current = null; l && l.focus && l.focus({ preventScroll: true }); });
-  const setPacks = (i, v) => setCart(cs => cs.map((c, j) => (j === i ? { ...c, packs: fixQty(byId(c.id), v) } : c)));
-  const total = cart.reduce((s, c) => s + byId(c.id).from * c.packs, 0);
-  const toQuote = () => setQuoteMsg("Cart:\n" + cart.map(c => `• ${byId(c.id).name} — ${c.size}, ${COLOURS[c.colour].n}${c.custom ? ", with logo" : ""}: ${c.packs.toLocaleString("en-IN")} ${unitOf(byId(c.id), c.packs)}`).join("\n"));
+  const setPacks = (i, v) => setCart(cs => cs.map((c, j) => (j === i ? { ...c, packs: fixQty(byId(c.id), v, c.size) } : c)));
+  const anySample = cart.some(c => !isReal(byId(c.id)));
+  const lineOf = i => quote?.lines?.[i];
+  const blocked = !quote || quote.busy || quote.lines.some(l => l.error);
   return (
     <>
       <div className={`scrim${cartOpen ? " on" : ""}`} onClick={() => setCartOpen(false)} />
@@ -149,20 +157,21 @@ export function CartSheet() {
           <button className="icon-btn" ref={closeRef} type="button" aria-label="Close cart" onClick={() => setCartOpen(false)}><Close size={20} w={2} /></button></div>
         <div className="sh-l">
           {cart.length ? cart.map((c, i) => {
-            const p = byId(c.id);
+            const p = byId(c.id), l = lineOf(i);
             return (
               <div className="ci" key={[c.id, c.size, c.colour, !!c.custom].join("|")}>
                 <div className="im"><img src={imgOf(p, c.colour)} alt="" /></div>
                 <div>
-                  <b>{p.name}</b><small>{c.size} · {COLOURS[c.colour].n}{c.custom ? " · with logo" : ""} · from {inr(p.from)} / {perOf(p)}</small>
+                  <b>{p.name}</b><small>{c.size} · {COLOURS[c.colour]?.n || c.colour}{c.custom ? " · with logo" : ""} · {l?.unitPaise != null ? <>{isReal(p) ? inr2(l.unitPaise / 100) : inr(l.unitPaise / 100)} / {perOf(p)}{isReal(p) && p.gstIncl ? " incl. GST" : ""}</> : "…"}</small>
+                  {l?.error && <p className="ci-err" role="alert">{l.error}</p>}
                   <div className="row">
-                    {tiersOf(p) ? (
+                    {tiersOf(p, c.size) ? (
                       <select className="ci-moq" value={c.packs} aria-label={`${p.name} quantity in pieces`} onChange={e => setPacks(i, e.target.value)}>
-                        {tiersOf(p).map(n => <option key={n} value={n}>{n.toLocaleString("en-IN")} pieces</option>)}
+                        {tiersOf(p, c.size).map(n => <option key={n} value={n}>{n.toLocaleString("en-IN")} pieces</option>)}
                       </select>
                     ) : (
                     <div className="qty">
-                      <button type="button" aria-label="Fewer pieces" onClick={() => setPacks(i, c.packs - 1)}>−</button>
+                      <button type="button" aria-label="Fewer pieces" disabled={c.packs <= minOf(p)} onClick={() => setPacks(i, c.packs - 1)}>−</button>
                       <CartQty value={c.packs} onCommit={v => setPacks(i, v)} />
                       <button type="button" aria-label="More pieces" onClick={() => setPacks(i, c.packs + 1)}>+</button>
                     </div>)}
@@ -171,14 +180,31 @@ export function CartSheet() {
                 </div>
               </div>
             );
-          }) : <p className="empty">Your cart is empty — add a product to start a quote.</p>}
+          }) : <p className="empty">Your cart is empty — add a product to get started.</p>}
         </div>
-        <div className="sh-f"><div className="sum"><span>Estimate <span className="sample">SAMPLE</span></span><b>{inr(total)}</b></div>
-          <p>Sample prices. No real orders or payments in this prototype — send it to us as a quote request.</p>
-          {cart.length > 0 && <a className="btn btn-p" href="#/contact" onClick={toQuote}>Request quote for these items</a>}</div>
+        <div className="sh-f"><div className="sum"><span>Total {anySample && <span className="sample">SAMPLE</span>}</span><b>{quote && !quote.busy && !quote.err ? inr(quote.subtotalPaise / 100) : "…"}</b></div>
+          {quote?.err && <p className="ci-err" role="alert">{quote.err}</p>}
+          <p>{anySample ? "Prices marked SAMPLE are examples — we confirm the final price before dispatch. " : "Cake base prices include GST. "}Delivery cost is confirmed with you before dispatch. No online payment is taken unless you choose it at checkout.</p>
+          {cart.length > 0 && <a className={`btn btn-p${blocked ? " is-off" : ""}`} href="#/checkout" aria-disabled={blocked || undefined}
+            onClick={e => { if (blocked) e.preventDefault(); }}>Checkout <span className="ar" aria-hidden="true">→</span></a>}
+          {cart.length > 0 && <a className="btn btn-t" href="#/contact" onClick={() => setCartOpen(false)}>Or ask for a bulk quote</a>}</div>
       </aside>
     </>
   );
+}
+/* server prices for the cart (re-quoted when it changes, while the drawer or checkout is open) */
+export function useCartQuote(cart, active = true) {
+  const [q, setQ] = useState(null);
+  const key = JSON.stringify(cart.map(c => [c.id, c.size, c.colour, c.packs, !!c.custom]));
+  useEffect(() => {
+    if (!active) return;
+    if (!cart.length) { setQ({ lines: [], subtotalPaise: 0, ok: true }); return; }
+    let off = false; setQ(x => ({ ...(x || { lines: [] }), busy: true }));
+    const t = setTimeout(() => api("cart/quote", { method: "POST", body: { items: cart.map(c => ({ id: c.id, size: c.size, colour: c.colour, qty: c.packs, custom: !!c.custom })) } })
+      .then(r => !off && setQ(r)).catch(e => !off && setQ({ lines: [], err: e.message })), 250);
+    return () => { off = true; clearTimeout(t); };
+  }, [key, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  return q;
 }
 /* typed piece count commits on change/blur, like the original input */
 function CartQty({ value, onCommit }) {
@@ -191,8 +217,8 @@ function CartQty({ value, onCommit }) {
 export function Toast() {
   const { toastMsg: t } = useStore();
   return (
-    <div className={`toast${t && !t.off ? " on" : ""}`} role="status" aria-live="polite">
-      {t && (t.title ? <><span className="ck" aria-hidden="true">✓</span><span><strong>{t.title}</strong><span>{t.m}</span></span></> : <span>{t.m}</span>)}
+    <div className={`toast${t && !t.off ? " on" : ""}${t?.kind === "err" ? " err" : ""}`} role={t?.kind === "err" ? "alert" : "status"} aria-live={t?.kind === "err" ? "assertive" : "polite"}>
+      {t && (t.title ? <><span className="ck" aria-hidden="true">{t.kind === "err" ? "!" : "✓"}</span><span><strong>{t.title}</strong><span>{t.m}</span></span></> : <span>{t.m}</span>)}
     </div>
   );
 }
@@ -203,6 +229,32 @@ export function BuyBar({ on }) {
     <div className={`buybar${on ? " on" : ""}`}>
       <div><span>{buybar?.name}</span><b>{buybar?.price}</b></div>
       <button className="btn btn-p btn-sm" type="button" onClick={() => buybar?.add()}>Add to cart</button>
+    </div>
+  );
+}
+
+/* confirm dialog (replaces window.confirm): focus starts on Cancel, Esc cancels */
+export function Dialog() {
+  const { dialog: d } = useStore();
+  const cancelRef = useRef(null);
+  useEffect(() => {
+    if (!d) return;
+    const t = setTimeout(() => cancelRef.current?.focus(), 30);
+    const k = e => { if (e.key === "Escape") d.done(false); };
+    document.addEventListener("keydown", k);
+    return () => { clearTimeout(t); document.removeEventListener("keydown", k); };
+  }, [d]);
+  if (!d) return null;
+  return (
+    <div className="dlg-scrim" onClick={e => { if (e.target === e.currentTarget) d.done(false); }}>
+      <div className="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgT" aria-describedby="dlgB">
+        <h2 id="dlgT">{d.title}</h2>
+        {d.body && <div id="dlgB" className="dlg-b">{d.body}</div>}
+        <div className="dlg-a">
+          <button className="btn btn-o btn-sm" ref={cancelRef} type="button" onClick={() => d.done(false)}>{d.cancel || "Cancel"}</button>
+          <button className={`btn btn-sm ${d.danger ? "btn-danger" : "btn-p"}`} type="button" onClick={() => d.done(true)}>{d.ok || "OK"}</button>
+        </div>
+      </div>
     </div>
   );
 }

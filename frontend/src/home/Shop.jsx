@@ -53,7 +53,7 @@ export function Shop() {
         <div className="shop-h">
           <div className="sec-t" style={{ margin: 0 }}><span className="kicker" data-rv="">Shop the range</span>
             <h2 className="hx serif" id="shH" data-rv="">Every bake deserves <br className="br-d" />a better base.</h2>
-            <p className="shop-lead">Gold cake bases, pastry bases, drum boards and kraft containers. Ask for a sample, then order in bulk — with your logo printed on cake and pastry bases.</p></div>
+            <p className="shop-lead">Gold cake bases, pastry bases, drum boards and kraft containers. Ask for a sample, then order in bulk — with your logo printed on round cake bases.</p></div>
           <div className="shop-tools">
             <label className="shop-q"><Search size={16} /><input type="search" placeholder="Search bases, boards…" aria-label="Search products" autoComplete="off"
               value={q} onChange={e => setQ(e.target.value)} /></label>

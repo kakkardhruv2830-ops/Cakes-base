@@ -1,0 +1,95 @@
+{
+  "version": 2,
+  "width": 720,
+  "height": 405,
+  "fit": "contain",
+  "blend": "multiply",
+  "segments": [
+    {
+      "id": "hero-focus",
+      "pattern": "frames/01-hero-focus/{####}.webp",
+      "start": 1,
+      "count": 28,
+      "scroll": [
+        0.22,
+        0.29
+      ]
+    },
+    {
+      "id": "hero-turn",
+      "pattern": "frames/01-hero-focus/{####}.webp",
+      "start": 29,
+      "count": 18,
+      "scroll": [
+        0.29,
+        0.33
+      ]
+    },
+    {
+      "id": "hero-overhead",
+      "pattern": "frames/01-hero-focus/{####}.webp",
+      "start": 47,
+      "count": 45,
+      "scroll": [
+        0.33,
+        0.47
+      ]
+    },
+    {
+      "id": "overhead-seal",
+      "pattern": "frames/02-overhead-seal/{####}.webp",
+      "count": 81,
+      "start": 1,
+      "scroll": [
+        0.47,
+        0.7
+      ]
+    },
+    {
+      "id": "product-landing",
+      "pattern": "frames/03-product-landing/{####}.webp",
+      "count": 82,
+      "start": 1,
+      "scroll": [
+        0.7,
+        0.95
+      ]
+    }
+  ],
+  "landing": {
+    "white": [
+      0.277,
+      0.5597,
+      0.3852
+    ],
+    "kraft": [
+      0.6992,
+      0.4875,
+      0.3891
+    ]
+  },
+  "landingCrop": [
+    0.0659,
+    0.0811,
+    0.9103,
+    0.9647
+  ],
+  "pair": [
+    0.38,
+    0.68,
+    0.35
+  ],
+  "intro": {
+    "src": "hero.webp",
+    "width": 846,
+    "height": 1192,
+    "pair": [
+      0.385,
+      0.72,
+      0.61
+    ]
+  },
+  "cacheFrames": 40,
+  "maxCanvasWidth": 1400,
+  "bytes": 4944642
+}

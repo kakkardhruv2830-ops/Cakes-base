@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, fixQty, imgOf, inr, LOGO_SPOT, perOf, startQty } from "../data.js";
+import { byId, COLOURS, defOf, fixQty, imgOf, inr, inr2, isReal, LOGO_SPOT, perOf, startQty } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
-import { useStore } from "../store.jsx";
+import { usePrice, useStore } from "../store.jsx";
 
 /* logo-base designer. Logo and text print in a fixed spot with a fixed size for each base
    (LOGO_SPOT in data.js, owner Dec 2026): bottom rim on round bases, bottom-right on square ones,
-   on the handle/tab where there is one. They print in one ink: black on white, gold and natural
+   on the handle/tab where there is one. They print in one ink: black on white and gold
    boards, gold on black boards. Nothing is dragged or resized. */
 const GOLD_INK = "#C9A646", BLACK_INK = "#15130F";
 export const inkOf = colour => (colour === "black" ? GOLD_INK : BLACK_INK);
@@ -36,7 +36,7 @@ function toMask(src) {
 function Designer({ p, onReset }) {
   const { addToCart, toast } = useStore();
   const avail = p.colours.filter(c => p.img[c]);
-  const [size, setSize] = useState(p.sizes[p.sizes.length > 4 ? 3 : 0][0]);
+  const [size, setSize] = useState(defOf(p).size);
   const [colour, setColour] = useState(avail[0]);
   const [qty, setQty] = useState(() => startQty(p));
   const [logo, setLogo] = useState(null);           /* { url, ar } one-colour mask */
@@ -56,6 +56,7 @@ function Designer({ p, onReset }) {
   /* text fits its fixed width: font size shrinks for longer text */
   const tFont = t => `${Math.min(spot.text.s * 0.2, spot.text.s / (0.6 * Math.max(t.length, 1)))}cqw`;
   const custom = !!(logo || text);
+  const nq = fixQty(p, qty, size), unit = usePrice(p, size, nq);
 
   /* Amazon-style zoom (owner, Dec 2026): hovering the board with a mouse shows a lens and a 2.5× view
      of that part (logo and text included) over the right-hand panel. Narrow window: the board zooms in
@@ -134,14 +135,14 @@ function Designer({ p, onReset }) {
               <input type="file" accept="image/png,image/jpeg,image/svg+xml" className="sr" onChange={e => { loadFile(e.target.files[0]); e.target.value = ""; }} /></label>
               <button className="btn btn-o btn-sm" type="button" disabled={text != null} onClick={() => setText("Your Bakery")}>Add text</button></div>
             <div hidden={text == null}><label className="l" htmlFor="txt">Text</label><input type="text" id="txt" maxLength={30} value={text ?? ""} onChange={e => setText(e.target.value)} /></div>
-            <p className="hint">PNG, JPG or SVG · max 5 MB. The logo prints in one colour: black on white, gold and natural boards, gold on black. Position and size are fixed for this base.</p></div>
+            <p className="hint">PNG, JPG or SVG · max 5 MB. The logo prints in one colour: black on white and gold boards, gold on black. Position and size are fixed for this base.</p></div>
           <div className="panel"><h2>3 · Quantity</h2>
-            <div className="buy" style={{ marginTop: 0, paddingTop: 0, border: 0 }}><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="dq" value={qty} onChange={setQty} /></div>
-              <div className="est"><small>From {inr(p.from)} / {perOf(p)} <span className="sample">SAMPLE</span></small><b>{inr(p.from * fixQty(p, qty))}</b></div></div>
-            <BulkCall p={p} />
+            <div className="buy" style={{ marginTop: 0, paddingTop: 0, border: 0 }}><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="dq" value={fixQty(p, qty, size)} onChange={setQty} size={size} /></div>
+              <div className="est">{isReal(p) ? <small>{unit == null ? "…" : inr2(unit)} / {perOf(p)}{p.gstIncl ? " incl. GST" : ""}</small> : <small>From {inr(p.from)} / {perOf(p)} <span className="sample">SAMPLE</span></small>}<b>{unit == null ? "…" : inr(unit * nq)}</b></div></div>
+            <BulkCall p={p} size={size} />
             <p className="hint">Printing charges are not included in this prototype.</p>
             <div className="two" style={{ marginTop: 14 }}>
-              <button className="btn btn-p" type="button" onClick={() => addToCart({ id: p.id, size, colour, packs: fixQty(p, qty), custom })}>Add to cart</button>
+              <button className="btn btn-p" type="button" onClick={() => addToCart({ id: p.id, size, colour, packs: fixQty(p, qty, size), custom })}>Add to cart</button>
               <button className="btn btn-o" type="button" onClick={onReset}>Reset</button></div></div>
         </div>
       </div>
@@ -154,7 +155,8 @@ export function DesignView({ on, id, n }) {
   let p = byId(id); if (!p || !p.logo) p = byId("round-cake-base");
   return (
     <section className={on ? "on" : undefined} id="v-design" aria-label="Logo base designer"><div className="page wrap">
-      {on && <Designer key={`${p.id}-${n}-${reset}`} p={p} onReset={() => setReset(r => r + 1)} />}
+      {on && !p && <p className="empty">The logo designer isn't available right now. <a href="#/products">See all products</a></p>}
+      {on && p && <Designer key={`${p.id}-${n}-${reset}`} p={p} onReset={() => setReset(r => r + 1)} />}
     </div></section>
   );
 }

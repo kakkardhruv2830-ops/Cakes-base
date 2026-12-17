@@ -1,4 +1,4 @@
-import { CARD_BG, CAT_L, COLOURS, defOf, imgOf, inr, perOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, entryOf, imgOf, inr, inr2, isReal, minOf, perOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -18,7 +18,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
       {feat ? "Add to cart" : <><Plus />Add</>}
     </button>
   );
-  const price = <span className="pr"><b>{inr(p.from)}</b><span><span className="sample">SAMPLE</span> / {perOf(p)}</span></span>;
+  const price = <PriceTag p={p} />;
   const media = (tag) => (
     <div className="pc-m">
       <img className="im" src={imgOf(p, p.colours[0])} alt="" loading="lazy" decoding="async" />
@@ -46,6 +46,15 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   );
 }
 
+/* card price. Real price lists: the cost of the minimum order of the smallest size, with the per-piece rate.
+   Sample prices: the per-piece rate, marked SAMPLE. */
+export function PriceTag({ p }) {
+  if (!isReal(p)) return <span className="pr"><b>{p.from != null ? inr(p.from) : "Ask"}</b><span><span className="sample">SAMPLE</span> / {perOf(p)}</span></span>;
+  const e = entryOf(p);
+  if (e.u == null) return <span className="pr"><b>Ask for price</b></span>;
+  return <span className="pr pr-real"><b>{inr(e.total)}</b><span>{e.n} pcs · {e.size} · {inr2(e.u)} each</span></span>;
+}
+
 /* the feature tile goes first when the list is the full, unfiltered range */
 export function orderWithFeature(list, feature) {
   if (!feature || list.length < 5) return { list, f: null };
@@ -53,33 +62,33 @@ export function orderWithFeature(list, feature) {
   return { list: [f, ...list.filter(p => p !== f)], f };
 }
 
-/* piece counter (min 2) */
-export function Qty({ id, value, onChange }) {
-  const set = v => onChange(Math.max(2, v));
+/* piece counter (min. per product, 2 unless the owner sets another) */
+export function Qty({ id, value, onChange, min = 2 }) {
+  const set = v => onChange(Math.max(min, Math.min(100000, v)));
   return (
     <div className="qty">
-      <button type="button" aria-label="Fewer pieces" onClick={() => set((+value || 2) - 1)}>−</button>
-      <input id={id} type="number" min="2" value={value} inputMode="numeric" aria-label="Pieces"
-        onChange={e => onChange(e.target.value)} onBlur={() => set(+value || 2)} />
-      <button type="button" aria-label="More pieces" onClick={() => set((+value || 2) + 1)}>+</button>
+      <button type="button" aria-label="Fewer pieces" disabled={+value <= min} onClick={() => set((+value || min) - 1)}>−</button>
+      <input id={id} type="number" min={min} max="100000" value={value} inputMode="numeric" aria-label="Pieces"
+        onChange={e => onChange(e.target.value)} onBlur={() => set(Math.round(+value) || min)} />
+      <button type="button" aria-label="More pieces" onClick={() => set((+value || min) + 1)}>+</button>
     </div>
   );
 }
 export const packs = v => Math.max(2, +v || 2);
 
 /* quantity for any product: fixed piece steps for cake & pastry bases, the piece counter otherwise */
-export function QtyPick({ p, id, value, onChange }) {
-  const t = tiersOf(p);
-  if (!t) return <Qty id={id} value={value} onChange={onChange} />;
+export function QtyPick({ p, id, value, onChange, size }) {
+  const t = tiersOf(p, size);
+  if (!t) return <Qty id={id} value={value} onChange={onChange} min={minOf(p)} />;
   return (
     <div className="moq" role="group" aria-label="Quantity in pieces">
       {t.map(n => <button key={n} type="button" aria-pressed={+value === n} onClick={() => onChange(n)}>{n.toLocaleString("en-IN")}</button>)}
     </div>
   );
 }
-export const qtyLabel = p => tiersOf(p) ? "Quantity (pieces)" : "Pieces (min. 2)";
+export const qtyLabel = p => tiersOf(p) ? "Quantity (pieces)" : `Pieces (min. ${minOf(p)})`;
 /* bulk orders above the largest step go by phone */
-export function BulkCall({ p }) {
-  const t = tiersOf(p); if (!t) return null;
+export function BulkCall({ p, size }) {
+  const t = tiersOf(p, size); if (!t) return null;
   return <p className="moq-call">Need more than {t[t.length - 1].toLocaleString("en-IN")} pieces? For bulk orders call <a href={TEL}>{PHONE}</a></p>;
 }

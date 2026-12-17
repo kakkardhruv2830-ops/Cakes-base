@@ -1,0 +1,63 @@
+// HAWK storefront API server.
+import express from "express";
+import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import path from "node:path";
+import { existsSync } from "node:fs";
+import { db, HttpError, isProd, PUBLIC_URL } from "./core.js";
+import { shop } from "./routes/shop.js";
+import { admin, UPLOAD_DIR } from "./routes/admin.js";
+import { payments, razorpayWebhook } from "./payments.js";
+import { expireUnpaid } from "./orders.js";
+import { purgeOtps } from "./otp.js";
+
+const app = express();
+app.set("trust proxy", "loopback");   // the Vite dev proxy / a reverse proxy on the same machine
+app.disable("x-powered-by");
+app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
+
+app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "1mb" }), razorpayWebhook);
+app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
+
+/* CSRF defence: state-changing API calls must come from our own site (Origin check) and,
+   with SameSite=Lax cookies, can't be sent by other sites' forms with credentials. */
+const allowed = new Set([PUBLIC_URL, "http://127.0.0.1:5173", "http://localhost:5173", ...(process.env.ALLOWED_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean)]);
+app.use("/api", (req, res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+  const origin = req.get("origin");
+  const self = `${req.protocol}://${req.get("host")}`;
+  if (origin && !allowed.has(origin) && origin !== self) return res.status(403).json({ error: "Request blocked (unknown origin)." });
+  if (!origin && !req.is("application/json") && !req.is("multipart/form-data")) return res.status(403).json({ error: "Request blocked." });
+  next();
+});
+
+app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.use("/api/admin", admin);
+app.use("/api/payments", payments);
+app.use("/api", shop);
+app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
+
+app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "7d", fallthrough: false }));
+
+/* production: serve the built site; /admin/* gets the same app (it switches to the admin panel) */
+const dist = path.resolve(import.meta.dirname, "../../frontend/dist");
+if (existsSync(dist)) {
+  app.use(express.static(dist, { index: "index.html" }));
+  app.use("/admin", express.static(dist, { index: false }));
+  app.get(/^\/admin(\/.*)?$/, (_req, res) => res.sendFile(path.join(dist, "index.html")));
+}
+
+// errors → JSON with a readable message
+app.use((err, req, res, _next) => {
+  if (err?.code === "LIMIT_FILE_SIZE") err = new HttpError(400, "That photo is over 5 MB.");
+  if (err?.type === "entity.parse.failed") err = new HttpError(400, "The request could not be read.");
+  const status = err.status || 500;
+  if (status >= 500) console.error(req.method, req.originalUrl, err);
+  res.status(status).json({ error: status >= 500 ? "Something went wrong on our side. Please try again." : err.message, ...(err.extra || {}) });
+});
+
+const port = +(process.env.PORT || 4310);
+app.listen(port, "127.0.0.1", () => console.log(`HAWK API on http://127.0.0.1:${port} (${isProd ? "production" : "development"})`));
+setInterval(() => { expireUnpaid().catch(e => console.error("expireUnpaid", e.message)); purgeOtps().catch(() => {}); }, 15 * 6e4);
+process.on("SIGINT", async () => { await db.$disconnect(); process.exit(0); });

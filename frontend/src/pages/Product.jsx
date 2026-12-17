@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { A, byId, CMP, COLOURS, defOf, FACTS, fixQty, imgOf, inr, P, perOf, PHONE, REDUCE, startQty, TEL, unitOf } from "../data.js";
-import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
+import { byId, CMP, COLOURS, defOf, FACTS, fixQty, imgOf, inr, inr2, isReal, P, perOf, PHONE, REDUCE, src, startQty, TEL, unitOf } from "../data.js";
+import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Chev, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
-import { useStore } from "../store.jsx";
+import { usePrice, useStore } from "../store.jsx";
 
 /* Amazon-style photo zoom (owner, Dec 2026). Works over the whole photo area.
    Mouse, two-column layout: a lens on the photo and a 2.5× view covering the details column.
@@ -114,37 +114,40 @@ export function Product({ p }) {
   const [st, setSt] = useState(() => { const d = defOf(p); return { ...d, view: p.mixed ? photos[0] : d.colour }; });
   const [qty, setQty] = useState(() => startQty(p));
   const [tab, setTab] = useState(0);
+  const tabs = TABS.filter(([k]) => k !== "l" || p.logo);
   const szRefs = useRef({}), tabRefs = useRef([]), sizePicked = useRef(false);
 
-  const n = fixQty(p, qty);
+  const n = fixQty(p, qty, st.size);
+  const unit = usePrice(p, st.size, n), real = isReal(p), cost = unit == null ? "…" : inr(unit * n);
   const more = p.more || [];
   const extra = typeof st.view === "number" ? more[st.view] : null;   /* a numeric view = one of the extra photos */
   const card = st.view === "c-size" || st.view === "c-feat" ? st.view : null;   /* Amazon-style info cards built from the genuine photo */
   const shown = p.img[st.view] ? st.view : photos[0];
   const sub = p.sizes.find(z => z[0] === st.size)?.[1];
   const add = () => addToCart({ id: p.id, size: st.size, colour: st.colour, packs: n });
+  const buyNow = () => { add(); location.hash = "#/checkout"; };
 
   /* the mobile buy bar mirrors the current choice */
   const addRef = useRef(add); addRef.current = add;
   useEffect(() => {
-    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: `${n.toLocaleString("en-IN")} ${unitOf(p, n)} · ${inr(p.from * n)}`, add: () => addRef.current() });
-  }, [p, st, n, setBuybar]);
+    setBuybar({ name: `${p.name} · ${st.size}${p.mixed ? "" : " · " + COLOURS[st.colour].n}`, price: `${n.toLocaleString("en-IN")} ${unitOf(p, n)} · ${cost}`, add: () => addRef.current() });
+  }, [p, st, n, unit, cost, setBuybar]);
   useEffect(() => {
     if (!sizePicked.current) return;
     szRefs.current[st.size]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: REDUCE() ? "auto" : "smooth" });
   }, [st.size]);
 
-  const pickSize = s => { sizePicked.current = true; setSt({ ...st, size: s }); };
+  const pickSize = s => { sizePicked.current = true; setSt({ ...st, size: s }); setQty(q => fixQty(p, q, s)); };
   const pickColour = c => setSt({ ...st, colour: c, view: c });
   const pickPhoto = c => setSt({ ...st, view: c, ...(!p.mixed && p.colours.includes(c) ? { colour: c } : {}) });
   const tabKeys = (e, i) => {
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
-    e.preventDefault(); const j = (i + d + TABS.length) % TABS.length; setTab(j); tabRefs.current[j].focus();
+    e.preventDefault(); const j = (i + d + tabs.length) % tabs.length; setTab(j); tabRefs.current[j].focus();
   };
 
   /* related: same family first, then the rest (catalogue products only) */
   const rel = [...P.filter(x => x.cat === p.cat && x.id !== p.id), ...P.filter(x => x.cat !== p.cat)].slice(0, 4);
-  const trust = [[<Leaf key="l" />, FACTS[0]], [<Star key="s" />, FACTS[2]], [<Box key="b" />, FACTS[3]]];
+  const trust = [[<Leaf key="l" />, FACTS[0]], p.logo ? [<Star key="s" />, FACTS[2]] : [<Star key="s" />, FACTS[1]], [<Box key="b" />, FACTS[3]]];
   const note = p.mixed ? "Orders come in mixed colours" : p.img[st.colour] ? "" : `Photo shows ${COLOURS[photos[0]].n.toLowerCase()} — ${COLOURS[st.colour].n.toLowerCase()} photo coming soon`;
 
   return (
@@ -154,7 +157,7 @@ export function Product({ p }) {
       <div className="pp">
         <div className="pp-l">
           <div className="pp-gal"><i className="ring r1" aria-hidden="true" /><i className="ring r2" aria-hidden="true" />
-            {card ? <InfoCard kind={card} p={p} colour={st.colour} size={st.size} /> : <ZoomImg src={extra ? `${A}${extra[0]}.webp` : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} />}
+            {card ? <InfoCard kind={card} p={p} colour={st.colour} size={st.size} /> : <ZoomImg src={extra ? src(extra[0]) : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} />}
             {p.logo && !card && <span className="pp-badge"><Tick />Logo printing available</span>}
             {!card && <div className="pp-gb">{extra ? <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
               {!extra && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>}
@@ -163,9 +166,9 @@ export function Product({ p }) {
           {photos.length + more.length + 2 > 1 && (
             <div className="pp-thumbs" role="group" aria-label={`Photos, ${photos.length + more.length + 2}`}>
               {photos.map(c => <button key={c} type="button" aria-pressed={!extra && c === shown} aria-label={`Show ${COLOURS[c].n.toLowerCase()} photo`} onClick={() => pickPhoto(c)}>
-                <img src={`${A}${p.img[c]}.webp`} alt="" loading="lazy" /></button>)}
+                <img src={src(p.img[c])} alt="" loading="lazy" /></button>)}
               {more.map(([f, cap, full], i) => <button key={f} type="button" aria-pressed={st.view === i} aria-label={`Show photo: ${cap}`} onClick={() => setSt({ ...st, view: i })}>
-                <img className={full ? "fill" : undefined} src={`${A}${f}.webp`} alt="" loading="lazy" /></button>)}
+                <img className={full ? "fill" : undefined} src={src(f)} alt="" loading="lazy" /></button>)}
               {[["c-size", "Size"], ["c-feat", "Features"]].map(([k, l]) => <button key={k} type="button" className="tcard" aria-pressed={st.view === k} aria-label={`Show ${l.toLowerCase()} card`} onClick={() => setSt({ ...st, view: k })}>
                 <img src={imgOf(p, st.colour)} alt="" loading="lazy" /><b>{l}</b></button>)}
             </div>
@@ -174,8 +177,8 @@ export function Product({ p }) {
         <div className="pp-r">
           <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
           {/* cost of the chosen quantity, right under the description (no box); per-piece price lives in Details */}
-          <div className="pp-cost"><small>Cost <span className="sample">SAMPLE</span></small><b>{inr(p.from * n)}</b>
-            <span>{n.toLocaleString("en-IN")} {unitOf(p, n)} × {inr(p.from)} per {perOf(p)}</span>
+          <div className="pp-cost"><small>Cost {real ? (p.gstIncl ? <span className="gst">incl. GST</span> : null) : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}</b>
+            <span>{n.toLocaleString("en-IN")} {unitOf(p, n)} × {unit == null ? "…" : real ? inr2(unit) : inr(unit)} per {perOf(p)}</span>
             <a href="#/contact">Request bulk rates →</a></div>
           <div className="pp-opt">
             <div className="pp-oh"><span>Size <em>· {st.size}{sub && !/mm/.test(p.sizes[0][1]) ? ` (${sub})` : ""}</em></span><small>Range {p.range}</small></div>
@@ -196,24 +199,24 @@ export function Product({ p }) {
               </div></div>
           )}
           <div className="pp-buy">
-            <div className="pp-bt"><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="pq" value={qty} onChange={setQty} /></div></div>
-            <BulkCall p={p} />
+            <div className="pp-bt"><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="pq" value={n} onChange={setQty} size={st.size} /></div></div>
+            <BulkCall p={p} size={st.size} />
             <div className="pp-ctas"><button className="btn btn-p" type="button" onClick={add}><Bag />Add to cart</button>
+              <button className="btn btn-n pp-buynow" type="button" onClick={buyNow}>Buy now</button>
               {p.logo ? <a className="btn btn-o" href={`#/design/${p.id}`}><Pen />Customize with logo</a> : <a className="btn btn-o" href="#/contact">Request a quote</a>}</div>
           </div>
           <div className="pp-trust">{trust.map(([ic, [t, d]]) => <div key={t}><span>{ic}</span><p><b>{t}</b>{d}</p></div>)}</div>
           <div className="pp-tabs">
             <div className="pp-tl" role="tablist" aria-label="Product information">
-              {TABS.map(([k, l], i) => <button key={k} ref={el => { tabRefs.current[i] = el; }} type="button" role="tab" id={`ppt-${k}`} aria-controls={`ppp-${k}`}
+              {tabs.map(([k, l], i) => <button key={k} ref={el => { tabRefs.current[i] = el; }} type="button" role="tab" id={`ppt-${k}`} aria-controls={`ppp-${k}`}
                 aria-selected={i === tab} tabIndex={i === tab ? 0 : -1} onClick={() => setTab(i)} onKeyDown={e => tabKeys(e, i)}>{l}</button>)}
             </div>
-            <div className="pp-panel pp-specs" role="tabpanel" id="ppp-d" aria-labelledby="ppt-d" hidden={tab !== 0}>
+            <div className="pp-panel pp-specs" role="tabpanel" id="ppp-d" aria-labelledby="ppt-d" hidden={tabs[tab][0] !== "d"}>
               <div><span>Category</span><b>{p.cat}</b></div>{p.material && <div><span>Material</span><b>{p.material}</b></div>}
-              <div><span>Price per {perOf(p)}</span><b>From {inr(p.from)} <span className="sample">SAMPLE</span></b></div><div><span>Sizes</span><b>{p.range}</b></div><div><span>Colours</span><b>{p.colours.map(c => COLOURS[c].n).join(", ")}{p.mixed ? " (mixed)" : ""}</b></div></div>
-            <p className="pp-panel" role="tabpanel" id="ppp-l" aria-labelledby="ppt-l" hidden={tab !== 1}>
-              {p.logo ? <>Send us your logo and we print it on this product for bulk orders. Use <b>Customize with logo</b> to preview it, then send an enquiry for the carton rate.</>
-                : "Logo printing on this product is on request — ask us when you send an enquiry."}</p>
-            <p className="pp-panel" role="tabpanel" id="ppp-s" aria-labelledby="ppt-s" hidden={tab !== 2}>We make these at HSIDC Food Park, Rai, Sonipat, Haryana. Delivery time and cost depend on your city and order size — ask us when you send a bulk enquiry.</p>
+              {!real && p.from != null && <div><span>Price per {perOf(p)}</span><b>From {inr(p.from)} <span className="sample">SAMPLE</span></b></div>}<div><span>Sizes</span><b>{p.range}</b></div><div><span>Colours</span><b>{p.colours.map(c => COLOURS[c].n).join(", ")}{p.mixed ? " (mixed)" : ""}</b></div></div>
+            {p.logo && <p className="pp-panel" role="tabpanel" id="ppp-l" aria-labelledby="ppt-l" hidden={tabs[tab][0] !== "l"}>
+              Send us your logo and we print it on this product for bulk orders. Use <b>Customize with logo</b> to preview it, then send an enquiry for the carton rate.</p>}
+            <p className="pp-panel" role="tabpanel" id="ppp-s" aria-labelledby="ppt-s" hidden={tabs[tab][0] !== "s"}>We make these at HSIDC Food Park, Rai, Sonipat, Haryana. Delivery time and cost depend on your city and order size — ask us when you send a bulk enquiry.</p>
           </div>
         </div>
       </div>
@@ -225,7 +228,7 @@ export function Product({ p }) {
             <article className="pp-rc" key={x.id}>
               <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour)} alt="" loading="lazy" /></a>
               <div className="pp-rb"><span className="pp-k">{x.cat}</span><a className="nm" href={`#/product/${x.id}`}>{x.name}</a><span className="rg">{x.range}</span>
-                <div className="bt"><span className="pr"><b>{inr(x.from)}</b> <span className="sample">SAMPLE</span> / {perOf(x)}</span>
+                <div className="bt">{isReal(x) || x.from == null ? <PriceTag p={x} /> : <span className="pr"><b>{inr(x.from)}</b> <span className="sample">SAMPLE</span> / {perOf(x)}</span>}
                   <button type="button" aria-label={`Add ${x.name} to cart`} onClick={() => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: startQty(x) })}>+ Add</button></div></div>
             </article>
           );

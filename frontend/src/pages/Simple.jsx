@@ -49,7 +49,7 @@ export function About({ on }) {
       <span className="kicker" style={{ marginTop: 8 }}>About us</span>
       <h1 className="pt" style={{ marginTop: 14, maxWidth: "14ch" }}>Food-grade paper and board, <span className="it">made in Haryana.</span></h1>
       <div className="prose">
-        <p>Shree Balaji Agro Industries makes food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p>
+        <p>Hawk makes food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p>
         <p>Our range covers three families. Cake and pastry bases carry cakes and slices to the counter and into the box. Drum boards hold heavy and tiered cakes. Kraft and white paper containers are for packing and delivering food.</p>
       </div>
       <div className="facts">{FACTS.map(([b, s]) => <div key={b}><b>{b}</b><span>{s}</span></div>)}</div>
@@ -78,7 +78,7 @@ export function Contact({ on }) {
       <div className="cgrid">
         <div className="cinfo">
           <div className="place"><b>Call or email</b><a className="big" href={TEL}>{PHONE}</a><br /><a className="big" style={{ fontSize: 16 }} href={`mailto:${EMAIL}`}>{EMAIL}</a></div>
-          <div className="place"><b>Factory</b>Plot No. 452, Industrial Estate, HSIDC, Phase-1,<br />Sec-38, Food Park, Rai, Dist. Sonipat – 131029,<br />Haryana (India)</div>
+          <div className="place"><b>Factory</b><strong>Shree Balaji Agro Industries</strong><br />Plot No. 452, Industrial Estate, HSIDC, Phase-1,<br />Sec-38, Food Park, Rai, Dist. Sonipat – 131029,<br />Haryana (India)</div>
         </div>
         <form className="q" noValidate onSubmit={submit}>
           <h2 className="h3">Request a quote</h2>

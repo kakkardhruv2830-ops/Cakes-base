@@ -1,0 +1,93 @@
+{
+  "source": "D:\\project1\\storefront\\assets\\design-references",
+  "clips": {
+    "01-hero-focus": {
+      "raw_frames": 192,
+      "kept": 178,
+      "dropped_start": 13,
+      "dropped_end": 1,
+      "backdrop_rgb_before": [
+        255.0,
+        255.0,
+        255.0
+      ],
+      "width": 1280,
+      "height": 720,
+      "duration": 8,
+      "nativeFps": 24,
+      "frames": 192
+    },
+    "02-overhead-seal": {
+      "raw_frames": 165,
+      "kept": 161,
+      "dropped_start": 4,
+      "dropped_end": 0,
+      "backdrop_rgb_before": [
+        255.0,
+        255.0,
+        255.0
+      ],
+      "width": 1280,
+      "height": 720,
+      "duration": 8,
+      "nativeFps": 24,
+      "frames": 192
+    },
+    "03-product-landing": {
+      "raw_frames": 184,
+      "kept": 162,
+      "dropped_start": 15,
+      "dropped_end": 7,
+      "backdrop_rgb_before": [
+        255.0,
+        255.0,
+        255.0
+      ],
+      "width": 1280,
+      "height": 720,
+      "duration": 8,
+      "nativeFps": 24,
+      "frames": 192
+    }
+  },
+  "boundaries": [
+    {
+      "scale": 0.9975,
+      "dx": 0.0,
+      "dy": 0.0,
+      "residual": 2.98,
+      "before": 3.06,
+      "from": "01-hero-focus",
+      "to": "02-overhead-seal",
+      "after_correction": 3.04,
+      "verdict": "seamless"
+    },
+    {
+      "scale": 0.9975,
+      "dx": 0.0,
+      "dy": 0.0,
+      "residual": 2.77,
+      "before": 3.19,
+      "from": "02-overhead-seal",
+      "to": "03-product-landing",
+      "after_correction": 2.56,
+      "verdict": "seamless"
+    }
+  ],
+  "landing_crop": [
+    0.0659,
+    0.0811,
+    0.9103,
+    0.9647
+  ],
+  "hero_vs_frame1": {
+    "scale": 1.0,
+    "dx": 0.0,
+    "dy": 0.0,
+    "residual": 2.6,
+    "before": 2.6
+  },
+  "frames_total": 501,
+  "bytes_frames": 22706130,
+  "bytes_hero": 84896
+}

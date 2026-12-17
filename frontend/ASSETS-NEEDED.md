@@ -74,3 +74,30 @@ Every product page now shows 2–9 photos, all from `catalogue/img/p/`. Still ne
 - **Higher-resolution originals** of the existing shots (most are 300–1400 px, so the zoom looks soft).
 - **Loose photos (resolved 15 Dec 2026):** the owner confirmed these are their own photos; 11 of them are now in the galleries. `5.png` (size diagram 7"–10") is left out because its sizes don't match the listed range. Was: `catalogue/img/` also holds `1.png` (pastry bases with a cake), `3.webp`, `9.webp`, `11.webp`, `12.webp` (products on a wooden table), `8.webp` (gold base printed "Prime Bakery"), `10.webp` and `2/4/5/6/7.png`. Their source is unknown, so they are **not** used. If they are your own photos, say so and they can go in the galleries.
 - **Printed-logo photos**: `round-black-logo` and `square-gold-logo` show real customer logos ("Prime Bakery"). Check those customers are happy for them to appear on the site.
+
+
+## 8. Hero + Section 1 container showcase (updated Dec 17 2026)
+
+The hero and Section 1 layout is final; the product imagery in it is **temporary**. The owner will supply custom photorealistic artwork and the scroll-animation sequences. Until then the site shows static genuine catalogue photos with no added effects (no drawn swirl, no floating animation).
+
+**Hero artwork — one finished image per variant** (soup in the white container, salad in the kraft container, floating transparent lids, ingredients, steam, gold swirl, shadows — all baked into the image):
+
+| Variant | Size / ratio | Used at | Notes |
+| --- | --- | --- | --- |
+| Desktop | 16:10 landscape, e.g. 2400 × 1500, WebP | ≥ 1024 px | Fills ≈ 62 % of the hero width, right side; keep the left edge clear/white for the text |
+| Mobile | ≈ 1:1.05 portrait, e.g. 1200 × 1260, WebP | < 1024 px | Dedicated portrait composition per the storyboard: white/soup lower-left, kraft/salad upper-right, both lids fully in frame |
+
+Seamless white background (or transparency). Put them in `public/assets/hero/` and fill in `HERO_ART` at the top of `src/home/HeroShowcase.jsx` (also swap the two hero preloads in `index.html`). A different aspect ratio is fine: the slot follows the `w`/`h` given. The first frame of each scroll sequence should match its hero artwork.
+
+**Section 1:** the two product slots (`data-slot="white"` and `"kraft"`) show `ART.white` / `ART.kraft`. When the scroll sequences arrive, their last frame lands on these slots (see `public/assets/container-animation/README.md`, `landing`). Separate closed-lid stills can replace `ART.white` / `ART.kraft` for the static layout.
+
+**Scroll animation:** `public/assets/container-animation/desktop/` and `/mobile/` — see the README there. No placeholder clips or frames were made.
+
+To confirm: the white container is rated for hot food/liquids (the approved copy says "For Hot Servings" and "hot soups"); white container sizes stay 250/350/500/750 ml and kraft 750/1250 ml from the product data; prices are the existing SAMPLE "from" prices — there are no per-size prices yet.
+
+### 8a. Update (Dec 2026)
+The hero and Section 1 now use the owner's approved art: D01/M01 as hero stills, and the desktop Google Flow
+clips as the scroll sequence on every device (phones get a lighter 720 px copy). The last frame of clip 3 is
+the Section 1 image.
+Still missing: **usable portrait (mobile) animation clips**. Until they exist, phones hand over once from
+M01 to the landscape frames (shown full-width, nothing cropped). M02–M04 are not used.
