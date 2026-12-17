@@ -73,17 +73,16 @@ function Stock() {
       {!d ? <div style={{ padding: 18 }}><Skel rows={8} h={24} /></div> : !all.length
         ? <Empty icon="box" title="No products found" action={(f.q || f.category || f.stock || f.avail) ? <Btn kind="ghost" icon="reset" onClick={() => set({ q: "", category: "", stock: "", avail: "" })}>Clear Filters</Btn> : null}>Try a different search or filter.</Empty>
         : <>
-          <div className="ad-tblw ad-only-d" style={{ opacity: busy ? .6 : 1, transition: "opacity .2s" }}><table className="ad-tbl">
+          <div className="ad-tblw ad-itblw ad-only-d" style={{ opacity: busy ? .6 : 1, transition: "opacity .2s" }}><table className="ad-tbl ad-itbl">
             <thead><tr>
               {w && <th><input type="checkbox" className="ad-cb" aria-label="Select all on this page" checked={sel.length === all.length} onChange={e => setSel(e.target.checked ? all.map(p => p.id) : [])} /></th>}
-              <th>Product</th><th>SKU / Variants</th><th className="num">Price / piece</th><th className="num">Min / Max</th><th className="num">Stock</th><th className="num">Reserved</th><th className="num">Available</th><th>Status</th><th>Available</th><th><span className="ad-sr">Actions</span></th></tr></thead>
+              <th>Product</th><th className="num">Price / piece</th><th className="num">Stock</th><th className="num">Reserved</th><th className="num">Available</th><th>Status</th><th>On website</th><th><span className="ad-sr">Actions</span></th></tr></thead>
             <tbody>{all.map(p => <Fragment key={p.id}>
               <tr>
                 {w && <td><input type="checkbox" className="ad-cb" aria-label={`Select ${p.name}`} checked={sel.includes(p.id)} onChange={e => setSel(x => e.target.checked ? [...x, p.id] : x.filter(y => y !== p.id))} /></td>}
-                <td><div className="ad-prod"><Thumb src={p.image} size={52} /><div><b>{p.name}</b><small>{p.category}{p.status !== "PUBLISHED" ? ` · ${p.status.toLowerCase()}` : ""}</small></div></div></td>
-                <td><span className="nw">{p.sku || "—"}</span><small><button type="button" className="ad-link" aria-expanded={open === p.id} onClick={() => setOpen(o => o === p.id ? null : p.id)}>{p.variants.length} variant{p.variants.length === 1 ? "" : "s"}</button></small></td>
-                <td className="num">{priceOf(p)}{p.priceIsSample && <small>SAMPLE</small>}</td>
-                <td className="num">{num(p.minQty)} / {p.maxQty ? num(p.maxQty) : "—"}</td>
+                <td><div className="ad-prod"><Thumb src={p.image} size={52} /><div><b>{p.name}</b><small>{p.category}{p.status !== "PUBLISHED" ? ` · ${p.status.toLowerCase()}` : ""}{p.sku ? <> · <span className="nw">{p.sku}</span></> : ""}</small>
+                  <small><button type="button" className="ad-link" aria-expanded={open === p.id} onClick={() => setOpen(o => o === p.id ? null : p.id)}>{p.variants.length} variant{p.variants.length === 1 ? "" : "s"}</button></small></div></div></td>
+                <td className="num">{priceOf(p)}<small>{p.priceIsSample ? "SAMPLE · " : ""}min {num(p.minQty)}{p.maxQty ? ` · max ${num(p.maxQty)}` : ""}</small></td>
                 <td className="num ad-qty">{p.tracked ? num(p.stock) : "—"}</td>
                 <td className="num">{p.tracked ? num(p.reserved) : "—"}</td>
                 <td className="num ad-qty">{p.tracked ? num(p.availableStock) : "—"}</td>
@@ -99,7 +98,7 @@ function Stock() {
                     { label: "View on website", icon: "ext", href: `${ROOT}#/product/${p.slug}`, target: "_blank" },
                   ]} /></div></td>
               </tr>
-              {open === p.id && <tr><td colSpan={w ? 11 : 10} style={{ background: "var(--cream)" }}><VariantTable p={p} onStock={v => setStockDlg({ p, v })} /></td></tr>}
+              {open === p.id && <tr><td colSpan={w ? 9 : 8} style={{ background: "var(--cream)" }}><VariantTable p={p} onStock={v => setStockDlg({ p, v })} /></td></tr>}
             </Fragment>)}</tbody>
           </table></div>
           <div className="ad-icards ad-only-m">{all.map(p => <div className="ad-icard" key={p.id}>
