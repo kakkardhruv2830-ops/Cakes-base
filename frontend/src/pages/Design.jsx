@@ -56,7 +56,7 @@ function Designer({ p, onReset }) {
   /* text fits its fixed width: font size shrinks for longer text */
   const tFont = t => `${Math.min(spot.text.s * 0.2, spot.text.s / (0.6 * Math.max(t.length, 1)))}cqw`;
   const custom = !!(logo || text);
-  const nq = fixQty(p, qty, size), unit = usePrice(p, size, nq);
+  const nq = fixQty(p, qty, size), unit = usePrice(p, size, nq, colour);
 
   /* Amazon-style zoom (owner, Dec 2026): hovering the board with a mouse shows a lens and a 2.5× view
      of that part (logo and text included) over the right-hand panel. Narrow window: the board zooms in
