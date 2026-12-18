@@ -1,0 +1,22 @@
+{
+  "name": "shree-balaji-backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "API for the Shree Balaji Agro storefront: enquiries, quote requests, logo uploads and the owner's inbox.",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7",
+    "qrcode": "^1.5.4"
+  }
+}
