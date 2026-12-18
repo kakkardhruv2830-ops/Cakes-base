@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { byId, COLOURS, imgOf, inr2, isReal, tiersOf } from "../data.js";
 import { useCartQuote } from "../components/Chrome.jsx";
 import { useStore } from "../store.jsx";
-import { CartIco, Heart, ShieldIco, TrashIco, Truck } from "../icons.jsx";
+import { CartIco, ChevLeft, Heart, ShieldIco, TrashIco, Truck } from "../icons.jsx";
 
 /* Quantity rules the admin set for a product and size: steps (fixed piece counts), or min / max /
    increment, plus the stock left when the owner tracks it. The server checks all of these again. */
@@ -34,6 +34,11 @@ export function CartView({ on }) {
   );
 }
 
+function BackLink() {
+  const go = e => { if (history.length > 1) { e.preventDefault(); history.back(); } };
+  return <a className="cx-back" href="#/products" onClick={go}><ChevLeft size={20} /> Back</a>;
+}
+
 function CartPage() {
   const { cart, setCart, toast, wish, toggleWish, user } = useStore();
   const quote = useCartQuote(cart, true);
@@ -62,6 +67,7 @@ function CartPage() {
 
   if (!cart.length) return (
     <div className="cx-empty">
+      <BackLink />
       <span className="cx-empty-i" aria-hidden="true"><CartIco size={40} w={1.5} /></span>
       <h1 className="cx-h">Your cart is <em>empty</em></h1>
       <p>Cake bases, pastry bases, drum boards and paper containers with lids — add what your bakery needs.</p>
@@ -79,6 +85,7 @@ function CartPage() {
 
   return (
     <>
+      <BackLink />
       <nav className="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><i>/</i><span>Cart</span></nav>
       <h1 className="cx-h">Shopping <em>Cart</em> <span className="cx-cnt">({cart.length} item{cart.length === 1 ? "" : "s"} · {pcs(pieces)})</span></h1>
       {changed.length > 0 && <div className="form-msg warn" role="status">The price of {changed.map(c => byId(c.id).name).join(", ")} has changed since you opened the cart. The new price is shown below.</div>}

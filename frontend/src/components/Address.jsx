@@ -8,7 +8,11 @@ import { Close, EditIco, HomeIco, OfficeIco, PinIco, Plus, TrashIco, WarehouseIc
    Everything is stored on the server for the signed-in customer; guests are sent to log in and brought
    back to the manager afterwards. City and state are typed by the customer: no PIN-code lookup service
    is configured, so nothing is guessed. */
-export const STATES = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];
+/* the 28 states and 8 union territories of India (Dadra and Nagar Haveli and Daman and Diu is one UT since 2020) */
+export const STATE_LIST = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
+  "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];
+export const UT_LIST = ["Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"];
+export const STATES = [...STATE_LIST, ...UT_LIST].sort();
 export const TYPES = [["HOME", "Home", HomeIco], ["OFFICE", "Office", OfficeIco], ["WAREHOUSE", "Warehouse", WarehouseIco], ["OTHER", "Other", PinIco]];
 export const typeLabel = t => (TYPES.find(x => x[0] === t) || TYPES[3])[1];
 export const EMPTY = { type: "OFFICE", label: "", name: "", phone: "", altPhone: "", company: "", line1: "", line2: "", landmark: "", pincode: "", city: "", state: "", country: "India", gstin: "", isDefault: false };
@@ -22,7 +26,8 @@ export function checkAddress(a) {
   if (a.altPhone.trim() && (india ? !IN_MOBILE(a.altPhone) : !/^[+0-9 ()-]{8,20}$/.test(a.altPhone.trim()))) e.altPhone = "Please enter a valid mobile number, or leave it empty.";
   if (a.line1.trim().length < 3) e.line1 = "Please enter the flat, house or building number.";
   if (a.line2.trim().length < 2) e.line2 = "Please enter the street or area.";
-  if (india ? !/^[1-9][0-9]{5}$/.test(a.pincode.trim()) : !a.pincode.trim()) e.pincode = india ? "Please enter a valid 6-digit PIN code." : "Please enter the postal code.";
+  if (india ? !/^[1-9][0-9]{5}$/.test(a.pincode.trim()) : !a.pincode.trim()) e.pincode = india ? (/^0/.test(a.pincode.trim()) ? "A PIN code never starts with 0." : "Please enter a valid 6-digit PIN code.") : "Please enter the postal code.";
+  if (india && a.state.trim() && !STATES.includes(a.state.trim())) e.state = "Please choose the state or union territory from the list.";
   if (a.city.trim().length < 2) e.city = "Please enter the city.";
   if (!a.state.trim()) e.state = "Please choose the state.";
   if (!a.country.trim()) e.country = "Please enter the country.";
@@ -42,6 +47,7 @@ export function AddressForm({ init, onSaved, onCancel, idp = "af" }) {
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
   const edit = !!init?.id;
+  const isIndia = (a.country || "India").trim().toLowerCase() === "india";
   const b = k => ({ value: a[k] ?? "", onChange: e => { setA(x => ({ ...x, [k]: e.target.value })); if (err[k]) setErr(x => ({ ...x, [k]: null })); } });
   const save = async e => {
     e.preventDefault(); if (busy) return;
@@ -72,11 +78,14 @@ export function AddressForm({ init, onSaved, onCancel, idp = "af" }) {
         <div className="full"><Field id={`${idp}-l1`} label="Flat, house or building number" autoComplete="address-line1" error={err.line1} {...b("line1")} /></div>
         <div className="full"><Field id={`${idp}-l2`} label="Street or area" autoComplete="address-line2" error={err.line2} {...b("line2")} /></div>
         <Field id={`${idp}-lm`} label="Landmark (optional)" error={err.landmark} {...b("landmark")} />
-        <Field id={`${idp}-z`} label="PIN code" inputMode="numeric" autoComplete="postal-code" maxLength={10} error={err.pincode} {...b("pincode")} />
+        <Field id={`${idp}-z`} label="PIN code" inputMode="numeric" autoComplete="postal-code" placeholder="6-digit PIN code" maxLength={isIndia ? 6 : 10} pattern={isIndia ? "[0-9]{6}" : undefined} error={err.pincode}
+          value={a.pincode} onChange={e => { const v = isIndia ? e.target.value.replace(/\D/g, "").slice(0, 6) : e.target.value; setA(x => ({ ...x, pincode: v })); if (err.pincode) setErr(x => ({ ...x, pincode: null })); }} />
         <Field id={`${idp}-c`} label="City" autoComplete="address-level2" error={err.city} {...b("city")} />
         <div className={`fld${err.state ? " bad" : ""}`}><label htmlFor={`${idp}-s`}>State</label>
           <div className="fld-in">{(a.country || "India").trim().toLowerCase() === "india"
-            ? <select id={`${idp}-s`} autoComplete="address-level1" aria-invalid={!!err.state || undefined} {...b("state")}><option value="">Choose…</option>{STATES.map(s => <option key={s}>{s}</option>)}</select>
+            ? <select id={`${idp}-s`} autoComplete="address-level1" aria-invalid={!!err.state || undefined} {...b("state")}><option value="">Choose state or union territory…</option>
+              <optgroup label="States">{STATE_LIST.map(s => <option key={s}>{s}</option>)}</optgroup>
+              <optgroup label="Union territories">{UT_LIST.map(s => <option key={s}>{s}</option>)}</optgroup></select>
             : <input id={`${idp}-s`} autoComplete="address-level1" aria-invalid={!!err.state || undefined} {...b("state")} />}</div>
           {err.state && <p className="fld-e" role="alert">{err.state}</p>}</div>
         <Field id={`${idp}-ct`} label="Country" autoComplete="country-name" error={err.country} {...b("country")} />

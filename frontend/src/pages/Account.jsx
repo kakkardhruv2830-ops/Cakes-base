@@ -11,9 +11,9 @@ import { CalIco, CartIco, CheckCircle, ChevLeft, DownloadIco, EditIco, Heart, Lo
 
 /* Customer account: profile, orders (details, tracking, invoices), addresses, saved list.
    Customers sign in with email codes, so there are no password settings here. */
-export const STATUS_L = { PENDING: "Received", CONFIRMED: "Confirmed", PROCESSING: "In progress", PACKED: "Packed", SHIPPED: "Dispatched", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
+export const STATUS_L = { PENDING: "Received", CONFIRMED: "Confirmed", PROCESSING: "In progress", PACKED: "Packed", SHIPPED: "Dispatched", IN_TRANSIT: "In transit", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
 export const PAY_L = { UNPAID: "Not paid", PENDING: "Payment pending", PAID: "Paid", FAILED: "Payment failed", REFUNDED: "Refunded", PARTIALLY_REFUNDED: "Partly refunded", COD: "Pay on delivery", BANK_TRANSFER: "Bank transfer", RAZORPAY: "Online", UPI: "UPI" };
-const GROUP = { PENDING: "progress", CONFIRMED: "progress", PROCESSING: "progress", PACKED: "progress", SHIPPED: "dispatched", DELIVERED: "delivered", CANCELLED: "cancelled" };
+const GROUP = { PENDING: "progress", CONFIRMED: "progress", PROCESSING: "progress", PACKED: "progress", SHIPPED: "dispatched", IN_TRANSIT: "dispatched", DELIVERED: "delivered", CANCELLED: "cancelled" };
 const FILTERS = [["all", "All Orders"], ["progress", "In Progress"], ["dispatched", "Dispatched"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
 const DATES = [["any", "Any time"], ["30", "Last 30 days"], ["180", "Last 6 months"], ["year", "This year"]];
 const date = d => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -272,17 +272,19 @@ function OrderDetail({ number }) {
 
 /* ---------- Order tracking: four stages from the order's real status history ---------- */
 const STAGES = [
-  ["Order Confirmed", "Your payment is verified and the order is confirmed.", PackageTick, ["CONFIRMED"]],
-  ["In Progress", "Your order is being prepared and packed at our factory.", PackageIco, ["PROCESSING", "PACKED"]],
+  ["Order Placed", "We've received your order.", PackageTick, ["PENDING"]],
+  ["In Progress", "Your order is being prepared and packed at our factory.", PackageIco, ["CONFIRMED", "PROCESSING", "PACKED"]],
   ["Dispatched", "Your order has left our factory.", Truck, ["SHIPPED"]],
+  ["In Transit", "Your parcel is on its way to you.", Truck, ["IN_TRANSIT"]],
   ["Delivered", "Your order has been delivered.", CheckCircle, ["DELIVERED"]],
 ];
-const RANK = { PENDING: -1, CONFIRMED: 0, PROCESSING: 1, PACKED: 1, SHIPPED: 2, DELIVERED: 3 };
+/* a new order has already finished stage 1; the next stage is the one we are waiting on */
+const RANK = { PENDING: 0, CONFIRMED: 1, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 3, DELIVERED: 4 };
 function Track({ number }) {
   const [o, e] = useOrder(number);
   if (e) return <><Back /><div className="form-msg err" role="alert">{e}</div></>;
   if (!o) return <><Back /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
-  const cancelled = o.status === "CANCELLED", at = RANK[o.status] ?? -1;
+  const cancelled = o.status === "CANCELLED", at = RANK[o.status] ?? 0, cur0 = o.status === "PENDING" ? 1 : at;
   const firstAt = sts => o.history.find(h => sts.includes(h.status))?.at;
   const t = o.tracking || {};
   return (
@@ -296,14 +298,13 @@ function Track({ number }) {
             <div className="tr-cancel" role="status"><XCircle size={30} /><span><b>This order was cancelled</b><small>{firstAt(["CANCELLED"]) ? when(firstAt(["CANCELLED"])) : ""}{o.paymentStatus === "REFUNDED" ? " · Refunded" : o.paymentStatus === "PAID" ? " · Our team will contact you about the refund." : ""}</small></span></div>
           ) : (
             <ol className="tl" aria-label="Order progress">
-              {at < 0 && <li className="cur"><span className="tl-i" aria-hidden="true"><PackageIco size={20} /></span><span><b>Order received</b><small>{o.paymentStatus === "PAID" ? "Payment received. Our team is checking your order." : "Waiting for confirmation."}</small><time>{when(o.placedAt)}</time></span></li>}
               {STAGES.map(([title, desc, Ico, sts], i) => {
-                const done = i <= at, cur = i === at;
-                const ts = firstAt(sts) || (i === 2 && t.dispatchedAt) || null;
+                const done = i <= at, cur = i === cur0;
+                const ts = firstAt(sts) || (i === 0 && o.placedAt) || (i === 2 && t.dispatchedAt) || null;
                 return (
                   <li key={title} className={[done && "done", cur && "cur"].filter(Boolean).join(" ") || undefined} aria-current={cur ? "step" : undefined}>
                     <span className="tl-i" aria-hidden="true"><Ico size={20} /></span>
-                    <span><b>{title}</b><small>{done ? desc : "Upcoming"}</small>{done && ts && <time>{when(ts)}</time>}</span>
+                    <span><b>{title}</b><small>{done ? desc : cur ? "Waiting for our team to start preparing your order." : "Upcoming"}</small>{done && ts && <time>{when(ts)}</time>}</span>
                   </li>);
               })}
             </ol>
@@ -314,7 +315,7 @@ function Track({ number }) {
             <p className="sum-d"><CalIco size={20} /><span><small>Estimated delivery</small><b>{t.expectedDeliveryAt ? date(t.expectedDeliveryAt) : o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>
             {(t.carrier || t.number) ? <dl className="pf-dl">
               {t.carrier && <div><dt>Courier</dt><dd>{t.carrier}</dd></div>}
-              {t.number && <div><dt>Tracking number</dt><dd>{t.number}</dd></div>}
+              {t.number && <div><dt>Tracking ID</dt><dd>{t.number}</dd></div>}
               {t.url && /^https?:\/\//.test(t.url) && <div><dt>Courier tracking</dt><dd><a href={t.url} target="_blank" rel="noopener noreferrer">Open courier tracking →</a></dd></div>}
             </dl> : <p className="acx-empty">Courier details appear here once your order is dispatched.</p>}
           </div>

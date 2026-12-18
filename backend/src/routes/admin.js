@@ -59,11 +59,11 @@ admin.use(catalog);
 admin.get("/search", requireAdmin(), h(async (req, res) => {
   const q = String(req.query.q || "").trim(); if (q.length < 2) return res.json({ results: [] });
   const has = p => req.perms.includes("*") || req.perms.includes(p), out = [];
-  if (has("orders:read")) for (const o of await db.order.findMany({ where: { OR: [{ number: { contains: q.toUpperCase() } }, { email: { contains: q.toLowerCase() } }, { customerName: { contains: q } }, { customerPhone: { contains: q } }] }, take: 6, orderBy: { placedAt: "desc" } }))
+  if (has("orders:read")) for (const o of await db.order.findMany({ where: { OR: [{ number: { contains: q.toUpperCase(), mode: "insensitive" } }, { email: { contains: q.toLowerCase(), mode: "insensitive" } }, { customerName: { contains: q, mode: "insensitive" } }, { customerPhone: { contains: q, mode: "insensitive" } }] }, take: 6, orderBy: { placedAt: "desc" } }))
     out.push({ kind: "Order", title: o.number, sub: `${o.customerName || o.email} · ₹${(o.totalPaise / 100).toLocaleString("en-IN")}`, link: `/orders?q=${encodeURIComponent(o.number)}&open=${o.id}` });
-  if (has("products:read")) for (const p of await db.product.findMany({ where: { status: { not: "ARCHIVED" }, OR: [{ name: { contains: q } }, { sku: { contains: q.toUpperCase() } }, { variants: { some: { sku: { contains: q.toUpperCase() } } } }] }, take: 6 }))
+  if (has("products:read")) for (const p of await db.product.findMany({ where: { status: { not: "ARCHIVED" }, OR: [{ name: { contains: q, mode: "insensitive" } }, { sku: { contains: q.toUpperCase(), mode: "insensitive" } }, { variants: { some: { sku: { contains: q.toUpperCase(), mode: "insensitive" } } } }] }, take: 6 }))
     out.push({ kind: "Product", title: p.name, sub: p.status.toLowerCase(), link: `/inventory/products/${p.id}` });
-  if (has("customers:read")) for (const u of await db.user.findMany({ where: { role: "CUSTOMER", OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { phone: { contains: q } }] }, take: 5 }))
+  if (has("customers:read")) for (const u of await db.user.findMany({ where: { role: "CUSTOMER", OR: [{ email: { contains: q.toLowerCase(), mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }, { phone: { contains: q, mode: "insensitive" } }] }, take: 5 }))
     out.push({ kind: "Customer", title: u.name || u.email, sub: u.email, link: `/orders/customers/${u.id}` });
   res.json({ results: out });
 }));
@@ -183,7 +183,7 @@ admin.get("/emails", requireAdmin("emails:read"), h(async (req, res) => {
 }));
 admin.get("/activity", requireAdmin("activity:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), page = Math.max(1, +req.query.page || 1);
-  const where = q ? { OR: [{ action: { contains: q } }, { entity: { contains: q } }, { details: { contains: q } }, { admin: { email: { contains: q.toLowerCase() } } }] } : {};
+  const where = q ? { OR: [{ action: { contains: q, mode: "insensitive" } }, { entity: { contains: q, mode: "insensitive" } }, { details: { contains: q, mode: "insensitive" } }, { admin: { email: { contains: q.toLowerCase(), mode: "insensitive" } } }] } : {};
   const [total, rows] = await Promise.all([db.adminActivityLog.count({ where }), db.adminActivityLog.findMany({ where, orderBy: { id: "desc" }, skip: (page - 1) * 50, take: 50, include: { admin: { select: { email: true, name: true } } } })]);
   res.json({ total, page, pages: Math.max(1, Math.ceil(total / 50)), activity: rows.map(r => ({ id: r.id, at: r.createdAt, by: r.admin?.name || r.admin?.email || "", email: r.admin?.email || "", action: r.action, entity: r.entity, entityId: r.entityId, details: r.details, ip: r.ip })) });
 }));

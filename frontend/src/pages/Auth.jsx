@@ -156,7 +156,7 @@ function useOtp(path) {
   const [left, setLeft] = useCountdown();
   const send = async body => {
     const r = await api(`auth/otp/${path}`, { method: "POST", body });
-    if (r.password) return r;   /* administrator: the card asks for the password instead (no code is sent) */
+    if (r.password || r.exists !== undefined) return r;   /* administrator password step, or "no account" / "already has one": no code was sent */
     setCh(r); setCode(EMPTY); setErr(null); setLeft(r.resendIn || 60);
     return r;
   };
@@ -179,7 +179,7 @@ function useSender(otp, toast, onFieldErr, setMsg) {
     setSending(true); setMsg(null);
     try {
       const r = await otp.send(body);
-      if (r.password) return r;
+      if (r.password || r.exists !== undefined) return r;
       if (r.emailConfigured) toast(`Check ${r.email} for your 6-digit code.`, resend ? "New OTP sent" : "OTP sent");
       else toast("Email sending isn't set up on this website yet.", "Email delivery failed", "err");
     } catch (x) {
@@ -236,6 +236,8 @@ function AuthPage({ focus, next }) {
     if (!emailOk(email)) { setEErr("Please enter a valid email address."); firstBad(lRef); return; }
     if (pw) return adminLogin();
     const r = await lSend({ email: email.trim() }, !!login.ch);
+    /* no account for this email: offer to create one, with the email already filled in */
+    if (r?.exists === false) { setF(x => ({ ...x, email: email.trim() })); swap("signup"); setSMsg({ kind: "ok", text: `There's no account for ${email.trim()} yet. Add your name below to create one — it takes a minute.` }); return; }
     if (r?.password) { setPw(email.trim()); setPass(""); setPErr(null); setTimeout(() => document.getElementById("li-p")?.focus(), 30); }
   };
   const adminLogin = async () => {
@@ -257,13 +259,17 @@ function AuthPage({ focus, next }) {
     const er = { name: f.name.trim().length < 2 ? "Please enter your full name." : null, email: !emailOk(f.email) ? "Please enter a valid email address." : null,
       terms: !f.terms ? "Please accept the Terms & Conditions and Privacy Policy." : null };
     if (Object.values(er).some(Boolean)) { setErr(er); firstBad(sRef); return; }
-    sSend({ name: f.name.trim(), email: f.email.trim(), acceptTerms: true }, !!signup.ch);
+    sSend({ name: f.name.trim(), email: f.email.trim(), acceptTerms: true }, !!signup.ch).then(r => {
+      /* this email already has an account: send the customer to log in instead */
+      if (r?.exists === true) { setEmail(f.email.trim()); swap("login"); setLMsg({ kind: "ok", text: `You already have an account with ${f.email.trim()}. Log in with a one-time code.` }); }
+    });
   };
   const verifySignup = c => signup.verify(c, async r => {
-    /* account created: back to the login card with the verified email filled in */
-    signup.reset(); setF({ name: "", email: "", terms: false }); setEmail(r.email); setEErr(null);
-    toast("Your email is verified. Log in with your email to continue.", "Account created successfully");
-    swap("login");
+    /* the account now exists and the server has already logged the customer in */
+    doneRef.current = true;
+    await signedIn(r.user);
+    toast(next === "checkout" ? "Your cart is saved — let's finish your order." : "Your account is ready.", `Account created — welcome, ${(r.user.name || "").split(" ")[0] || "there"}`);
+    location.hash = nextHash(next);
   });
   const back = (o, id) => () => { o.reset(); setLMsg(null); setSMsg(null); toCard(id); };
   const goSignup = e => { e.preventDefault(); swap("signup"); };

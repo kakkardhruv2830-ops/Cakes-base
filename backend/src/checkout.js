@@ -18,7 +18,7 @@ import { freightFor } from "./freight.js";
 import { shippingSettings } from "./settings.js";
 import { esc, layout, sendMail, smtpConfigured } from "./mail.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
-import { orderNumber } from "./orders.js";
+import { mailOrderPlaced, notifyAdmins, orderNumber } from "./orders.js";
 import { activeProvider, providerById } from "./payment/providers.js";
 
 const CHECKOUT_TTL = 6 * 36e5;           // an unpaid checkout lasts 6 hours
@@ -139,14 +139,15 @@ async function cancelOpenPayments(checkoutId) {
 }
 
 /* stage 2: create (or reuse) the payment request for the exact amount */
-export async function startPayment(user, cs) {
+/* re-price on the server and keep the priced lines with the checkout (shared by UPI and pay-on-delivery) */
+async function lockPrices(cs, allowPendingFreight = false) {
   if (cs.orderId) throw new HttpError(409, "This order is already paid.", { order: cs.order?.number });
   if (cs.stage !== "PAYMENT") throw new HttpError(409, cs.stage === "ADDRESS" ? "Please choose the delivery address first." : "This checkout has expired. Please start again from your cart.", { stage: cs.stage });
   const addr = json(cs.shipping);
   const { q, fr, total } = await priceCheckout(cs, addr);
   if (!q.ok) throw new HttpError(409, "Some items in your order need attention.", { lines: publicLines(q.lines) });
   if (!fr.ok) throw bad(fr.error);
-  if (fr.pending) throw new HttpError(409, "Delivery charges for this order are quoted by our team, so it can't be paid online yet. Please call us or send a bulk enquiry.", { freightPending: true });
+  if (fr.pending && !allowPendingFreight) throw new HttpError(409, "Delivery charges for this order are quoted by our team, so it can't be paid online yet. Please call us or send a bulk enquiry.", { freightPending: true });
   const changed = total !== cs.totalPaise;
   /* the line prices being paid for, kept with the checkout so the order records exactly what was paid */
   const priced = q.lines.map(l => ({ id: l.id, size: l.size, colour: l.colour, qty: l.qty, custom: l.custom, name: l._p.name, sku: l.sku, colourName: l.colourName,
@@ -154,6 +155,12 @@ export async function startPayment(user, cs) {
     incl: l._p.pricesIncludeGst, rate: l._p.gstRatePct, hsn: l._p.hsnCode || "" }));
   cs = await db.checkoutSession.update({ where: { id: cs.id }, data: { items: JSON.stringify(priced), subtotalPaise: q.subtotalPaise, shippingPaise: fr.paise,
     taxPaise: q.taxPaise, taxAddedPaise: q.taxAddedPaise, totalPaise: total } });
+  return { cs, total, changed, pending: !!fr.pending };
+}
+
+export async function startPayment(user, cs) {
+  const lk = await lockPrices(cs);
+  cs = lk.cs; const { total, changed } = lk;
 
   const prov = activeProvider();
   if (!prov) return { configured: false, changed };
@@ -167,6 +174,58 @@ export async function startPayment(user, cs) {
       qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", expiresAt } });
   }
   return { configured: true, changed, payment: paymentView(p) };
+}
+
+/* Pay on delivery: the order is created now, unpaid; the owner marks it paid when the cash is collected */
+export async function placeCod(user, cs) {
+  if (cs.orderId) return { order: await db.order.findUnique({ where: { id: cs.orderId } }), repeated: true };
+  if (!((await getSetting("payments")) || {}).COD?.enabled) throw bad("Pay on delivery isn't available right now.");
+  const lk = await lockPrices(cs, true);     // pay on delivery may go ahead while the delivery charge is still to be confirmed
+  cs = lk.cs;
+  const items = json(cs.items) || [], ship = json(cs.shipping), bill = json(cs.billing) || ship;
+  await cancelOpenPayments(cs.id);          // no QR may stay payable once the customer chose pay on delivery
+  const order = await db.$transaction(async tx => {
+    const fresh = await tx.checkoutSession.findUnique({ where: { id: cs.id } });
+    if (fresh.orderId) return tx.order.findUnique({ where: { id: fresh.orderId } });
+    const short = [];
+    for (const l of items) {
+      if (!l.trackStock || !l.variantId) continue;
+      const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
+      if (!n) short.push(`${l.name} ${l.size}`); else l._reserved = true;
+    }
+    if (short.length) throw new HttpError(409, `Sorry, not enough stock for: ${short.join(", ")}. Please reduce the quantity.`);
+    const o = await tx.order.create({ data: {
+      number: orderNumber(await nextNumber(tx, "order-seq")), userId: user.id, email: user.email, customerName: ship.name || user.name || "", customerPhone: ship.phone || user.phone || "",
+      customerCompany: ship.company || bill.company || user.company || "", status: "PENDING", paymentMethod: "COD", paymentStatus: "UNPAID",
+      subtotalPaise: cs.subtotalPaise, shippingPaise: cs.shippingPaise, taxPaise: cs.taxPaise, taxAddedPaise: cs.taxAddedPaise, totalPaise: cs.totalPaise,
+      freightStatus: lk.pending ? "PENDING" : "FINAL", containsSample: items.some(l => l.sample), stockMode: "RESERVED", shippingAddress: JSON.stringify(ship), billingAddress: JSON.stringify(bill),
+      customerGstin: cs.gstin || "", idempotencyKey: `cod:${cs.publicId}`, deliveryEstimate: cs.deliveryEstimate || "",
+      items: { create: items.map(l => ({ productId: l.productId ?? null, variantId: l.variantId ?? null, productName: l.name || l.id, slug: l.id, sku: l.sku || "",
+        sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0,
+        priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "" })) },
+      history: { create: [{ status: "PENDING", note: "Order placed online — pay on delivery" }] },
+    } });
+    for (const l of items.filter(x => x._reserved)) {
+      const nv = await tx.productVariant.findUnique({ where: { id: l.variantId } });
+      await tx.inventoryTransaction.create({ data: { variantId: nv.id, delta: 0, stockAfter: nv.stock, reason: "RESERVE", orderId: o.id, note: `${o.number}: ${l.qty} reserved` } });
+    }
+    await tx.checkoutSession.update({ where: { id: cs.id }, data: { stage: "COMPLETED", orderId: o.id } });
+    if (cs.source === "CART") {
+      const cart = await tx.cart.findUnique({ where: { userId: user.id }, include: { items: true } });
+      const bought = new Set(items.map(keyOf));
+      const del = (cart?.items || []).filter(i => bought.has(keyOf({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, custom: i.custom }))).map(i => i.id);
+      if (del.length) await tx.cartItem.deleteMany({ where: { id: { in: del } } });
+    }
+    return o;
+  });
+  /* the invoice is issued as soon as the order is placed and emailed to the customer and to the admins */
+  let inv = null, pdf = null;
+  try { inv = await issueInvoice(order.id); pdf = await invoicePdf(inv); } catch (e) { console.error("invoice at order", e.message); }
+  const mail = await mailOrderPlaced(order, inv, pdf).catch(e => ({ status: "FAILED", error: e.message }));
+  if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: mail.status, sendCount: { increment: mail.status === "NOT_CONFIGURED" ? 0 : 1 }, lastError: mail.error || "",
+    ...(mail.status === "SENT" ? { sentAt: new Date(), sentTo: order.email } : {}) } }).catch(() => {});
+  notifyAdmins(order, inv, pdf).catch(() => {});
+  return { order, emailStatus: mail?.status };
 }
 
 /* the customer's page polls this; it never marks anything paid by itself */
@@ -262,7 +321,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
       const short = [];
       for (const l of items) {
         if (!l.trackStock || !l.variantId) continue;
-        const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = 1 AND "stock" - "reserved" >= ${l.qty}`;
+        const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
         if (!n) short.push(`${l.name} ${l.size}`); else l._reserved = true;
       }
       const num = orderNumber(await nextNumber(tx, "order-seq"));

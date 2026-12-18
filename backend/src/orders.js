@@ -14,16 +14,16 @@ import { quoteItems } from "./catalog.js";
 import { freightFor } from "./freight.js";
 import { esc, layout, sendMail } from "./mail.js";
 
-export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED"];
+export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT", "DELIVERED", "CANCELLED"];
 export const PAY_STATUSES = ["UNPAID", "PENDING", "PARTIAL", "PAID", "FAILED", "REFUNDED"];
 /* the four statuses the admin works with; the detailed ones stay underneath */
-export const PRIMARY = { PENDING: "IN_PROGRESS", CONFIRMED: "IN_PROGRESS", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
-export const PRIMARY_TO = { IN_PROGRESS: "PROCESSING", DISPATCHED: "SHIPPED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
-export const GROUP = { IN_PROGRESS: ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
-export const ACTIVE = ["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED"];
+export const PRIMARY = { PENDING: "IN_PROGRESS", CONFIRMED: "IN_PROGRESS", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", IN_TRANSIT: "IN_TRANSIT", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
+export const PRIMARY_TO = { IN_PROGRESS: "PROCESSING", DISPATCHED: "SHIPPED", IN_TRANSIT: "IN_TRANSIT", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
+export const GROUP = { IN_PROGRESS: ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED"], IN_TRANSIT: ["IN_TRANSIT"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
+export const ACTIVE = ["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT"];
 const NEXT = {
   PENDING: ["CONFIRMED", "PROCESSING", "CANCELLED"], CONFIRMED: ["PROCESSING", "PACKED", "SHIPPED", "CANCELLED"], PROCESSING: ["PACKED", "SHIPPED", "CANCELLED"],
-  PACKED: ["SHIPPED", "CANCELLED"], SHIPPED: ["DELIVERED"], DELIVERED: [], CANCELLED: [],
+  PACKED: ["SHIPPED", "CANCELLED"], SHIPPED: ["IN_TRANSIT", "DELIVERED"], IN_TRANSIT: ["DELIVERED"], DELIVERED: [], CANCELLED: [],
 };
 export const allowedNext = s => NEXT[s] || [];
 export const primaryNext = s => [...new Set(allowedNext(s).map(x => PRIMARY[x]))].filter(p => p !== PRIMARY[s] || s === "PENDING");
@@ -54,7 +54,7 @@ export async function placeOrder(user, body) {
       const v = l._l.variant;
       if (!v.trackStock) continue;
       /* reserve only while stock − reserved covers it (guarded update: never oversells under concurrency) */
-      const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${v.id} AND "trackStock" = 1 AND "stock" - "reserved" >= ${l.qty}`;
+      const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${v.id} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
       if (!n) throw new HttpError(409, `${l.name} ${l.size} just went out of stock.`);
     }
     const n = await nextNumber(tx, "order-seq");
@@ -105,7 +105,7 @@ export async function releaseStock(tx, order, adminId) {
     }
   } else if (!order.stockDeductedAt) {
     for (const r of await reservations(tx, order.id)) {
-      await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = MAX(0, "reserved" - ${r.qty}) WHERE "id" = ${r.variantId}`;
+      await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = GREATEST(0, "reserved" - ${r.qty}) WHERE "id" = ${r.variantId}`;
       const v = await tx.productVariant.findUnique({ where: { id: r.variantId } });
       await tx.inventoryTransaction.create({ data: { variantId: r.variantId, delta: 0, stockAfter: v.stock, reason: "UNRESERVE", orderId: order.id, adminId: adminId ?? null, note: `${order.number}: ${r.qty} released` } });
     }
@@ -117,7 +117,7 @@ export async function releaseStock(tx, order, adminId) {
 async function deductStock(tx, order, adminId) {
   if (order.stockMode !== "RESERVED" || order.stockDeductedAt) return;
   for (const r of await reservations(tx, order.id)) {
-    const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "stock" = "stock" - ${r.qty}, "reserved" = MAX(0, "reserved" - ${r.qty}) WHERE "id" = ${r.variantId} AND "stock" >= ${r.qty}`;
+    const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "stock" = "stock" - ${r.qty}, "reserved" = GREATEST(0, "reserved" - ${r.qty}) WHERE "id" = ${r.variantId} AND "stock" >= ${r.qty}`;
     if (!n) throw new HttpError(409, "Not enough physical stock to dispatch this order. Check the stock count first.");
     const v = await tx.productVariant.findUnique({ where: { id: r.variantId } });
     await tx.inventoryTransaction.create({ data: { variantId: r.variantId, delta: -r.qty, stockAfter: v.stock, reason: "DISPATCH", orderId: order.id, adminId: adminId ?? null, note: order.number } });
@@ -131,24 +131,24 @@ export async function changeStatus(orderId, status, note, adminId, dispatch) {
   if (!o) throw new HttpError(404, "Order not found");
   if (status === o.status) return { ...o, emailStatus: null };
   if (!allowedNext(o.status).includes(status)) throw bad(`An order that is ${label(o.status)} can't move to ${label(status)}.`);
-  if (status === "SHIPPED") {
-    if (o.freightStatus === "PENDING") throw bad("Set the freight charge for this order before dispatching it.");
-    if (!dispatch?.carrier || !(dispatch.number || dispatch.url)) throw bad("Enter the courier and a tracking number or link to dispatch.");
-  }
+  if (status === "SHIPPED" && o.freightStatus === "PENDING") throw bad("Set the freight charge for this order before dispatching it.");
+  /* the courier and tracking id are entered when the parcel goes in transit (and are emailed to the customer then) */
+  if (status === "IN_TRANSIT" && (!dispatch?.carrier || !(dispatch.number || dispatch.url))) throw bad("Enter the courier and a tracking ID or link to mark this order in transit.");
   const upd = await db.$transaction(async tx => {
     if (status === "CANCELLED") await releaseStock(tx, o, adminId);
     if (status === "SHIPPED") await deductStock(tx, o, adminId);
     await tx.orderStatusHistory.create({ data: { orderId, status, note: note || "", adminId: adminId ?? null } });
     const now = new Date();
     return tx.order.update({ where: { id: orderId }, data: { status,
-      ...(status === "SHIPPED" ? { trackingCarrier: dispatch.carrier, trackingNumber: dispatch.number || "", trackingUrl: dispatch.url || "",
-        dispatchedAt: dispatch.dispatchedAt || now, expectedDeliveryAt: dispatch.expectedDeliveryAt || null } : {}),
+      ...(status === "SHIPPED" ? { dispatchedAt: dispatch?.dispatchedAt || now } : {}),
+      ...(status === "IN_TRANSIT" ? { trackingCarrier: dispatch.carrier, trackingNumber: dispatch.number || "", trackingUrl: dispatch.url || "",
+        expectedDeliveryAt: dispatch.expectedDeliveryAt || null, ...(o.dispatchedAt ? {} : { dispatchedAt: now }) } : {}),
       ...(status === "DELIVERED" ? { deliveredAt: now } : {}), ...(status === "CANCELLED" ? { cancelledAt: now } : {}) } });
   });
   const mail = status === "PROCESSING" && o.status !== "PENDING" ? null : await mailStatus(upd, note);
   return { ...upd, emailStatus: mail?.status ?? null };
 }
-const label = s => ({ PENDING: "awaiting confirmation", CONFIRMED: "confirmed", PROCESSING: "in progress", PACKED: "packed", SHIPPED: "dispatched", DELIVERED: "delivered", CANCELLED: "cancelled" })[s] || s.toLowerCase();
+const label = s => ({ PENDING: "awaiting confirmation", CONFIRMED: "confirmed", PROCESSING: "in progress", PACKED: "packed", SHIPPED: "dispatched", IN_TRANSIT: "in transit", DELIVERED: "delivered", CANCELLED: "cancelled" })[s] || s.toLowerCase();
 
 /* net amount received: payments − refunds */
 export async function paidOf(tx, orderId) {
@@ -252,26 +252,28 @@ ${o.discountPaise ? `<tr><td>Discount</td><td style="text-align:right">−${rupe
 ${o.taxAddedPaise ? `<tr><td>GST</td><td style="text-align:right">${rupees(o.taxAddedPaise)}</td></tr>` : ""}
 <tr><td style="padding:8px 0"><b>Total</b></td><td style="text-align:right"><b>${rupees(o.totalPaise)}${o.freightStatus === "PENDING" ? " + freight" : ""}</b></td></tr></table>`;
 
-export async function mailOrderPlaced(order) {
+export async function mailOrderPlaced(order, inv = null, pdf = null) {
   const o = order.items ? order : await db.order.findUnique({ where: { id: order.id }, include: { items: true } });
   const note = (await getSetting("orders"))?.shippingNote || "";
   return sendMail({ to: o.email, kind: "order", orderId: o.id, subject: `Order ${o.number} received — HAWK`,
-    html: layout(`Thank you — order ${o.number} received`, `<p>We've received your order and will confirm it shortly.</p>${itemsTable(o)}${o.freightStatus === "PENDING" ? "<p>We will confirm the freight charge with you before you pay.</p>" : ""}<p style="font-size:13px;color:#556">${esc(note)}</p>${o.containsSample ? '<p style="font-size:13px;color:#556">Some prices are SAMPLE prices; we will confirm the final price with you before dispatch.</p>' : ""}`,
+    html: layout(`Thank you — order ${o.number} received`, `<p>We've received your order and will confirm it shortly.${inv ? ` Your invoice <b>${esc(inv.number)}</b> is attached.` : ""}</p>${itemsTable(o)}${o.freightStatus === "PENDING" ? "<p>We will confirm the freight charge with you before you pay.</p>" : ""}<p style="font-size:13px;color:#556">${esc(note)}</p>${o.containsSample ? '<p style="font-size:13px;color:#556">Some prices are SAMPLE prices; we will confirm the final price with you before dispatch.</p>' : ""}`,
       { url: `${PUBLIC_URL}/#/account/orders/${o.number}`, label: "View your order" }),
-    text: `Order ${o.number} received. Total ${rupees(o.totalPaise)}. ${PUBLIC_URL}/#/account/orders/${o.number}` });
+    text: `Order ${o.number} received. Total ${rupees(o.totalPaise)}. ${PUBLIC_URL}/#/account/orders/${o.number}`,
+    attachments: pdf && inv ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
 }
 /* new order alert to the admins who can handle orders (only when email is set up) */
-async function notifyAdmins(o) {
+export async function notifyAdmins(o, inv = null, pdf = null) {
   const { smtpConfigured } = await import("./mail.js");
   if (!smtpConfigured()) return;
   const admins = await db.user.findMany({ where: { role: { in: ["OWNER", "MANAGER", "ORDER_MANAGER"] }, disabled: false } });
   for (const a of admins) await sendMail({ to: a.email, kind: "admin_order", orderId: o.id, subject: `New order ${o.number} — ${rupees(o.totalPaise)}`,
-    html: layout(`New order ${o.number}`, `<p>${esc(o.customerName || o.email)} placed an order of ${rupees(o.totalPaise)}${o.freightStatus === "PENDING" ? " (freight to be quoted)" : ""}.</p>`, { url: `${PUBLIC_URL.replace(/\/$/, "")}/admin/orders?q=${o.number}`, label: "Open in admin" }),
-    text: `New order ${o.number}: ${rupees(o.totalPaise)}` });
+    html: layout(`New order ${o.number}`, `<p>${esc(o.customerName || o.email)} placed an order of ${rupees(o.totalPaise)} (${esc(o.paymentMethod)})${o.freightStatus === "PENDING" ? " (freight to be quoted)" : ""}.</p>`, { url: `${PUBLIC_URL.replace(/\/$/, "")}/admin/orders?q=${o.number}`, label: "Open in admin" }),
+    text: `New order ${o.number}: ${rupees(o.totalPaise)}`,
+    attachments: pdf && inv ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
 }
 async function mailStatus(o, note) {
   const l = label(o.status);
-  const track = o.status === "SHIPPED" ? `<p>Courier: ${esc(o.trackingCarrier)}${o.trackingNumber ? ` · tracking no. ${esc(o.trackingNumber)}` : ""}${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}">track parcel</a>` : ""}${o.expectedDeliveryAt ? `<br>Expected delivery: ${new Date(o.expectedDeliveryAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ""}</p>` : "";
+  const track = o.status === "IN_TRANSIT" ? `<p>Courier: ${esc(o.trackingCarrier)}${o.trackingNumber ? ` · tracking no. ${esc(o.trackingNumber)}` : ""}${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}">track parcel</a>` : ""}${o.expectedDeliveryAt ? `<br>Expected delivery: ${new Date(o.expectedDeliveryAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ""}</p>` : "";
   return sendMail({ to: o.email, kind: "status", orderId: o.id, subject: `Order ${o.number} is ${l} — HAWK`,
     html: layout(`Your order is ${l}`, `<p>Order <b>${esc(o.number)}</b> is now ${l}.</p>${track}${note ? `<p>${esc(note)}</p>` : ""}`, { url: `${PUBLIC_URL}/#/account/orders/${o.number}`, label: "View order" }),
     text: `Order ${o.number} is ${l}.` });

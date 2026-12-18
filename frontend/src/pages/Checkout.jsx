@@ -72,12 +72,12 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
           <b>{money(l.total)}</b></li>))}</ul>
       <dl className="sum-l">
         <div><dt>Items ({pcs(cv.pieces)})</dt><dd>{money(sub)}</dd></div>
-        <div><dt>Delivery</dt><dd className={fr == null ? "mut" : undefined}>{fr == null ? (cv.freight?.pending ? "Quoted by our team" : cv.freight?.error ? "Not available" : "Calculated after address selection") : fr === 0 ? "Free" : money(fr)}</dd></div>
+        <div><dt>Delivery</dt><dd className={fr == null ? "mut" : undefined}>{fr == null ? (cv.freight?.pending ? "Quoted by our team" : cv.freight?.error ? "Not available" : "Calculated after address selection") : fr === 0 ? (cv.freight?.pending ? "To be confirmed" : "Free") : money(fr)}</dd></div>
         {taxAdded > 0 && <div><dt>GST</dt><dd>{money(taxAdded)}</dd></div>}
         {cv.taxIncluded && !(taxAdded > 0) && <div><dt>GST</dt><dd className="mut">Included in prices</dd></div>}
       </dl>
       <div className="sum-tot"><span>Order Total</span><b>{fr == null && !locked ? money(sub + (taxAdded || 0)) : money(total)}</b></div>
-      {fr == null && !locked && <p className="sum-f">Total before delivery charges.</p>}
+      {((fr == null && !locked) || (locked && cv.freight?.pending)) && <p className="sum-f">Total before delivery charges.</p>}
       <p className="sum-d"><CalIco size={20} /><span><small>Estimated Delivery</small><b>{cv.delivery || "Confirmed after order processing"}</b></span></p>
       {cv.anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Some prices are sample prices; HAWK confirms the final price before dispatch.</p>}
       {children}
@@ -200,8 +200,18 @@ function PaymentStage() {
   const { toast } = useStore();
   const [cv, setCv] = useState(null), [pay, setPay] = useState(null), [cfg, setCfg] = useState(null), [err, setErr] = useState(null), [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
+  const [codOn, setCodOn] = useState(false), [codBusy, setCodBusy] = useState(false);
   const said = useRef("");
   const id = ss.get(CK);
+  useEffect(() => { api("checkout/options").then(r => setCodOn(!!r.methods?.some(m => m.id === "COD"))).catch(() => {}); }, []);
+  const placeCod = async () => {
+    setCodBusy(true); setErr(null);
+    try {
+      const r = await api(`checkout/${encodeURIComponent(id)}/cod`, { method: "POST" });
+      ss.del(CK); ss.del(BUY); toast(r.number, "Order placed — pay on delivery");
+      location.replace(`#/checkout/confirmation/${encodeURIComponent(r.number)}`);
+    } catch (e) { setErr(e); } finally { setCodBusy(false); }
+  };
 
   const start = useCallback(async () => {
     setBusy(true); setErr(null);
@@ -267,6 +277,7 @@ function PaymentStage() {
   const [t1, t2] = PAY_TXT[pay?.status] || ["", ""];
   const test = cv.provider?.testMode || pay?.testMode;
   const amount = pay?.amount ?? cv.locked?.total ?? cv.total;
+  const noUpi = !!err?.data?.freightPending && codOn;      // delivery still to be quoted: UPI can't start, pay on delivery can
   return (
     <>
       <Head at={1} back="#/checkout/address" onBack={back} />
@@ -274,9 +285,10 @@ function PaymentStage() {
       <div className="ck-grid">
         <div className="ck-main">
           <h1 className="ck-t"><span>2.</span> Payment</h1>
-          {err && <div className="form-msg err" role="alert">{err.message}{err.data?.freightPending && <> <a href="#/s/bulk">Send a bulk enquiry</a> or call us.</>}
+          {noUpi && <div className="form-msg" role="status">The delivery charge for this order will be confirmed by our team, so online payment isn't available yet. You can place the order with Pay on Delivery below.</div>}
+          {err && !noUpi && <div className="form-msg err" role="alert">{err.message}{err.data?.freightPending && <> <a href="#/s/bulk">Send a bulk enquiry</a> or call us.</>}
             {err.data?.lines && <ul>{err.data.lines.filter(l => l.error).map((l, i) => <li key={i}>{l.name || l.id} {l.size}: {l.error}</li>)}</ul>}</div>}
-          <div className="pay-card">
+          {!noUpi && <div className="pay-card">
             <div className="pay-qr">
               {cfg === false ? <QrPlaceholder label="NOT CONFIGURED" /> : pay?.qr && /^(data:image\/|https:)/.test(pay.qr) ? <img src={pay.qr} alt="UPI QR code for this payment" width="220" height="220" />
                 : <QrPlaceholder label={test ? "TEST MODE · NOT PAYABLE" : busy ? "…" : "QR UNAVAILABLE"} seed={pay?.reference || "x"} dim={pay && pay.status !== "PENDING"} />}
@@ -296,18 +308,25 @@ function PaymentStage() {
                 {pay?.status === "PENDING" && left != null && <div><dt>QR valid for</dt><dd>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</dd></div>}
               </dl>
             </div>
-          </div>
+          </div>}
           {pay && <div className={`pay-st st-${pay.status.toLowerCase()}`} role="status" aria-live="polite">
             <span className="pay-st-i" aria-hidden="true">{pay.status === "PENDING" ? <i className="spin" /> : ["FAILED", "EXPIRED", "CANCELLED"].includes(pay.status) ? <XCircle size={22} /> : <Tick />}</span>
             <span><b>{t1}</b><small>{pay.failureReason && pay.status === "FAILED" ? pay.failureReason : t2}</small></span>
           </div>}
+          {codOn && <div className="pay-card pay-cod">
+            <div className="pay-info">
+              <h2>Pay on Delivery (COD)</h2>
+              <p>Place the order now and pay in cash when it is delivered. {cfg === false || noUpi ? "" : "Or use the UPI QR above instead."}</p>
+              <button className="btn btn-p" type="button" disabled={codBusy || busy} onClick={placeCod}>{codBusy ? "Placing order…" : <>Place Order — Pay on Delivery · {money(amount)}</>}</button>
+            </div>
+          </div>}
           <div className="pay-acts">
             {pay && ["FAILED", "EXPIRED", "CANCELLED"].includes(pay.status) && <button className="btn btn-p" type="button" disabled={busy} onClick={start}>{busy ? "Creating…" : "Create a new payment QR"}</button>}
-            {err && !pay && cfg !== false && <button className="btn btn-p" type="button" disabled={busy} onClick={start}>Try again</button>}
+            {err && !pay && cfg !== false && !noUpi && <button className="btn btn-p" type="button" disabled={busy} onClick={start}>Try again</button>}
             <a className="btn btn-o" href="#/checkout/address" onClick={back}>Change address</a>
             {pay?.status === "PENDING" && <button className="btn btn-t" type="button" onClick={cancel}>Cancel payment</button>}
           </div>
-          {cfg !== false && <ol className="pay-how"><li>Open any UPI app on your phone.</li><li>Scan the QR and check the amount and reference.</li><li>Approve the payment. This page confirms your order by itself — there is nothing else to press.</li></ol>}
+          {cfg !== false && !noUpi && <ol className="pay-how"><li>Open any UPI app on your phone.</li><li>Scan the QR and check the amount and reference.</li><li>Approve the payment. This page confirms your order by itself — there is nothing else to press.</li></ol>}
         </div>
         <Summary cv={cv} locked={cv.locked} />
       </div>
@@ -345,15 +364,19 @@ function Confirmation({ number }) {
   }, [number, reloadCart]);
   if (err) return <><Head at={2} back="#/account/orders" /><div className="form-msg err" role="alert">{err} <a href="#/account/orders">See my orders</a></div></>;
   if (!o) return <><Head at={2} back="#/account/orders" /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
-  const paid = o.paymentStatus === "PAID";
+  const paid = o.paymentStatus === "PAID", cod = o.paymentMethod === "COD";
   const copy = async () => { try { await navigator.clipboard.writeText(o.number); toast(o.number, "Order ID copied"); } catch { toast("Select the order ID and copy it.", "Couldn't copy", "err"); } };
   const s = o.shippingAddress;
   const mail = o.confirmationEmail;
   return (
     <>
-      <Head at={paid ? 3 : 2} back="#/account/orders" />
+      <Head at={paid || cod ? 3 : 2} back="#/account/orders" />
       <div className="cf">
-        {paid ? <>
+        {cod ? <>
+          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-nav.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
+          <h1 className="cf-h">Order <em>Placed!</em></h1>
+          <p className="cf-p">Thank you for your order. Please keep {money(o.total)} ready to pay in cash when it is delivered.</p>
+        </> : paid ? <>
           <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-nav.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
           <h1 className="cf-h">Order <em>Confirmed!</em></h1>
           <p className="cf-p">Thank you for your order. We've received your payment and your order has been placed successfully.</p>
@@ -363,7 +386,7 @@ function Confirmation({ number }) {
         </>}
         <div className="cf-id"><span>Order ID: <b>{o.number}</b></span><button className="icon-btn" type="button" aria-label="Copy order ID" onClick={copy}><CopyIco size={19} /></button></div>
         <div className="cf-facts">
-          <p><Tick /><span><small>Payment</small><b>{paid ? "Paid" : o.paymentStatus} · {money(o.total)}</b>{o.paymentReference && <small>Ref {o.paymentReference}</small>}</span></p>
+          <p><Tick /><span><small>Payment</small><b>{cod ? "Pay on delivery" : paid ? "Paid" : o.paymentStatus} · {money(o.total)}</b>{o.paymentReference && <small>Ref {o.paymentReference}</small>}</span></p>
           <p><CalIco size={22} /><span><small>Estimated Delivery</small><b>{o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>
           <p><MailIco size={22} /><span><small>{o.invoice ? `Invoice ${o.invoice.number}` : "Invoice"}</small>
             <b>{o.invoice ? (o.invoice.emailStatus === "SENT" ? "Invoice sent" : "Issued — download below") : "Not issued yet"}</b>

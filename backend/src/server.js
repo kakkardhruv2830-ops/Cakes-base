@@ -63,7 +63,7 @@ app.use((err, req, res, _next) => {
   if (err?.type === "entity.parse.failed") err = new HttpError(400, "The request could not be read.");
   const status = err.status || 500;
   if (status >= 500) console.error(req.method, req.originalUrl, err);
-  res.status(status).json({ error: status >= 500 ? "Something went wrong on our side. Please try again." : err.message, ...(err.extra || {}) });
+  res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? "Something went wrong on our side. Please try again." : err.message, ...(err.extra || {}) });
 });
 
 await reloadMail();

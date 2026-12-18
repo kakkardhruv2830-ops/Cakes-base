@@ -1,11 +1,12 @@
 // Customer email OTP: six-digit codes for login and signup.
 // - codes come from crypto.randomInt and are stored only as an HMAC (secret OTP_SECRET + challenge id)
 // - valid 5 minutes, 5 tries per challenge, single use; a new request voids the older ones
-// - every request creates a challenge, whether or not the email has an account, and the email is
-//   sent in the background, so the response (content and timing) never tells whether an account exists
+// - owner's request (Dec 2026): like other shops, the login form says when an email has no account (so the
+//   customer can create one) and the signup form says when it already has one; abuse is held back by the
+//   per-IP and per-email limits. The email is sent before answering, so a failed send is reported honestly.
 import crypto from "node:crypto";
 import { db, HttpError, isProd } from "./core.js";
-import { mailOtp, mailSignupExists } from "./mail.js";
+import { mailOtp } from "./mail.js";
 
 export const OTP_TTL_MS = 5 * 60e3;
 export const OTP_MAX_TRIES = 5;
@@ -28,6 +29,16 @@ const GENERIC = "That code isn't right or has expired. Please check it or ask fo
 /* purpose LOGIN | SIGNUP; for SIGNUP, name is kept on the challenge until the code is confirmed */
 export async function requestOtp({ email, purpose, name = "", ip = "", userId = null }) {
   const now = Date.now();
+  const user = await db.user.findUnique({ where: { email } });
+  /* LOGIN needs an active customer account; SIGNUP and EMAIL_CHANGE need an address nobody uses yet */
+  if (purpose === "LOGIN") {
+    if (!user) return { exists: false };
+    if (user.role !== "CUSTOMER") throw new HttpError(403, "Please use the staff sign-in for this email address.");
+    if (user.disabled) throw new HttpError(403, "This account is disabled. Please contact us.");
+  } else if (user) {
+    if (purpose === "SIGNUP") return { exists: true };
+    throw new HttpError(409, "That email address is already used by another account.", { field: "email" });
+  }
   const recent = await db.otpChallenge.findMany({ where: { email, purpose, createdAt: { gte: new Date(now - 36e5) } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
   if (recent[0]) {
     const wait = Math.ceil((recent[0].createdAt.getTime() + OTP_RESEND_S * 1e3 - now) / 1e3);
@@ -35,19 +46,19 @@ export async function requestOtp({ email, purpose, name = "", ip = "", userId = 
   }
   if (recent.length >= PER_EMAIL_HOUR) throw new HttpError(429, "Too many codes requested for this email address. Please try again in an hour.");
 
-  const user = await db.user.findUnique({ where: { email } });
-  /* LOGIN: an active customer; SIGNUP and EMAIL_CHANGE: an address nobody uses yet */
-  const deliverable = purpose === "LOGIN" ? !!user && user.role === "CUSTOMER" && !user.disabled : !user;
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, "0");
   const publicId = crypto.randomBytes(24).toString("base64url");
   await db.$transaction([
     db.otpChallenge.updateMany({ where: { email, purpose, consumedAt: null, invalidatedAt: null }, data: { invalidatedAt: new Date() } }),
-    db.otpChallenge.create({ data: { publicId, email, purpose, codeHash: hmac(publicId, code), name, deliverable, userId, expiresAt: new Date(now + OTP_TTL_MS), ip } }),
+    db.otpChallenge.create({ data: { publicId, email, purpose, codeHash: hmac(publicId, code), name, deliverable: true, userId, expiresAt: new Date(now + OTP_TTL_MS), ip } }),
   ]);
-  /* background send keeps timing the same for every email; failures land in the email log */
-  const send = deliverable ? () => mailOtp(email, code, purpose, name || user?.name)
-    : purpose === "SIGNUP" ? () => mailSignupExists(email) : null;
-  if (send) setImmediate(() => send().catch(e => console.error("otp mail", e.message)));
+  /* NOT_CONFIGURED (no SMTP yet) is not an error here: the route reports emailConfigured:false and, outside
+     production, the code is printed in the server console for local testing */
+  const sent = await mailOtp(email, code, purpose, name || user?.name);
+  if (sent.status === "FAILED") {
+    await db.otpChallenge.update({ where: { publicId }, data: { invalidatedAt: new Date() } });
+    throw new HttpError(502, "We couldn't send the email just now. Please check the address and try again in a minute.");
+  }
   return { challenge: publicId, email: maskEmail(email), expiresIn: OTP_TTL_MS / 1e3, resendIn: OTP_RESEND_S };
 }
 

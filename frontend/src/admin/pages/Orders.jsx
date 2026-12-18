@@ -17,7 +17,7 @@ export function OrdersArea({ rest }) {
   </div>;
 }
 
-const TABS = [["", "All Orders"], ["IN_PROGRESS", "In Progress"], ["DISPATCHED", "Dispatched"], ["DELIVERED", "Delivered"], ["CANCELLED", "Cancelled"]];
+const TABS = [["", "All Orders"], ["IN_PROGRESS", "In Progress"], ["DISPATCHED", "Dispatched"], ["IN_TRANSIT", "In Transit"], ["DELIVERED", "Delivered"], ["CANCELLED", "Cancelled"]];
 const SORTS = [["date:desc", "Newest first"], ["date:asc", "Oldest first"], ["total:desc", "Highest total"], ["total:asc", "Lowest total"], ["freight:desc", "Highest freight"], ["customer:asc", "Customer A–Z"]];
 const PAYS = [["", "All payments"], ["PAID", "Paid"], ["PARTIAL", "Partly paid"], ["UNPAID", "Unpaid"], ["PENDING", "Payment pending"], ["FAILED", "Failed"], ["REFUNDED", "Refunded"]];
 
@@ -94,7 +94,7 @@ function Orders() {
 }
 
 /* ---------- status dropdown (with the dispatch form for "Dispatched") ---------- */
-const nextOf = s => ({ PENDING: ["CONFIRM", "CANCELLED"], CONFIRMED: ["DISPATCHED", "CANCELLED"], PROCESSING: ["DISPATCHED", "CANCELLED"], PACKED: ["DISPATCHED", "CANCELLED"], SHIPPED: ["DELIVERED"] }[s] || []);
+const nextOf = s => ({ PENDING: ["CONFIRM", "CANCELLED"], CONFIRMED: ["DISPATCHED", "CANCELLED"], PROCESSING: ["DISPATCHED", "CANCELLED"], PACKED: ["DISPATCHED", "CANCELLED"], SHIPPED: ["IN_TRANSIT", "DELIVERED"], IN_TRANSIT: ["DELIVERED"] }[s] || []);
 function StageSelect({ o, done }) {
   const { can } = useAdmin();
   const [dlg, setDlg] = useState(null);
@@ -105,7 +105,7 @@ function StageSelect({ o, done }) {
     <label className={`ad-stsel ${c}`}><span className="ad-sr">Change status of {o.number}</span>
       <select value="" onChange={e => setDlg(e.target.value)}>
         <option value="" disabled>{STAGE[o.stage][0]}{o.status === "PENDING" ? " · new" : ""}</option>
-        {opts.map(s => <option key={s} value={s}>{s === "CONFIRM" ? "Confirm order" : `Mark ${STAGE[s][0]}`}</option>)}
+        {opts.map(s => <option key={s} value={s}>{s === "CONFIRM" ? "Mark In Progress" : `Mark ${STAGE[s][0]}`}</option>)}
       </select></label>
     {dlg && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
   </>;
@@ -123,19 +123,20 @@ function StageDialog({ o, to, close, done }) {
   const go = async () => {
     setBusy(true); setErr("");
     try {
-      const r = await call(`orders/${o.id}/stage`, { method: "POST", body: { stage, note: f.note || undefined, ...(to === "DISPATCHED" ? { dispatch: { carrier: f.carrier, number: f.number, url: f.url, dispatchedAt: f.dispatchedAt, expectedDeliveryAt: f.expectedDeliveryAt } } : {}) } });
+      const r = await call(`orders/${o.id}/stage`, { method: "POST", body: { stage, note: f.note || undefined, ...(to === "IN_TRANSIT" ? { dispatch: { carrier: f.carrier, number: f.number, url: f.url, dispatchedAt: f.dispatchedAt, expectedDeliveryAt: f.expectedDeliveryAt } } : {}) } });
       notify(r.message); close(); done();
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
-  const T = { CONFIRM: ["Confirm order", "The order moves into In Progress. Reserved stock stays reserved."], DISPATCHED: ["Mark as dispatched", "Stock is deducted once, now. The customer sees the tracking details in My Orders."],
+  const T = { CONFIRM: ["Mark in progress", "The customer sees the order as In Progress. Reserved stock stays reserved."], DISPATCHED: ["Mark as dispatched", "The parcel has left the factory. Stock is deducted once, now. Add the courier and tracking ID at the In Transit step."],
+    IN_TRANSIT: ["Mark as in transit", "Enter the courier and tracking ID. The customer sees them in My Orders and receives them by email."],
     DELIVERED: ["Mark as delivered", "The order is complete."], CANCELLED: ["Cancel order", "Reserved stock goes back on sale. Payments already received are not refunded automatically — record a refund separately."] }[to];
-  return <Modal title={`${T[0]} · ${o.number}`} sub={T[1]} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Back</Btn><Btn kind={to === "CANCELLED" ? "danger" : "primary"} icon={to === "DISPATCHED" ? "truck" : to === "CANCELLED" ? "ban" : "check"} busy={busy} onClick={go}>{T[0]}</Btn></>}>
+  return <Modal title={`${T[0]} · ${o.number}`} sub={T[1]} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Back</Btn><Btn kind={to === "CANCELLED" ? "danger" : "primary"} icon={to === "DISPATCHED" || to === "IN_TRANSIT" ? "truck" : to === "CANCELLED" ? "ban" : "check"} busy={busy} onClick={go}>{T[0]}</Btn></>}>
     {err && <p className="ad-err" role="alert">{err}</p>}
-    {to === "DISPATCHED" && <>
-      {o.freightPending && <div className="ad-note warn"><Ico n="warn" s={18} /><span>The freight charge hasn’t been set. Set it before dispatching.</span></div>}
+    {to === "DISPATCHED" && o.freightPending && <div className="ad-note warn"><Ico n="warn" s={18} /><span>The freight charge hasn’t been set. Set it before dispatching.</span></div>}
+    {to === "IN_TRANSIT" && <>
       <Field label="Courier company" req><input list="ad-couriers" value={f.carrier} onChange={set("carrier")} placeholder="e.g. Delhivery" autoComplete="off" /></Field>
       <datalist id="ad-couriers">{couriers.map(c => <option key={c.name} value={c.name} />)}</datalist>
-      <div className="ad-row"><Field label="Tracking number" hint="A tracking number or a tracking link is needed."><input value={f.number} onChange={set("number")} /></Field>
+      <div className="ad-row"><Field label="Tracking ID" hint="A tracking ID or a tracking link is needed."><input value={f.number} onChange={set("number")} /></Field>
         <Field label="Tracking link"><input type="url" value={f.url} onChange={set("url")} placeholder="https://" /></Field></div>
       <div className="ad-row"><Field label="Dispatch date"><input type="date" value={f.dispatchedAt} max={today} onChange={set("dispatchedAt")} /></Field>
         <Field label="Expected delivery"><input type="date" value={f.expectedDeliveryAt} min={f.dispatchedAt} onChange={set("expectedDeliveryAt")} /></Field></div>
@@ -252,11 +253,12 @@ function OrderDetail({ id, onChange, mobile }) {
           {w && o.tracking.carrier && <Btn kind="ghost sm" icon="edit" onClick={() => setDlg("tracking")}>Edit tracking</Btn>}</div></div>
       </div>
       {w && o.stage === "IN_PROGRESS" && o.next.length > 0 && <div className="ad-osum-a">
-        {o.status === "PENDING" && <Btn kind="soft" icon="check" onClick={() => setDlg("CONFIRM")}>Confirm order</Btn>}
+        {o.status === "PENDING" && <Btn kind="soft" icon="check" onClick={() => setDlg("CONFIRM")}>Mark in progress</Btn>}
         {o.next.includes("PACKED") && <Btn kind="soft" icon="box" onClick={() => setDlg("PACKED")}>Mark packed</Btn>}
         {o.next.includes("SHIPPED") && <Btn icon="truck" onClick={() => setDlg("DISPATCHED")}>Dispatch order</Btn>}
       </div>}
-      {w && o.status === "SHIPPED" && <div className="ad-osum-a"><Btn icon="ok" onClick={() => setDlg("DELIVERED")}>Mark delivered</Btn></div>}
+      {w && o.status === "SHIPPED" && <div className="ad-osum-a"><Btn icon="truck" onClick={() => setDlg("IN_TRANSIT")}>Mark in transit</Btn><Btn kind="soft" icon="ok" onClick={() => setDlg("DELIVERED")}>Mark delivered</Btn></div>}
+      {w && o.status === "IN_TRANSIT" && <div className="ad-osum-a"><Btn icon="ok" onClick={() => setDlg("DELIVERED")}>Mark delivered</Btn></div>}
     </section>
     <section aria-label="Order summary">
       <h3>Order Summary <Stage s={o.stage} raw={o.status} /></h3>
@@ -284,7 +286,7 @@ function OrderDetail({ id, onChange, mobile }) {
       {o.stage === "CANCELLED" && w && o.paidGross - o.refunded > 0 && <div className="ad-osum-a"><Btn kind="ghost sm" icon="reset" onClick={() => setDlg("refund")}>Record refund</Btn></div>}
       <InvoiceMenu o={o} done={done} full />
     </section>
-    {["CONFIRM", "DISPATCHED", "DELIVERED", "CANCELLED"].includes(dlg) && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
+    {["CONFIRM", "DISPATCHED", "IN_TRANSIT", "DELIVERED", "CANCELLED"].includes(dlg) && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
     {dlg === "PACKED" && <SimpleStatus o={o} status="PACKED" close={() => setDlg(null)} done={done} />}
     {dlg === "freight" && <MoneyDialog o={o} kind="freight" close={() => setDlg(null)} done={done} />}
     {dlg === "payment" && <MoneyDialog o={o} kind="payment" close={() => setDlg(null)} done={done} />}

@@ -1,14 +1,12 @@
 // HAWK storefront — database schema.
-// Local development uses SQLite (no PostgreSQL server is installed on the dev machine).
-// For production switch `provider` to "postgresql", point DATABASE_URL at Postgres and run
-// `npx prisma migrate dev` once to create a Postgres migration. Money is stored as integer paise.
+// PostgreSQL (local: a private cluster on port 5440, see backend/README). Money is stored as integer paise.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

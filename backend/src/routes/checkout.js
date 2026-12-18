@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db, h, HttpError, isProd, notFound, parse } from "../core.js";
 import { MAX_QTY } from "../catalog.js";
 import { loadCustomer, requireCustomer } from "../auth.js";
-import { cancelPayment, checkoutView, chooseAddress, createCheckout, handleWebhook, myCheckout, paymentStatus, startPayment } from "../checkout.js";
+import { cancelPayment, checkoutView, chooseAddress, createCheckout, handleWebhook, myCheckout, paymentStatus, placeCod, startPayment } from "../checkout.js";
 import { activeProvider, providerById } from "../payment/providers.js";
 
 export const checkout = Router();
@@ -41,6 +41,12 @@ checkout.post("/checkout/:id/payment", h(async (req, res) => {
   const cs = await myCheckout(req.user, req.params.id);
   const r = await startPayment(req.user, cs);
   res.json({ ...r, checkout: await checkoutView(req.user, await myCheckout(req.user, req.params.id)) });
+}));
+checkout.post("/checkout/:id/cod", h(async (req, res) => {
+  const cs = await myCheckout(req.user, req.params.id);
+  if (cs.stage !== "PAYMENT" && !cs.orderId) throw new HttpError(409, "Please choose the delivery address first.", { stage: cs.stage });
+  const r = await placeCod(req.user, cs);
+  res.status(r.repeated ? 200 : 201).json({ number: r.order.number, emailStatus: r.emailStatus });
 }));
 checkout.get("/checkout/payment/:ref", h(async (req, res) => { res.set("Cache-Control", "no-store"); res.json({ payment: await paymentStatus(req.user, req.params.ref) }); }));
 checkout.post("/checkout/payment/:ref/cancel", h(async (req, res) => res.json(await cancelPayment(req.user, req.params.ref))));

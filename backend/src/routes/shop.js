@@ -51,8 +51,9 @@ shop.post("/cart/quote", h(async (req, res) => {
 }));
 
 // ---------- auth ----------
-/* Customers sign in with a one-time code sent to their email (no passwords).
-   Public responses never say whether an email has an account. */
+/* Customers sign in with a one-time code sent to their email (no passwords). The login form answers
+   {exists:false} for an email with no account (the page then offers "create account") and the signup
+   form answers {exists:true} for one that has an account. Both are rate-limited per IP. */
 const otpIpLimit = rateLimit({ windowMs: 15 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many codes requested from this connection. Please wait 15 minutes and try again." } });
 const otpVerifyLimit = rateLimit({ windowMs: 15 * 6e4, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: "Too many attempts. Please wait a few minutes and try again." } });
 const otpCode = z.string().trim().regex(/^\d{6}$/, "Please enter the 6-digit code.");
@@ -82,17 +83,19 @@ shop.post("/auth/otp/login/verify", otpVerifyLimit, h(async (req, res) => {
   await startSession(req, res, user, "customer");
   res.json({ user: publicUser(user) });
 }));
-/* the account is created only now, after the email is proven; the customer then logs in with a fresh code */
+/* the account is created only now, after the email is proven, and the customer is logged in straight away */
 shop.post("/auth/otp/signup/verify", otpVerifyLimit, h(async (req, res) => {
   const b = parse(z.object({ challenge, code: otpCode }), req.body);
   const c = await checkOtp(b.challenge, b.code, "SIGNUP");
+  let user;
   try {
-    await db.user.create({ data: { email: c.email, name: c.name, emailVerifiedAt: new Date(), termsAcceptedAt: new Date() } });
+    user = await db.user.create({ data: { email: c.email, name: c.name, emailVerifiedAt: new Date(), termsAcceptedAt: new Date(), lastLoginAt: new Date() } });
   } catch (e) {
     if (e.code === "P2002") throw new HttpError(409, "An account with this email already exists. Please log in.");
     throw e;
   }
-  res.status(201).json({ created: true, email: c.email });
+  await startSession(req, res, user, "customer");
+  res.status(201).json({ created: true, email: c.email, user: publicUser(user) });
 }));
 shop.post("/auth/logout", h(async (req, res) => { await endSession(req, res, "customer"); res.json({ ok: true }); }));
 shop.get("/auth/me", h(async (req, res) => res.json({ user: publicUser(req.user) })));
@@ -100,6 +103,10 @@ shop.get("/auth/me", h(async (req, res) => res.json({ user: publicUser(req.user)
 // ---------- account ----------
 const acct = Router();
 acct.use(requireCustomer);
+/* the 28 states and 8 union territories; an Indian address must use one of these names */
+export const IN_STATES = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
+  "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands", "Chandigarh", "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry"];
 const PIN = /^[1-9][0-9]{5}$/, GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 /* Indian mobile: 10 digits starting 6–9, optionally written with +91 / 0 and spaces or dashes */
 export const IN_MOBILE = v => /^(?:\+?91|0)?[6-9]\d{9}$/.test(String(v).replace(/[\s()-]/g, ""));
@@ -144,6 +151,7 @@ export const addressSchema = z.object({
 }).superRefine((a, ctx) => {
   /* Indian mobile numbers when the address is in India */
   if (a.country.toLowerCase() !== "india") return;
+  if (!IN_STATES.includes(a.state)) ctx.addIssue({ code: "custom", path: ["state"], message: "Please choose the state or union territory from the list." });
   if (!IN_MOBILE(a.phone)) ctx.addIssue({ code: "custom", path: ["phone"], message: "Please enter a valid 10-digit Indian mobile number." });
   if (a.altPhone && !IN_MOBILE(a.altPhone)) ctx.addIssue({ code: "custom", path: ["altPhone"], message: "Please enter a valid 10-digit Indian mobile number." });
 });

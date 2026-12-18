@@ -61,7 +61,7 @@ export const adminProduct = p => ({
 });
 catalog.get("/products", requireAdmin("products:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), st = String(req.query.status || "");
-  const ps = await db.product.findMany({ where: { ...(q ? { OR: [{ name: { contains: q } }, { slug: { contains: q } }, { sku: { contains: q.toUpperCase() } }, { variants: { some: { sku: { contains: q.toUpperCase() } } } }] } : {}),
+  const ps = await db.product.findMany({ where: { ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { slug: { contains: q, mode: "insensitive" } }, { sku: { contains: q.toUpperCase(), mode: "insensitive" } }, { variants: { some: { sku: { contains: q.toUpperCase(), mode: "insensitive" } } } }] } : {}),
     ...(st ? { status: st } : { status: { not: "ARCHIVED" } }), ...(req.query.category ? { categoryId: +req.query.category } : {}) },
     include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: true, tiers: true, sizes: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
   res.json({ products: ps.map(p => ({ id: p.id, slug: p.slug, name: p.name, category: p.category.name, status: p.status, available: p.available, featured: p.featured, bestSeller: p.bestSeller,
@@ -249,7 +249,7 @@ catalog.delete("/images/:id", requireAdmin("products:write"), h(async (req, res)
 catalog.get("/inventory", requireAdmin("inventory:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), size = [10, 20, 50, 100].includes(+req.query.size) ? +req.query.size : 10, page = Math.max(1, +req.query.page || 1);
   const ps = await db.product.findMany({ where: { status: req.query.status ? String(req.query.status) : { not: "ARCHIVED" },
-    ...(q ? { OR: [{ name: { contains: q } }, { sku: { contains: q.toUpperCase() } }, { variants: { some: { sku: { contains: q.toUpperCase() } } } }] } : {}),
+    ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { sku: { contains: q.toUpperCase(), mode: "insensitive" } }, { variants: { some: { sku: { contains: q.toUpperCase(), mode: "insensitive" } } } }] } : {}),
     ...(req.query.category ? { categoryId: +req.query.category } : {}), ...(req.query.avail === "on" ? { available: true } : req.query.avail === "off" ? { available: false } : {}) },
     include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: { orderBy: { id: "asc" } }, tiers: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
   const rows = ps.map(p => {

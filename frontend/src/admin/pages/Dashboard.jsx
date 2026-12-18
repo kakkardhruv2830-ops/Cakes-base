@@ -155,7 +155,7 @@ function TrendChart({ trend }) {
 const niceMax = v => { if (v <= 0) return 1000; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
 const short = v => v >= 1e7 ? `₹${+(v / 1e7).toFixed(1)}Cr` : v >= 1e5 ? `₹${+(v / 1e5).toFixed(1)}L` : v >= 1e3 ? `₹${+(v / 1e3).toFixed(1)}k` : `₹${Math.round(v)}`;
 
-const DONUT = [["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
+const DONUT = [["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["IN_TRANSIT", "In Transit", "#6a5fb8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
 function Donut({ status }) {
   const total = DONUT.reduce((s, [k]) => s + (status[k] || 0), 0);
   if (!total) return <Empty icon="orders" title="No orders in this range" />;

@@ -50,7 +50,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
   const trend = days.map(d => ({ ...byDay[d], revenue: money(byDay[d].revenue) }));
 
   /* status distribution, best sellers and categories for orders placed in the range (cancelled orders excluded from sales) */
-  const status = { IN_PROGRESS: 0, DISPATCHED: 0, DELIVERED: 0, CANCELLED: 0 };
+  const status = { IN_PROGRESS: 0, DISPATCHED: 0, IN_TRANSIT: 0, DELIVERED: 0, CANCELLED: 0 };
   for (const o of rangeOrders) status[PRIMARY[o.status]]++;
   const live = rangeOrders.filter(o => o.status !== "CANCELLED");
   const prodIds = [...new Set(live.flatMap(o => o.items.map(i => i.productId)).filter(Boolean))];

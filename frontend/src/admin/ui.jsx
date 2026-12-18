@@ -64,7 +64,7 @@ export const Card = ({ title, actions, children, className = "", pad = true, ...
 );
 
 /* ---------- status pills ---------- */
-export const STAGE = { IN_PROGRESS: ["In Progress", "amber", "loader"], DISPATCHED: ["Dispatched", "blue", "truck"], DELIVERED: ["Delivered", "green", "ok"], CANCELLED: ["Cancelled", "red", "ban"] };
+export const STAGE = { IN_PROGRESS: ["In Progress", "amber", "loader"], DISPATCHED: ["Dispatched", "blue", "truck"], IN_TRANSIT: ["In Transit", "blue", "truck"], DELIVERED: ["Delivered", "green", "ok"], CANCELLED: ["Cancelled", "red", "ban"] };
 export const Stage = ({ s, raw }) => { const [l, c, i] = STAGE[s] || [s, "grey", "info"]; return <span className={`ad-pill ${c}`}><Ico n={i} s={14} w={2} />{l}{raw && raw !== "SHIPPED" && raw !== "DELIVERED" && raw !== "CANCELLED" && s === "IN_PROGRESS" ? <small> · {raw.toLowerCase()}</small> : null}</span>; };
 export const PAY = { PAID: ["Paid", "green"], PARTIAL: ["Partly paid", "amber"], PENDING: ["Pending", "amber"], UNPAID: ["Unpaid", "grey"], FAILED: ["Failed", "red"], REFUNDED: ["Refunded", "blue"] };
 export const Pay = ({ s }) => { const [l, c] = PAY[s] || [s, "grey"]; return <span className={`ad-pill dot ${c}`}>{l}</span>; };

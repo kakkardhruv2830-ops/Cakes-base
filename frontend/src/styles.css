@@ -938,3 +938,8 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 .buybar .btn:disabled{opacity:.55;cursor:not-allowed}
 /* the server's reason there is no price for the chosen size / quantity (e.g. not enough stock) */
 .pp-cost .pp-why,.est small.why{color:#7a3a1d;font-weight:600}
+
+/* Back link on the cart page */
+.cx-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px 0 4px;margin-bottom:4px;color:var(--navy,#162540);font-weight:600}
+.cx-back:hover{text-decoration:underline}
+.cx-empty .cx-back{align-self:flex-start}

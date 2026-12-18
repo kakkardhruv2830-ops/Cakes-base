@@ -21,8 +21,8 @@ function orderWhere(q, { skipTab } = {}) {
   if (q.freight === "pending") w.AND.push({ freightStatus: "PENDING" });
   if (q.q) {
     const s = String(q.q).trim(), digits = s.replace(/\D/g, "");
-    w.AND.push({ OR: [{ number: { contains: s.toUpperCase() } }, { email: { contains: s.toLowerCase() } }, { customerName: { contains: s } }, { customerCompany: { contains: s } },
-      { user: { name: { contains: s } } }, ...(digits.length >= 4 ? [{ customerPhone: { contains: digits.slice(-10) } }, { number: { endsWith: digits.padStart(6, "0") } }] : [])] });
+    w.AND.push({ OR: [{ number: { contains: s.toUpperCase(), mode: "insensitive" } }, { email: { contains: s.toLowerCase(), mode: "insensitive" } }, { customerName: { contains: s, mode: "insensitive" } }, { customerCompany: { contains: s, mode: "insensitive" } },
+      { user: { name: { contains: s, mode: "insensitive" } } }, ...(digits.length >= 4 ? [{ customerPhone: { contains: digits.slice(-10), mode: "insensitive" } }, { number: { endsWith: digits.padStart(6, "0") } }] : [])] });
   }
   if (q.range || q.from || q.to) { const r = istRange(q); w.AND.push({ placedAt: { gte: r.from, lte: r.to } }); }
   return w;
@@ -99,7 +99,7 @@ orders.post("/orders/:id/stage", requireAdmin("orders:write"), h(async (req, res
   const o = await db.order.findUnique({ where: { id: id(req) } }); if (!o) throw notFound("Order not found");
   let target = PRIMARY_TO[b.stage];
   if (b.stage === "IN_PROGRESS" && o.status === "PENDING") target = "PROCESSING";
-  if (b.stage === "DISPATCHED" && !b.dispatch) throw bad("Enter the courier and tracking details to dispatch.");
+  if (b.stage === "IN_TRANSIT" && !b.dispatch) throw bad("Enter the courier and tracking ID to mark this order in transit.");
   const r = await changeStatus(o.id, target, b.note, req.user.id, b.dispatch);
   await logActivity(req, "order.status", "order", o.id, { from: o.status, to: target, dispatch: b.dispatch ? { carrier: b.dispatch.carrier, number: b.dispatch.number } : undefined });
   res.json({ ok: true, status: r.status, stage: PRIMARY[r.status], emailStatus: r.emailStatus, message: `Order ${o.number} is now ${b.stage.replace("_", " ").toLowerCase()}${r.emailStatus ? ` — ${mailNote(r.emailStatus)}` : ""}.` });
@@ -183,7 +183,7 @@ orders.post("/invoices/:id/send", requireAdmin("invoices:write"), h(async (req, 
 // ---------- customers ----------
 orders.get("/customers", requireAdmin("customers:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim();
-  const us = await db.user.findMany({ where: { role: "CUSTOMER", ...(q ? { OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { phone: { contains: q } }] } : {}) },
+  const us = await db.user.findMany({ where: { role: "CUSTOMER", ...(q ? { OR: [{ email: { contains: q.toLowerCase(), mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }, { phone: { contains: q, mode: "insensitive" } }] } : {}) },
     include: { orders: { select: { totalPaise: true, status: true } } }, orderBy: { createdAt: "desc" }, take: 500 });
   res.json({ customers: us.map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt,
     orders: u.orders.length, spent: u.orders.filter(o => o.status !== "CANCELLED").reduce((s, o) => s + o.totalPaise, 0) / 100 })) });
