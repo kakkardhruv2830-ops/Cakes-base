@@ -55,14 +55,25 @@ export const startQty=(p,size)=>{const t=tiersOf(p,size??defOf(p).size);return t
 export const fixQty=(p,v,size)=>{const t=tiersOf(p,size);if(!t||!t.length)return Math.max(minOf(p),Math.min(100000,Math.round(+v)||minOf(p)));v=+v||0;return t.includes(v)?v:(t.filter(x=>x<=v).pop()||t[0])};
 /* per-piece price cache, filled by /api/price; flat (sample) prices are known straight away */
 const PC=new Map(),PEND=new Map(),SUBS=new Set();
+/* why the server refused a price (e.g. "Only 25 pieces … are in stock."), shown instead of a price that
+   never arrives; asked again after 30 s so a restock or price change shows up */
+const PERR=new Map(),ERR_TTL=30000;
+const fresh=k=>{const e=PERR.get(k);return e&&Date.now()-e.at<ERR_TTL?e:null};
 /* p.vp: some sizes/colours have their own price set in the admin panel, so ask the server like tiered prices */
 const asks=p=>p.tiered||p.vp;
 export const priceKey=(p,size,n,colour)=>`${p.id}|${size}|${n}${p.vp&&colour?"|"+colour:""}`;
 export const unitPrice=(p,size,n,colour)=>asks(p)?PC.get(priceKey(p,size,n,colour)):p.from;
-export function fetchPrice(p,size,n,colour){const k=priceKey(p,size,n,colour);if(!asks(p)||PC.has(k)||isOffline(p,size,colour))return Promise.resolve(unitPrice(p,size,n,colour));
-  if(!PEND.has(k))PEND.set(k,fetch(`api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}${p.vp&&colour?"&colour="+encodeURIComponent(colour):""}`,{credentials:"same-origin"}).then(r=>r.json()).then(j=>{PEND.delete(k);if(j.unit!=null){PC.set(k,j.unit);SUBS.forEach(f=>f())}return j.unit}).catch(()=>{PEND.delete(k)}));
+export function fetchPrice(p,size,n,colour){const k=priceKey(p,size,n,colour);if(!asks(p)||PC.has(k)||isOffline(p,size,colour)||fresh(k))return Promise.resolve(unitPrice(p,size,n,colour));
+  const fail=msg=>{PEND.delete(k);PERR.set(k,{msg,at:Date.now()});SUBS.forEach(f=>f())};
+  if(!PEND.has(k))PEND.set(k,fetch(`api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}${p.vp&&colour?"&colour="+encodeURIComponent(colour):""}`,{credentials:"same-origin"})
+    .then(r=>r.json().catch(()=>({})).then(j=>{
+      if(r.ok&&j.unit!=null){PEND.delete(k);PERR.delete(k);PC.set(k,j.unit);SUBS.forEach(f=>f());return j.unit}
+      fail(j.error||"Price not available for this choice — please ask us for a quote.")}))
+    .catch(()=>fail("Couldn’t load the price. Check your connection and try again.")));
   return PEND.get(k)}
 export const onPrice=f=>{SUBS.add(f);return()=>SUBS.delete(f)};
+/* the reason there is no price for this choice, or "" (price known, still loading, or not asked) */
+export const priceErr=(p,size,n,colour)=>!p?"":isOffline(p,size,colour)?"Unavailable right now":asks(p)&&!PC.has(priceKey(p,size,n,colour))?PERR.get(priceKey(p,size,n,colour))?.msg||"":"";
 /* the cheapest way in: smallest size at the minimum quantity (shown on cards and the landing page) */
 export const entryOf=p=>p.entry||{size:defOf(p).size,n:startQty(p),u:p.from,total:(p.from||0)*startQty(p)};
 /* load the live catalogue from the API into the shared arrays above */

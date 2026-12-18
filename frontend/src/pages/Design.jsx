@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, defOf, fixQty, imgOf, inr, inr2, isReal, LOGO_SPOT, perOf, startQty } from "../data.js";
+import { byId, COLOURS, defOf, fixQty, imgOf, inr, inr2, isReal, LOGO_SPOT, perOf, priceErr, startQty } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { usePrice, useStore } from "../store.jsx";
 
@@ -56,7 +56,7 @@ function Designer({ p, onReset }) {
   /* text fits its fixed width: font size shrinks for longer text */
   const tFont = t => `${Math.min(spot.text.s * 0.2, spot.text.s / (0.6 * Math.max(t.length, 1)))}cqw`;
   const custom = !!(logo || text);
-  const nq = fixQty(p, qty, size), unit = usePrice(p, size, nq, colour);
+  const nq = fixQty(p, qty, size), unit = usePrice(p, size, nq, colour), why = unit == null ? priceErr(p, size, nq, colour) : "";
 
   /* Amazon-style zoom (owner, Dec 2026): hovering the board with a mouse shows a lens and a 2.5× view
      of that part (logo and text included) over the right-hand panel. Narrow window: the board zooms in
@@ -138,7 +138,7 @@ function Designer({ p, onReset }) {
             <p className="hint">PNG, JPG or SVG · max 5 MB. The logo prints in one colour: black on white and gold boards, gold on black. Position and size are fixed for this base.</p></div>
           <div className="panel"><h2>3 · Quantity</h2>
             <div className="buy" style={{ marginTop: 0, paddingTop: 0, border: 0 }}><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="dq" value={fixQty(p, qty, size)} onChange={setQty} size={size} /></div>
-              <div className="est">{isReal(p) ? <small>{unit == null ? "…" : inr2(unit)} / {perOf(p)}{p.gstIncl ? " incl. GST" : ""}</small> : <small>From {inr(p.from)} / {perOf(p)} <span className="sample">SAMPLE</span></small>}<b>{unit == null ? "…" : inr(unit * nq)}</b></div></div>
+              <div className="est">{why ? <small className="why" role="status">{why}</small> : isReal(p) ? <small>{unit == null ? "…" : inr2(unit)} / {perOf(p)}{p.gstIncl ? " incl. GST" : ""}</small> : <small>From {inr(p.from)} / {perOf(p)} <span className="sample">SAMPLE</span></small>}<b>{unit == null ? (why ? "—" : "…") : inr(unit * nq)}</b></div></div>
             <BulkCall p={p} size={size} />
             <p className="hint">Printing charges are not included in this prototype.</p>
             <div className="two" style={{ marginTop: 14 }}>

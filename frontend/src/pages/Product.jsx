@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, CMP, COLOURS, defOf, FACTS, fixQty, imgOf, inr, inr2, isOffline, isReal, P, perOf, PHONE, REDUCE, src, startQty, TEL, unitOf } from "../data.js";
+import { byId, CMP, COLOURS, defOf, FACTS, fixQty, imgOf, inr, inr2, isOffline, isReal, P, priceErr, perOf, PHONE, REDUCE, src, startQty, TEL, unitOf } from "../data.js";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Chev, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -118,7 +118,9 @@ export function Product({ p }) {
   const szRefs = useRef({}), tabRefs = useRef([]), sizePicked = useRef(false);
 
   const n = fixQty(p, qty, st.size);
-  const unit = usePrice(p, st.size, n, st.colour), real = isReal(p), cost = unit == null ? "…" : inr(unit * n);
+  const unit = usePrice(p, st.size, n, st.colour), real = isReal(p);
+  const why = unit == null ? priceErr(p, st.size, n, st.colour) : "";   /* the server's reason there is no price */
+  const cost = unit == null ? (why ? "—" : "…") : inr(unit * n);
   const more = p.more || [];
   const extra = typeof st.view === "number" ? more[st.view] : null;   /* a numeric view = one of the extra photos */
   const card = st.view === "c-size" || st.view === "c-feat" ? st.view : null;   /* Amazon-style info cards built from the genuine photo */
@@ -181,7 +183,8 @@ export function Product({ p }) {
           <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
           {/* cost of the chosen quantity, right under the description (no box); per-piece price lives in Details */}
           <div className="pp-cost"><small>Cost {real ? (p.gstIncl ? <span className="gst">incl. GST</span> : null) : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}</b>
-            <span>{n.toLocaleString("en-IN")} {unitOf(p, n)} × {unit == null ? "…" : real ? inr2(unit) : inr(unit)} per {perOf(p)}</span>
+            {why ? <span className="pp-why" role="status">{why}</span>
+              : <span>{n.toLocaleString("en-IN")} {unitOf(p, n)} × {unit == null ? "…" : real ? inr2(unit) : inr(unit)} per {perOf(p)}</span>}
             <a href="#/contact">Request bulk rates →</a></div>
           <div className="pp-opt">
             <div className="pp-oh"><span>Size <em>· {st.size}{sub && !/mm/.test(p.sizes[0][1]) ? ` (${sub})` : ""}</em></span><small>Range {p.range}</small></div>
