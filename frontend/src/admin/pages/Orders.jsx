@@ -1,19 +1,23 @@
+import { hasSize } from "../../size.js";
 import { Fragment, useEffect, useState } from "react";
 import { api } from "../../api.js";
 import { useAdmin, qs, setQs, rs, num, dd, dt, tm, fileUrl, go } from "../ctx.js";
-import { Btn, Card, Empty, ErrorBox, Field, Ico, L, Menu, Modal, PageHead, Pager, Pay, RangePick, Search, Skel, Stage, STAGE, Thumb, Toggle, useDebounced, useLoad } from "../ui.jsx";
+import { Btn, Empty, ErrorBox, Field, Ico, L, Menu, Modal, PageHead, Pager, Pay, RangePick, Search, Skel, Stage, STAGE, Thumb, useDebounced, useLoad } from "../ui.jsx";
+import { InvoiceModal } from "./InvoiceModal.jsx";
 
-/* Orders area: orders (expandable rows), invoices and customers */
+/* Orders area: orders (expandable rows), and invoices */
 export function OrdersArea({ rest }) {
   const { can } = useAdmin();
   const [sub, id] = rest;
+  /* Customers moved to its own menu item; old links still work */
+  useEffect(() => { if (sub === "customers") go("/customers" + (id ? "?open=" + id : ""), true); }, [sub, id]);
+  if (sub === "customers") return null;
   return <div className="ad-page">
-    {sub !== "customers" || !id ? <nav className="ad-subnav" aria-label="Orders sections">
+    <nav className="ad-subnav" aria-label="Orders sections">
       <L to="/orders" aria-current={!sub ? "page" : undefined}><Ico n="orders" s={18} />Orders</L>
       {can("invoices:read") && <L to="/orders/invoices" aria-current={sub === "invoices" ? "page" : undefined}><Ico n="file" s={18} />Invoices</L>}
-      {can("customers:read") && <L to="/orders/customers" aria-current={sub === "customers" ? "page" : undefined}><Ico n="users" s={18} />Customers</L>}
-    </nav> : null}
-    {sub === "invoices" ? <Invoices /> : sub === "customers" ? (id ? <CustomerDetail id={id} /> : <Customers />) : <Orders />}
+    </nav>
+    {sub === "invoices" ? <Invoices /> : <Orders />}
   </div>;
 }
 
@@ -58,7 +62,7 @@ function Orders() {
             <table className="ad-tbl ad-otbl">
               <thead><tr><Th k="number">Order ID</Th><Th k="customer">Customer Name</Th><Th k="date">Order Date</Th><th className="num">Qty</th><th className="num">Subtotal</th><Th k="freight" cls="num">Freight</Th><th className="num">Tax</th><Th k="total" cls="num">Grand Total</Th><th>Payment</th><th>Order Status</th><th className="c">Invoice</th><th><span className="ad-sr">Actions and details</span></th></tr></thead>
               <tbody>{d.orders.map(o => <Fragment key={o.id}>
-                <tr className={`ad-orow${open === o.id ? " open" : ""}`} onClick={e => { if (!e.target.closest("button,a,select,input,.ad-menu")) toggle(o.id); }}>
+                <tr className={`ad-orow${open === o.id ? " open" : ""}`} onClick={e => { if (!e.target.closest("button,a,select,input,.ad-menu,.ad-scrim")) toggle(o.id); }}>
                   <td className="nw"><b>{o.number}</b>{o.containsSample && <small>sample prices</small>}</td>
                   <td>{o.customer || "—"}<small>{o.company || o.email}</small></td>
                   <td className="nw">{dd(o.placedAt)}<small>{tm(o.placedAt)}</small></td>
@@ -94,7 +98,7 @@ function Orders() {
 }
 
 /* ---------- status dropdown (with the dispatch form for "Dispatched") ---------- */
-const nextOf = s => ({ PENDING: ["CONFIRM", "CANCELLED"], CONFIRMED: ["DISPATCHED", "CANCELLED"], PROCESSING: ["DISPATCHED", "CANCELLED"], PACKED: ["DISPATCHED", "CANCELLED"], SHIPPED: ["IN_TRANSIT", "DELIVERED"], IN_TRANSIT: ["DELIVERED"] }[s] || []);
+const nextOf = s => ({ PENDING: ["CONFIRM", "CANCELLED"], CONFIRMED: ["CONFIRM", "DISPATCHED", "CANCELLED"], PROCESSING: ["DISPATCHED", "CANCELLED"], PACKED: ["DISPATCHED", "CANCELLED"], SHIPPED: ["IN_TRANSIT", "DELIVERED"], IN_TRANSIT: ["DELIVERED"] }[s] || []);
 function StageSelect({ o, done }) {
   const { can } = useAdmin();
   const [dlg, setDlg] = useState(null);
@@ -148,7 +152,7 @@ function StageDialog({ o, to, close, done }) {
 /* ---------- invoice menu: preview, generate, download, send, resend ---------- */
 function InvoiceMenu({ o, done, full }) {
   const { can, call, notify, confirm } = useAdmin();
-  const [send, setSend] = useState(false), [busy, setBusy] = useState(false);
+  const [send, setSend] = useState(false), [view, setView] = useState(false), [busy, setBusy] = useState(false);
   const inv = o.invoice;
   const generate = async () => {
     if (!(await confirm({ title: `Issue invoice for ${o.number}?`, body: <p>An invoice gets a permanent number and is stored as issued. It can’t be edited afterwards — later changes need a credit note or a separate charge.</p>, ok: "Generate invoice" }))) return;
@@ -157,7 +161,7 @@ function InvoiceMenu({ o, done, full }) {
     catch (x) { notify(x.message, "err"); } finally { setBusy(false); }
   };
   const items = [
-    { label: "Preview", icon: "eye", href: inv ? fileUrl(`invoices/${inv.id}/pdf`) : fileUrl(`orders/${o.id}/invoice/preview`), target: "_blank" },
+    { label: inv ? "See invoice" : "Preview", icon: "eye", on: () => setView(true) },
     !inv && can("invoices:write") && { label: "Generate invoice", icon: "file", on: generate, disabled: o.stage === "CANCELLED" || o.freightPending },
     inv && { label: "Download PDF", icon: "down", href: fileUrl(`invoices/${inv.id}/pdf?download=1`), download: "" },
     inv && can("invoices:write") && { label: inv.sentAt ? "Resend invoice" : "Send invoice", icon: "send", on: () => setSend(true) },
@@ -169,13 +173,14 @@ function InvoiceMenu({ o, done, full }) {
         {can("invoices:write") && <Btn kind="ghost" icon="send" onClick={() => setSend(true)}>{inv.sentAt ? "Resend Invoice" : "Send Invoice"}</Btn>}
         <a className="ad-btn ghost" href={fileUrl(`invoices/${inv.id}/pdf`)} target="_blank" rel="noopener"><Ico n="print" s={18} />Print</a></>
         : <>{can("invoices:write") && <Btn icon="file" busy={busy} onClick={generate} disabled={o.stage === "CANCELLED" || o.freightPending}>Generate Invoice</Btn>}
-          <a className="ad-btn ghost" href={fileUrl(`orders/${o.id}/invoice/preview`)} target="_blank" rel="noopener"><Ico n="eye" s={18} />Preview Invoice</a>
+          <Btn kind="ghost" icon="eye" onClick={() => setView(true)}>Preview Invoice</Btn>
           {o.freightPending && <p className="ad-muted" style={{ fontSize: 13 }}>Set the freight charge before issuing the invoice.</p>}</>}
       {inv && <p className="ad-muted" style={{ fontSize: 13 }}>{inv.number} · issued {dd(inv.issuedAt)}{inv.sentAt ? ` · sent to ${inv.sentTo} ${dt(inv.sentAt)}` : inv.emailStatus === "FAILED" ? " · last send failed" : " · not sent yet"}</p>}
     </div>
       : <div className="ad-invi"><Menu label={inv ? `Invoice ${inv.number}` : "Invoice options"} items={items} button={({ open, toggle }) =>
         <button type="button" className={`ad-ibtn${inv ? " has" : ""}`} aria-haspopup="menu" aria-expanded={open} aria-label={inv ? `Invoice ${inv.number}` : "Invoice options"} title={inv ? `${inv.number}${inv.sentAt ? " · sent" : ""}` : "No invoice yet"} onClick={e => { e.stopPropagation(); toggle(); }}>
           {busy ? <span className="ad-spin" /> : <Ico n="file" s={18} />}</button>} /></div>}
+    {view && <InvoiceModal orders={[o]} close={() => setView(false)} done={done} />}
     {send && <SendInvoice o={o} close={() => setSend(false)} done={done} />}
   </>;
 }
@@ -220,7 +225,7 @@ function OrderDetail({ id, onChange, mobile }) {
       <h3>Order Items <span className="ad-pill grey">{num(o.pieces)} pcs</span></h3>
       <div className="ad-items">{o.items.map(i => <div className="ad-item" key={i.id}>
         <Thumb src={i.image} size={54} alt="" />
-        <div><b>{i.name}</b><small>{[i.size, i.colour, i.custom && "custom logo"].filter(Boolean).join(" · ")}</small><small>SKU {i.sku || "—"}{i.hsn ? ` · HSN ${i.hsn}` : ""}</small></div>
+        <div><b>{i.name}</b><small>{[hasSize(i.size) && i.size, i.colour, i.custom && "custom logo"].filter(Boolean).join(" · ")}</small><small>SKU {i.sku || "—"}{i.hsn ? ` · HSN ${i.hsn}` : ""}</small></div>
         <div className="r"><b>{rs(i.total)}</b><small>{num(i.qty)} × {rs(i.unit)}{i.sample ? " · sample" : ""}</small></div>
       </div>)}</div>
       {o.note && <div className="ad-note" style={{ marginTop: 12 }}><Ico n="info" s={18} /><span><b>Customer note:</b> {o.note}</span></div>}
@@ -243,7 +248,7 @@ function OrderDetail({ id, onChange, mobile }) {
     <section aria-label="Customer and delivery">
       <h3>Customer &amp; Delivery</h3>
       <div className="ad-kv">
-        <div><Ico n="user" s={18} /><div><small>Customer</small><p>{o.customer || "—"}{o.company && <><br />{o.company}</>}{o.customerId && can("customers:read") && <><br /><L to={`/orders/customers/${o.customerId}`}>View customer</L></>}</p></div></div>
+        <div><Ico n="user" s={18} /><div><small>Customer</small><p>{o.customer || "—"}{o.company && <><br />{o.company}</>}{o.customerId && can("customers:read") && <><br /><L to={`/customers?open=${o.customerId}`}>View customer</L></>}</p></div></div>
         <div><Ico n="mail" s={18} /><div><small>Contact</small><p><a href={`mailto:${o.email}`}>{o.email}</a>{o.phone && <><br /><a href={`tel:${o.phone.replace(/[^+\d]/g, "")}`}>{o.phone}</a></>}</p></div></div>
         <div><Ico n="truck" s={18} /><div><small>Shipping address</small><p>{addr(a)}</p></div></div>
         <div><Ico n="file" s={18} /><div><small>Billing address</small><p>{sameAddr ? "Same as shipping" : addr(b)}</p></div></div>
@@ -253,7 +258,7 @@ function OrderDetail({ id, onChange, mobile }) {
           {w && o.tracking.carrier && <Btn kind="ghost sm" icon="edit" onClick={() => setDlg("tracking")}>Edit tracking</Btn>}</div></div>
       </div>
       {w && o.stage === "IN_PROGRESS" && o.next.length > 0 && <div className="ad-osum-a">
-        {o.status === "PENDING" && <Btn kind="soft" icon="check" onClick={() => setDlg("CONFIRM")}>Mark in progress</Btn>}
+        {["PENDING", "CONFIRMED"].includes(o.status) && <Btn kind="soft" icon="check" onClick={() => setDlg("CONFIRM")}>Mark in progress</Btn>}
         {o.next.includes("PACKED") && <Btn kind="soft" icon="box" onClick={() => setDlg("PACKED")}>Mark packed</Btn>}
         {o.next.includes("SHIPPED") && <Btn icon="truck" onClick={() => setDlg("DISPATCHED")}>Dispatch order</Btn>}
       </div>}
@@ -322,7 +327,7 @@ function MoneyDialog({ o, kind, close, done }) {
   const set = k => e => setF(x => ({ ...x, [k]: e.target.value }));
   const amt = Number(f.amount || 0);
   const T = {
-    freight: ["Set freight charge", "The new total is recalculated and the customer is emailed when email is set up.", `New total ${rs(o.total - (o.freightPending ? 0 : o.freight) + amt)}`],
+    freight: ["Set freight charge", `The new total is recalculated and the customer is emailed when email is set up.${o.paymentMethod === "COD" ? " The invoice is issued with this total, so check the amount: freight can’t be changed afterwards." : ""}`, `New total ${rs(o.total - (o.freightPending ? 0 : o.freight) + amt)}`],
     payment: ["Record payment", "Use this for bank transfers, UPI, cash or cheques you have actually received.", `Outstanding after: ${rs(Math.max(0, o.outstanding - amt))}`],
     refund: ["Record refund", `Record money you have returned to the customer. Up to ${rs(net)} can be refunded.`, ""],
     charge: ["Add a charge", "The order is invoiced or paid, so its total isn’t changed silently: this records a separate, visible charge the customer has to pay.", `New total ${rs(o.total + amt)}`],
@@ -382,36 +387,3 @@ function Invoices() {
 }
 
 /* ---------- customers ---------- */
-function Customers() {
-  const [q, setQ] = useState(""); const dq = useDebounced(q);
-  const [d, reload, err] = useLoad("customers" + (dq ? "?q=" + encodeURIComponent(dq) : ""));
-  return <>
-    <PageHead title="Customer *Accounts*" sub="Customers sign in with a one-time email code." />
-    <div className="ad-tools"><Search value={q} onChange={setQ} placeholder="Search name, email or mobile" /></div>
-    {err && <ErrorBox e={err} retry={reload} />}
-    <div className="ad-card flush">{!d ? <div style={{ padding: 18 }}><Skel rows={6} /></div> : !d.customers.length ? <Empty icon="users" title="No customers found" />
-      : <div className="ad-tblw"><table className="ad-tbl">
-        <thead><tr><th>Customer</th><th>Mobile</th><th className="num">Orders</th><th className="num">Order value</th><th>Joined</th><th>Status</th></tr></thead>
-        <tbody>{d.customers.map(c => <tr key={c.id}><td><L to={`/orders/customers/${c.id}`} className="ad-strong">{c.name || "—"}</L><small>{c.email}</small></td><td>{c.phone || "—"}</td><td className="num">{c.orders}</td><td className="num">{rs(c.spent)}</td><td className="nw">{dd(c.createdAt)}</td>
-          <td>{c.disabled ? <span className="ad-pill red">Blocked</span> : c.verified ? <span className="ad-pill green">Verified</span> : <span className="ad-pill grey">Unverified</span>}</td></tr>)}</tbody>
-      </table></div>}</div>
-  </>;
-}
-function CustomerDetail({ id }) {
-  const { call, notify, can, confirm } = useAdmin();
-  const [d, reload, err] = useLoad(`customers/${id}`);
-  if (err) return <ErrorBox e={err} retry={reload} />;
-  if (!d) return <Skel rows={8} />;
-  const c = d.customer;
-  const block = async v => { if (v && !(await confirm({ title: `Block ${c.email}?`, body: <p>They are signed out and can’t sign in or order until unblocked.</p>, ok: "Block customer", danger: true }))) return; try { await call(`customers/${c.id}`, { method: "POST", body: { disabled: v } }); notify(v ? "Customer blocked." : "Customer unblocked."); reload(); } catch (x) { notify(x.message, "err"); } };
-  return <>
-    <PageHead title={c.name || c.email} crumbs={[["/orders/customers", "Customers"], [null, c.name || c.email]]} sub={`${c.email}${c.phone ? " · " + c.phone : ""} · joined ${dd(c.createdAt)}`}>
-      {can("customers:write") && <label className="ad-check"><Toggle on={!c.disabled} onChange={v => block(!v)} label="Account active" /> Account {c.disabled ? "blocked" : "active"}</label>}
-    </PageHead>
-    <div className="ad-grid2">
-      <Card title="Orders" pad={false}>{!c.orders.length ? <Empty icon="orders" title="No orders yet" /> : <div className="ad-tblw"><table className="ad-tbl"><thead><tr><th>Order</th><th>Date</th><th className="num">Total</th><th>Status</th></tr></thead>
-        <tbody>{c.orders.map(o => <tr key={o.id}><td><L to={`/orders?q=${o.number}&open=${o.id}`} className="ad-strong">{o.number}</L></td><td className="nw">{dd(o.placedAt)}</td><td className="num">{rs(o.total)}</td><td><Stage s={o.stage} /></td></tr>)}</tbody></table></div>}</Card>
-      <Card title="Saved addresses">{!c.addresses.length ? <p className="ad-muted">No saved addresses.</p> : <div className="ad-kv">{c.addresses.map(a => <div key={a.id}><Ico n="truck" s={18} /><div><small>{a.label || "Address"}{a.isDefault ? " · default" : ""}</small><p>{addr(a)}</p></div></div>)}</div>}</Card>
-    </div>
-  </>;
-}

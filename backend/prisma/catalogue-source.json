@@ -2,7 +2,7 @@
  "colours": {
   "gold": {
    "n": "Gold",
-   "c": "radial-gradient(circle at 30% 30%,#f2d68a,#c39535)",
+   "c": "radial-gradient(circle at 30% 30%,#efb93f,#d09112)",
    "note": "Foil top"
   },
   "white": {
@@ -103,45 +103,34 @@
    "material": "MDF board",
    "more": [
     [
-     "round-gold-table",
-     "Gold round base, real photo",
-     1
+     "hw-round-trio",
+     "Round bases in gold, black and white",
+     1,
+     ""
     ],
     [
-     "round-black-logo",
-     "Black base with a printed customer logo",
-     1
+     "hw-round-white-side",
+     "White round base, side view",
+     1,
+     "white"
     ],
     [
-     "round-gold-sizes",
-     "Gold round bases in different sizes",
-     1
+     "hw-round-white-hand",
+     "White round base in hand",
+     1,
+     "white"
     ],
     [
-     "mdf-round",
-     "Gold, white and black bases together"
-    ],
-    [
-     "mdf-round-gold",
-     "Gold base at an angle"
-    ],
-    [
-     "mdf-round-white",
-     "White base at an angle"
-    ],
-    [
-     "mdf-round-black",
-     "Black base at an angle"
-    ],
-    [
-     "base-gold-stack",
-     "Gold bases stacked"
+     "hw-round-black-studio",
+     "Black round base",
+     1,
+     "black"
     ]
    ],
    "img": {
-    "gold": "mdf-disc-gold",
-    "white": "mdf-disc-white",
-    "black": "mdf-disc-black"
+    "gold": "hw-round-gold-foil",
+    "white": "hw-round-white",
+    "black": "hw-round-black-flat"
    }
   },
   {
@@ -200,33 +189,42 @@
    "material": "MDF board",
    "more": [
     [
-     "square-gold-logo",
-     "Gold square base with a printed customer logo",
-     1
+     "hw-square-gold-guide",
+     "Size and thickness guide",
+     1,
+     "gold"
     ],
     [
-     "mdf-square-fan",
-     "Gold, black and white square bases"
+     "hw-square-gold-cake",
+     "Cake on a gold square base",
+     1,
+     "gold"
     ],
     [
-     "mdf-square",
-     "Gold and black square bases"
+     "hw-square-black-photo",
+     "Black square base, side view",
+     1,
+     "black"
     ]
    ],
    "img": {
-    "gold": "mdf-square-gold",
-    "white": "mdf-square-white",
-    "black": "mdf-square-black"
+    "gold": "hw-square-gold-foil",
+    "white": "hw-square-white",
+    "black": "hw-square-black"
    }
   },
   {
-   "id": "cake-base-with-handle",
+   "id": "cake-base-with-thumb",
    "cat": "Cake Bases",
-   "name": "Cake Base with Handle",
-   "short": "MDF base with a side handle to lift and slide the cake.",
-   "desc": "MDF base with a side handle to lift and slide the cake.",
-   "range": "6\" – 10\" (15–25 cm)",
+   "name": "Cake Base with Thumb",
+   "short": "MDF base with a side thumb to lift and slide the cake.",
+   "desc": "MDF base with a side thumb to lift and slide the cake.",
+   "range": "5\" – 16\" (13–41 cm)",
    "sizes": [
+    [
+     "5\"",
+     "13 cm"
+    ],
     [
      "6\"",
      "15 cm"
@@ -246,6 +244,18 @@
     [
      "10\"",
      "25 cm"
+    ],
+    [
+     "12\"",
+     "30 cm"
+    ],
+    [
+     "14\"",
+     "36 cm · 3 mm"
+    ],
+    [
+     "16\"",
+     "41 cm · 3 mm"
     ]
    ],
    "colours": [
@@ -259,35 +269,41 @@
    "material": "MDF board",
    "more": [
     [
-     "mdf-handle",
-     "Gold and black bases with handle"
+     "hw-handle-black-studio",
+     "Black base with thumb",
+     1,
+     "black"
     ],
     [
-     "mdf-hdisc-gold",
-     "Gold base with handle, top view"
+     "hw-thumb-black-cake",
+     "Cake on a black base with thumb",
+     1,
+     "black"
+    ],
+    [
+     "hw-thumb-black-guide",
+     "Size and thickness guide",
+     1,
+     "black"
     ]
    ],
    "img": {
-    "gold": "mdf-handle-gold",
-    "white": "mdf-handle-white",
-    "black": "mdf-handle-black"
+    "gold": "hw-handle-gold",
+    "white": "hw-handle-white",
+    "black": "hw-handle-black"
    }
   },
   {
    "id": "rectangle-pastry-base",
    "cat": "Pastry Bases",
    "name": "Rectangle Pastry Base",
-   "short": "For slices, bars & éclairs. Short handle for clean lifting.",
-   "desc": "For slices, bars & éclairs. Short handle for clean lifting.",
-   "range": "100 × 50 mm – 120 × 60 mm",
+   "short": "For slices, bars & éclairs. Short thumb for clean lifting.",
+   "desc": "For slices, bars & éclairs. Short thumb for clean lifting.",
+   "range": "",
    "sizes": [
     [
-     "100×50",
-     "mm"
-    ],
-    [
-     "120×60",
-     "mm"
+     "One size",
+     ""
     ]
    ],
    "colours": [
@@ -300,19 +316,28 @@
    "shape": "square",
    "more": [
     [
-     "rect-pastry-cake",
-     "Gold rectangle pastry bases, one with a cake",
-     1
+     "hw-prect-white",
+     "White rectangle pastry base",
+     0,
+     "white"
     ],
     [
-     "pastry-rect",
-     "Gold rectangle pastry base, full length"
+     "hw-prect-white-studio",
+     "White rectangle pastry base",
+     1,
+     "white"
+    ],
+    [
+     "hw-prect-white-photo",
+     "White rectangle pastry base, studio photo",
+     1,
+     "white"
     ]
    ],
    "img": {
-    "gold": "pr-rect-gold",
-    "white": "pr-rect-white",
-    "black": "pr-rect-black"
+    "gold": "hw-prect-gold",
+    "white": "hw-prect-white-front",
+    "black": "hw-prect-black"
    }
   },
   {
@@ -321,15 +346,11 @@
    "name": "Square Pastry Base",
    "short": "For mousse cakes & entremets.",
    "desc": "For mousse cakes & entremets.",
-   "range": "80 × 80 mm – 100 × 100 mm",
+   "range": "",
    "sizes": [
     [
-     "80×80",
-     "mm"
-    ],
-    [
-     "100×100",
-     "mm"
+     "One size",
+     ""
     ]
    ],
    "colours": [
@@ -342,29 +363,29 @@
    "shape": "square",
    "more": [
     [
-     "pastry-square2",
-     "Gold square pastry base"
+     "hw-psquare-gold",
+     "Gold square pastry base",
+     0,
+     "gold"
     ]
    ],
    "img": {
-    "gold": "pastry-square"
+    "gold": "hw-psquare-gold-front",
+    "white": "hw-psquare-white",
+    "black": "hw-psquare-black"
    }
   },
   {
    "id": "round-pastry-base",
    "cat": "Pastry Bases",
    "name": "Round Pastry Base",
-   "short": "For tarts & mini cakes. Short handle for clean lifting.",
-   "desc": "For tarts & mini cakes. Short handle for clean lifting.",
-   "range": "Ø 80 mm – Ø 100 mm",
+   "short": "For tarts & mini cakes. Short thumb for clean lifting.",
+   "desc": "For tarts & mini cakes. Short thumb for clean lifting.",
+   "range": "",
    "sizes": [
     [
-     "Ø 80",
-     "mm"
-    ],
-    [
-     "Ø 100",
-     "mm"
+     "One size",
+     ""
     ]
    ],
    "colours": [
@@ -377,40 +398,29 @@
    "shape": "round",
    "more": [
     [
-     "round-pastry-white-table",
-     "White round pastry base, real photo",
-     1
-    ],
-    [
-     "pastry-round",
-     "Gold round pastry base, top view"
-    ],
-    [
-     "pastry-round2",
-     "Gold round pastry base at an angle"
+     "hw-pround-gold",
+     "Gold round pastry base",
+     0,
+     "gold"
     ]
    ],
    "img": {
-    "gold": "pr-round-gold",
-    "white": "pr-round-white",
-    "black": "pr-round-black"
+    "gold": "hw-pround-gold-front",
+    "white": "hw-pround-white",
+    "black": "hw-pround-black"
    }
   },
   {
    "id": "triangle-pastry-base",
    "cat": "Pastry Bases",
    "name": "Triangle Pastry Base",
-   "short": "For cake slices & cheesecake. Short handle for clean lifting.",
-   "desc": "For cake slices & cheesecake. Short handle for clean lifting.",
-   "range": "110 × 75 mm – 130 × 85 mm",
+   "short": "For cake slices & cheesecake. Short thumb for clean lifting.",
+   "desc": "For cake slices & cheesecake. Short thumb for clean lifting.",
+   "range": "",
    "sizes": [
     [
-     "110×75",
-     "mm"
-    ],
-    [
-     "130×85",
-     "mm"
+     "One size",
+     ""
     ]
    ],
    "colours": [
@@ -421,21 +431,11 @@
    "from": 3,
    "logo": false,
    "shape": "square",
-   "more": [
-    [
-     "tri-pastry-set",
-     "Gold, black and white triangle bases",
-     1
-    ],
-    [
-     "pastry-tri",
-     "Triangle pastry base"
-    ]
-   ],
+   "more": [],
    "img": {
-    "gold": "pr-tri-gold",
-    "white": "pr-tri-white",
-    "black": "pr-tri-black"
+    "gold": "hw-ptri-gold",
+    "white": "hw-ptri-white",
+    "black": "hw-ptri-black"
    }
   },
   {
@@ -476,39 +476,12 @@
    "mixed": true,
    "from": 35,
    "logo": false,
-   "more": [
-    [
-     "drum-gold-pair",
-     "Gold drum boards",
-     1
-    ],
-    [
-     "drum-silver-sizes",
-     "Silver drum boards in different sizes",
-     1
-    ],
-    [
-     "drum-rosegold-stack",
-     "Rose gold drum boards stacked"
-    ],
-    [
-     "drum-silver-angle",
-     "Silver drum board at an angle"
-    ],
-    [
-     "drum-white-angle",
-     "White drum board at an angle"
-    ],
-    [
-     "drum-rosegold2",
-     "Rose gold drum board"
-    ]
-   ],
+   "more": [],
    "img": {
-    "rosegold": "drum-rosegold",
-    "gold": "drum-gold",
-    "silver": "drum-silver",
-    "white": "drum-white"
+    "rosegold": "hw-drum-rosegold",
+    "gold": "hw-drum-gold",
+    "silver": "hw-drum-silver",
+    "white": "hw-drum-white"
    }
   },
   {
@@ -535,33 +508,20 @@
    "logo": false,
    "more": [
     [
-     "kraft-table",
-     "Kraft containers with transparent lids, real photo",
-     1
+     "hw-kraft-large",
+     "Kraft container with transparent lid",
+     0,
+     "kraft"
     ],
     [
-     "kraft-poke",
-     "Kraft container with a salad bowl"
-    ],
-    [
-     "kraft-group",
-     "Kraft containers with food, stacked with lids"
-    ],
-    [
-     "kraft-ever",
-     "Kraft containers with transparent lids"
-    ],
-    [
-     "kraft-pair",
-     "Kraft container and lid"
-    ],
-    [
-     "kraft-bowl-lid",
-     "Kraft containers with lids"
+     "hw-kraft-open",
+     "Kraft containers, open",
+     0,
+     "kraft"
     ]
    ],
    "img": {
-    "kraft": "kraft-bowl-clear"
+    "kraft": "hw-kraft-closed"
    }
   },
   {
@@ -595,9 +555,22 @@
    "from": 5,
    "logo": false,
    "shape": "round",
-   "more": [],
+   "more": [
+    [
+     "hw-white-wide",
+     "Wide white container with transparent lid",
+     0,
+     "white"
+    ],
+    [
+     "hw-white-set",
+     "White containers in different shapes",
+     0,
+     "white"
+    ]
+   ],
    "img": {
-    "white": "kraft-bowl-clear"
+    "white": "hw-white-closed"
    }
   }
  ],
@@ -765,7 +738,7 @@
     ]
    }
   },
-  "cake-base-with-handle": {
+  "cake-base-with-thumb": {
    "q": [
     50,
     100,

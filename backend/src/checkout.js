@@ -12,11 +12,12 @@
 // Prices, stock and freight are recalculated on the server at every stage; the browser only sends
 // product ids, sizes, colours and quantities.
 import crypto from "node:crypto";
-import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees } from "./core.js";
-import { quoteItems } from "./catalog.js";
+import { bad, db, getSetting, HttpError, nextNumber, notFound, rupees } from "./core.js";
+import { quoteItems, spSize } from "./catalog.js";
 import { freightFor } from "./freight.js";
 import { shippingSettings } from "./settings.js";
-import { esc, layout, sendMail, smtpConfigured } from "./mail.js";
+import { smtpConfigured } from "./mail.js";
+import { sendOrderMail } from "./orderMails.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
 import { mailOrderPlaced, notifyAdmins, orderNumber } from "./orders.js";
 import { activeProvider, providerById } from "./payment/providers.js";
@@ -178,20 +179,31 @@ export async function startPayment(user, cs) {
 
 /* Pay on delivery: the order is created now, unpaid; the owner marks it paid when the cash is collected */
 export async function placeCod(user, cs) {
+  try { return await createCodOrder(user, cs); }
+  catch (e) {
+    /* a repeated tap that lost the race (e.g. the first one took the last stock): the order exists, so show it */
+    const done = await db.checkoutSession.findUnique({ where: { id: cs.id }, include: { order: true } });
+    if (done?.order) return { order: done.order, repeated: true };
+    throw e;
+  }
+}
+async function createCodOrder(user, cs) {
   if (cs.orderId) return { order: await db.order.findUnique({ where: { id: cs.orderId } }), repeated: true };
   if (!((await getSetting("payments")) || {}).COD?.enabled) throw bad("Pay on delivery isn't available right now.");
   const lk = await lockPrices(cs, true);     // pay on delivery may go ahead while the delivery charge is still to be confirmed
   cs = lk.cs;
   const items = json(cs.items) || [], ship = json(cs.shipping), bill = json(cs.billing) || ship;
   await cancelOpenPayments(cs.id);          // no QR may stay payable once the customer chose pay on delivery
+  let repeated = false;
   const order = await db.$transaction(async tx => {
+    await tx.$queryRaw`SELECT "id" FROM "CheckoutSession" WHERE "id" = ${cs.id} FOR UPDATE`;   // repeated taps wait here, then find the first one's order
     const fresh = await tx.checkoutSession.findUnique({ where: { id: cs.id } });
-    if (fresh.orderId) return tx.order.findUnique({ where: { id: fresh.orderId } });
+    if (fresh.orderId) { repeated = true; return tx.order.findUnique({ where: { id: fresh.orderId } }); }
     const short = [];
     for (const l of items) {
       if (!l.trackStock || !l.variantId) continue;
       const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
-      if (!n) short.push(`${l.name} ${l.size}`); else l._reserved = true;
+      if (!n) short.push(`${l.name}${spSize(l.size)}`); else l._reserved = true;
     }
     if (short.length) throw new HttpError(409, `Sorry, not enough stock for: ${short.join(", ")}. Please reduce the quantity.`);
     const o = await tx.order.create({ data: {
@@ -218,11 +230,14 @@ export async function placeCod(user, cs) {
     }
     return o;
   });
-  /* the invoice is issued as soon as the order is placed and emailed to the customer and to the admins */
+  if (repeated) return { order, repeated };
+  /* the invoice is issued as soon as the order is placed and emailed to the customer and to the admins.
+     While the freight is still to be quoted the total isn't final (and an invoice locks the freight),
+     so then it is issued when the admin sets the freight (setFreight in orders.js). */
   let inv = null, pdf = null;
-  try { inv = await issueInvoice(order.id); pdf = await invoicePdf(inv); } catch (e) { console.error("invoice at order", e.message); }
+  if (!lk.pending) try { inv = await issueInvoice(order.id); pdf = await invoicePdf(inv); } catch (e) { console.error("invoice at order", e.message); }
   const mail = await mailOrderPlaced(order, inv, pdf).catch(e => ({ status: "FAILED", error: e.message }));
-  if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: mail.status, sendCount: { increment: mail.status === "NOT_CONFIGURED" ? 0 : 1 }, lastError: mail.error || "",
+  if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: mail.status, sendCount: { increment: ["NOT_CONFIGURED", "OFF"].includes(mail.status) ? 0 : 1 }, lastError: mail.error || "",
     ...(mail.status === "SENT" ? { sentAt: new Date(), sentTo: order.email } : {}) } }).catch(() => {});
   notifyAdmins(order, inv, pdf).catch(() => {});
   return { order, emailStatus: mail?.status };
@@ -322,7 +337,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
       for (const l of items) {
         if (!l.trackStock || !l.variantId) continue;
         const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
-        if (!n) short.push(`${l.name} ${l.size}`); else l._reserved = true;
+        if (!n) short.push(`${l.name}${spSize(l.size)}`); else l._reserved = true;
       }
       const num = orderNumber(await nextNumber(tx, "order-seq"));
       const order = await tx.order.create({ data: {
@@ -381,29 +396,9 @@ async function afterConfirmed(orderId) {
   const sent = await db.emailLog.findFirst({ where: { orderId, kind: "order_confirmed", status: "SENT" } });
   if (sent) return;
   const pdf = inv ? await invoicePdf(inv).catch(() => null) : null;
-  const r = await mailConfirmed(o, inv, pdf);
-  if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: r.status, sendCount: { increment: r.status === "NOT_CONFIGURED" ? 0 : 1 }, lastError: r.error || "",
+  const r = await sendOrderMail("order_confirmed", o, { inv, pdf });
+  if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: r.status, sendCount: { increment: ["NOT_CONFIGURED", "OFF"].includes(r.status) ? 0 : 1 }, lastError: r.error || "",
     ...(r.status === "SENT" ? { sentAt: new Date(), sentTo: o.email } : {}) } });
-}
-
-function mailConfirmed(o, inv, pdf) {
-  const s = JSON.parse(o.shippingAddress);
-  const rows = o.items.map(i => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${esc(i.productName)}<br><small style="color:#667">${esc(i.sizeLabel)} · ${esc(i.colourName)}${i.custom ? " · with logo" : ""} · ${i.qty.toLocaleString("en-IN")} pcs × ${rupees(i.unitPricePaise)}${i.priceIsSample ? " (SAMPLE price)" : ""}</small></td><td style="text-align:right;border-bottom:1px solid #eee;white-space:nowrap">${rupees(i.lineTotalPaise)}</td></tr>`).join("");
-  const tot = `<tr><td style="padding:6px 0">Items</td><td style="text-align:right">${rupees(o.subtotalPaise)}</td></tr>
-<tr><td style="padding:6px 0">Delivery</td><td style="text-align:right">${o.shippingPaise ? rupees(o.shippingPaise) : "Free"}</td></tr>
-${o.taxAddedPaise ? `<tr><td style="padding:6px 0">GST</td><td style="text-align:right">${rupees(o.taxAddedPaise)}</td></tr>` : ""}
-<tr><td style="padding:10px 0;font-size:16px"><b>Total paid</b></td><td style="text-align:right;font-size:16px"><b>${rupees(o.totalPaise)}</b></td></tr>`;
-  const addr = [s.name, s.company, s.line1, s.line2, s.landmark, `${s.city}, ${s.state} ${s.pincode}`, s.phone].filter(Boolean).map(esc).join("<br>");
-  const url = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}/track`;
-  return sendMail({ to: o.email, kind: "order_confirmed", orderId: o.id, invoiceId: inv?.id, subject: `Order ${o.number} confirmed — HAWK`,
-    html: layout(`Thank you, ${o.customerName || "and welcome"} — your order is confirmed`, `<p>We've received your payment and your order <b>${esc(o.number)}</b> has been placed successfully.</p>
-<table style="width:100%;border-collapse:collapse;font-size:14px">${rows}${tot}</table>
-<h3 style="font-size:15px;margin:20px 0 6px">Delivery address</h3><p style="margin:0;font-size:14px;line-height:1.5">${addr}</p>
-<p style="font-size:14px">Estimated delivery: <b>${esc(o.deliveryEstimate || "confirmed after order processing")}</b></p>
-${inv ? `<p style="font-size:14px">Your invoice ${esc(inv.number)} is attached.</p>` : `<p style="font-size:13px;color:#556">Your invoice will be shared once it is issued.</p>`}
-${o.containsSample ? '<p style="font-size:13px;color:#556">Some prices are SAMPLE prices; we will confirm the final price with you before dispatch.</p>' : ""}`, { url, label: "Track your order" }),
-    text: `Order ${o.number} confirmed. Total paid ${rupees(o.totalPaise)}. Track it: ${url}`,
-    attachments: pdf ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
 }
 
 /* housekeeping: close unpaid checkouts and payment requests that ran out (they were never orders) */

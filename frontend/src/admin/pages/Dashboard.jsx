@@ -1,3 +1,4 @@
+import { hasSize } from "../../size.js";
 import { useMemo, useState } from "react";
 import { ROOT } from "../../api.js";
 import { useAdmin, qs, setQs, rs, rs0, num, dd } from "../ctx.js";
@@ -68,7 +69,7 @@ export function Dashboard() {
         {!d ? <Skel rows={5} /> : !d.trackedVariants ? <Empty icon="box" title="Stock isn’t tracked yet">Add stock to a product in Inventory to see low-stock alerts here.</Empty>
           : !d.lowStock.length ? <Empty icon="ok" title="All stocked up">No tracked variant is at or below its low-stock level.</Empty>
             : <ul className="ad-lowlist">{d.lowStock.map(v => <li key={v.id}>
-              <Thumb src={v.image} size={46} /><div><b>{v.name}</b><small>{v.size}{v.colour ? ` · ${v.colour}` : ""} · {v.sku}</small></div>
+              <Thumb src={v.image} size={46} /><div><b>{v.name}</b><small>{[hasSize(v.size) && v.size, v.colour, v.sku].filter(Boolean).join(" · ")}</small></div>
               <span className={`ad-pill ${v.available <= 0 ? "red" : "amber"}`}>{v.available <= 0 ? "Out of stock" : `${num(v.available)} pcs`}</span></li>)}</ul>}
       </Card>
     </div>
@@ -82,7 +83,7 @@ export function Dashboard() {
           <L to="/orders?tab=DELIVERED"><small>Delivered</small><b>{num(d.stats.delivered)}</b></L>
           <L to="/inventory?stock=low"><small>Low-stock variants</small><b>{num(d.stats.lowStock)}</b></L>
           <L to="/inventory?stock=out"><small>Out-of-stock variants</small><b>{num(d.stats.outOfStock)}</b></L>
-          <L to="/orders/customers"><small>Customers</small><b>{num(d.stats.customers)}</b></L>
+          <L to="/customers"><small>Customers</small><b>{num(d.stats.customers)}</b></L>
           <L to="/orders?tab=IN_PROGRESS"><small>Freight to quote</small><b>{num(d.stats.freightPending)}</b></L>
         </div>}
         {d && (!d.config.smtp || !d.config.gstin) && <div className="ad-note warn" style={{ marginTop: 14, marginBottom: 0 }}><Ico n="info" s={18} />

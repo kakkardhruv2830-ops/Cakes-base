@@ -49,10 +49,9 @@ export const Ico = ({ n, s = 20, w = 1.7, ...r }) => <svg width={s} height={s} v
 export const L = ({ to, children, ...r }) => <a href={BASE + to} data-nav={to} {...r}>{children}</a>;
 /* "Recent *Orders*": text between asterisks is set in the italic accent */
 export const Em = ({ t }) => typeof t !== "string" ? t : t.split("*").map((s, i) => i % 2 ? <em key={i}>{s}</em> : s); // "Add *Product*" → italic accent; JSX titles pass through
-export function PageHead({ title, sub, children, crumbs }) {
+export function PageHead({ title, sub, children }) {
   return <div className="ad-head">
-    <div>{crumbs && <nav className="ad-crumbs" aria-label="Breadcrumb">{crumbs.map(([to, l], i) => <span key={i}>{to ? <L to={to}>{l}</L> : l}<Ico n="chevR" s={14} /></span>)}</nav>}
-      <h1><Em t={title} /></h1>{sub && <p className="ad-sub">{sub}</p>}</div>
+    <div><h1><Em t={title} /></h1>{sub && <p className="ad-sub">{sub}</p>}</div>
     {children && <div className="ad-head-a">{children}</div>}
   </div>;
 }

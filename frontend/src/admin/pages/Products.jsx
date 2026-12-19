@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ROOT } from "../../api.js";
-import { useAdmin, rs, num, dd, imgUrl, cname, go } from "../ctx.js";
+import { useAdmin, rs, num, dd, imgUrl, cname, withColour, go } from "../ctx.js";
 import { Btn, Empty, ErrorBox, Field, Ico, L, Menu, PageHead, Pill, Search, Skel, Thumb, Toggle, useDebounced, useLoad } from "../ui.jsx";
 
 const STATUS = { PUBLISHED: ["Published", "green"], DRAFT: ["Draft", "amber"], ARCHIVED: ["Archived", "grey"] };
@@ -12,9 +12,10 @@ export function Products() {
   const dq = useDebounced(q);
   const [d, reload, err, busy] = useLoad(`products?${new URLSearchParams(Object.entries({ q: dq, status: st, category: cat }).filter(([, v]) => v))}`);
   const [cats] = useLoad("categories");
+  const title = p => withColour(p.name, p.colour);
   const setStatus = async (p, status) => {
     const T = { PUBLISHED: ["Publish", "It appears on the website straight away."], DRAFT: ["Unpublish", "It disappears from the website. Orders already placed are kept."], ARCHIVED: ["Archive", "It is hidden from the website and from these lists. Order history is kept."] }[status];
-    if (!(await confirm({ title: `${T[0]} ${p.name}?`, body: <p>{T[1]}</p>, ok: T[0], danger: status === "ARCHIVED" }))) return;
+    if (!(await confirm({ title: `${T[0]} ${p.name}?`, body: <p>{T[1]}{p.coloursCount > 1 && <> This applies to <b>all {p.coloursCount} colours</b> of {p.name}.</>}</p>, ok: T[0], danger: status === "ARCHIVED" }))) return;
     try { await call(`products/${p.id}/status`, { method: "POST", body: { status } }); notify(`${p.name}: ${STATUS[status][0].toLowerCase()}.`); reload(); } catch (x) { notify(x.message, "err"); }
   };
   return <>
@@ -22,7 +23,7 @@ export function Products() {
       {can("products:write") && <L to="/inventory/products/new" className="ad-btn"><Ico n="plus" s={18} />Add Product</L>}
     </PageHead>
     <div className="ad-tools">
-      <Search value={q} onChange={setQ} placeholder="Search name, slug or SKU" />
+      <Search value={q} onChange={setQ} placeholder="Search name, colour or SKU" />
       <select aria-label="Category" value={cat} onChange={e => setCat(e.target.value)}><option value="">All categories</option>{cats?.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <select aria-label="Status" value={st} onChange={e => setSt(e.target.value)}><option value="">Published &amp; drafts</option><option value="PUBLISHED">Published</option><option value="DRAFT">Drafts</option><option value="ARCHIVED">Archived</option></select>
     </div>
@@ -30,18 +31,18 @@ export function Products() {
     <div className="ad-card flush">{!d ? <div style={{ padding: 18 }}><Skel rows={8} h={24} /></div> : !d.products.length
       ? <Empty icon="tag" title="No products found" action={can("products:write") ? <L to="/inventory/products/new" className="ad-btn"><Ico n="plus" s={18} />Add Product</L> : null} />
       : <div className="ad-tblw" style={{ opacity: busy ? .6 : 1 }}><table className="ad-tbl">
-        <thead><tr><th>Product</th><th>Category</th><th>Pricing</th><th className="num">Variants</th><th>Status</th><th>Updated</th><th /></tr></thead>
-        <tbody>{d.products.map(p => <tr key={p.id}>
-          <td><div className="ad-prod"><Thumb src={p.image} size={52} /><div>{can("products:write") ? <L to={`/inventory/products/${p.id}`} className="ad-strong">{p.name}</L> : <b>{p.name}</b>}
+        <thead><tr><th>Product</th><th>Category</th><th>Pricing</th><th className="num">Sizes</th><th>Status</th><th>Updated</th><th /></tr></thead>
+        <tbody>{d.products.map(p => <tr key={p.key}>
+          <td><div className="ad-prod"><Thumb src={p.image} size={52} /><div>{can("products:write") ? <L to={`/inventory/products/${p.id}`} className="ad-strong">{title(p)}</L> : <b>{title(p)}</b>}
             <small>{p.slug}{p.featured ? " · featured" : ""}{p.bestSeller ? " · best seller" : ""}{!p.available ? " · unavailable" : ""}</small></div></div></td>
           <td>{p.category}</td>
           <td>{p.priceMode === "TIERED" ? "Wholesale tiers" : rs(p.flatPrice)}{p.priceIsSample && <small>SAMPLE prices</small>}</td>
-          <td className="num">{p.variantCount}<small>{p.sizes} size{p.sizes === 1 ? "" : "s"}</small></td>
+          <td className="num">{p.sizes}</td>
           <td><Pill c={STATUS[p.status][1]} dot>{STATUS[p.status][0]}</Pill></td>
           <td className="nw">{dd(p.updatedAt)}</td>
           <td><div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
-            {can("products:write") && <L to={`/inventory/products/${p.id}`} className="ad-ibtn sm" aria-label={`Edit ${p.name}`}><Ico n="edit" s={18} /></L>}
-            <Menu label={`More actions for ${p.name}`} items={[
+            {can("products:write") && <L to={`/inventory/products/${p.id}`} className="ad-ibtn sm" aria-label={`Edit ${title(p)}`}><Ico n="edit" s={18} /></L>}
+            <Menu label={`More actions for ${title(p)}`} items={[
               p.status === "PUBLISHED" && { label: "View on website", icon: "ext", href: `${ROOT}#/product/${p.slug}`, target: "_blank" },
               can("products:write") && p.status !== "PUBLISHED" && { label: "Publish", icon: "ok", on: () => setStatus(p, "PUBLISHED") },
               can("products:write") && p.status === "PUBLISHED" && { label: "Unpublish (draft)", icon: "eyeOff", on: () => setStatus(p, "DRAFT") },
@@ -138,14 +139,16 @@ export function ProductEditor({ id }) {
   };
   const cancel = async () => { if (dirty && !(await confirm({ title: "Discard your changes?", body: <p>Unsaved changes on this product will be lost.</p>, ok: "Discard", danger: true }))) return; setPending([]); setSaved(JSON.stringify(f)); history.length > 1 ? history.back() : go("/inventory/products"); };
 
-  if (loadErr) return <ErrorBox e={loadErr} />;
+  const back = <div className="ad-back"><button type="button" onClick={cancel}><Ico n="chevL" s={18} />Back</button></div>;
+  if (loadErr) return <div className="ad-page">{back}<ErrorBox e={loadErr} /></div>;
   if (!f || !cats) return <div className="ad-page"><Skel rows={10} h={26} /></div>;
   const cat = cats.categories.find(c => String(c.id) === String(f.categoryId));
   const tabErr = { basic: ["name", "categoryId", "slug", "sku", "images", "seoTitle", "seoDescription"], variants: ["sizes", "colours", "flatPrice", "tiers", "maxQty", "hsnCode"] };
   const p = { f, set, inp, errs, colours, variantRows, setVar, cat, pending, setPending, id, reloadImages: imgs => { setF(x => ({ ...x, images: imgs })); setSaved(s => { const o = JSON.parse(s); o.images = imgs; return JSON.stringify(o); }); } };
 
   return <div className="ad-page">
-    <PageHead title={id ? <>Edit <em>{f.name || "Product"}</em></> : "Add *Product*"} crumbs={[["/inventory", "Inventory"], ["/inventory/products", "Products"], [null, id ? f.name : "New product"]]}
+    {back}
+    <PageHead title={id ? <>Edit <em>{f.name || "Product"}</em></> : "Add *Product*"}
       sub={id ? <>{<Pill c={STATUS[f.status][1]} dot>{STATUS[f.status][0]}</Pill>} {f.status === "PUBLISHED" && <a href={`${ROOT}#/product/${f.slug}`} target="_blank" rel="noopener">View on website</a>}</> : "Fill in the details, then save as a draft or publish."} />
     <div className="ad-ptabs" role="tablist" aria-label="Product sections">{TABS.map(([k, l, i]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}><Ico n={i} s={17} />{l}{tabErr[k]?.some(e => errs[e]) && <i aria-label="has errors" />}</button>)}</div>
     <div className="ad-pgrid" ref={gridRef}>

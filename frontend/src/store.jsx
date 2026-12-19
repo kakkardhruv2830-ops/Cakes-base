@@ -1,5 +1,6 @@
+import { sizeDot, spSize } from "./size.js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, isOffline, tiersOf, unitOf } from "./data.js";
+import { byId, COLOURS, fixQty, isOffline, newId, tiersOf, unitOf } from "./data.js";
 /* the new shop animations (fly to cart, checkmarks) respect the device's reduced-motion setting */
 export const REDUCE_UI = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 import { api } from "./api.js";
@@ -13,7 +14,7 @@ const Store = createContext(null);
 export const useStore = () => useContext(Store);
 
 const load = (key, ok) => {
-  try { return JSON.parse(localStorage.getItem(key) || "[]").filter(ok); } catch { return []; }
+  try { return JSON.parse(localStorage.getItem(key) || "[]").map(x => (typeof x === "string" ? newId(x) : x?.id ? { ...x, id: newId(x.id) } : x)).filter(ok); } catch { return []; }
 };
 const persist = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode */ } };
 const valid = c => byId(c.id) && (COLOURS[c.colour] || c.colour === "mixed") && byId(c.id).sizes.some(z => z[0] === c.size);
@@ -43,7 +44,7 @@ export function StoreProvider({ children }) {
   const toast = useCallback((m, title, kind) => {
     setToastMsg({ m, title, kind, n: Date.now() });
     clearTimeout(ttRef.current);
-    ttRef.current = setTimeout(() => setToastMsg(t => (t ? { ...t, off: true } : t)), kind === "err" ? 5000 : 2600);
+    ttRef.current = setTimeout(() => setToastMsg(t => (t ? { ...t, off: true } : t)), kind ? 5000 : 2600);
   }, []);
 
   /* confirm({ title, body, ok, danger }) → Promise<boolean>, shown as a HAWK-styled modal */
@@ -106,7 +107,7 @@ export function StoreProvider({ children }) {
     const k = c => [c.id, c.size, c.colour, !!c.custom].join("|");
     const p = byId(it.id);
     /* switched off in the admin panel (Inventory › On website) */
-    if (isOffline(p, it.size, it.colour)) { toast(`${p?.name || "This product"}${p && p.available !== false ? ` ${it.size}` : ""} is unavailable right now.`, "Not added", "err"); return false; }
+    if (isOffline(p, it.size, it.colour)) { toast(`${p?.name || "This product"}${p && p.available !== false ? spSize(it.size) : ""} is unavailable right now.`, "Not added", "err"); return false; }
     const cs = cartRef.current, i = cs.findIndex(c => k(c) === k(it));
     /* piece-quantity items take the newly chosen step; others add up */
     const packs = i < 0 ? it.packs : tiersOf(p, it.size) ? it.packs : fixQty(p, cs[i].packs + it.packs, it.size);
@@ -117,7 +118,7 @@ export function StoreProvider({ children }) {
       if (!l || l.error) { toast(l?.error || "This product can't be added right now.", "Not added", "err"); return false; }
     } catch (e) { toast(e.message, e.status === 0 ? "Network error" : "Not added", "err"); return false; }
     setCart(c0 => { const j = c0.findIndex(c => k(c) === k(line)); if (j < 0) return [...c0, line]; const n = [...c0]; n[j] = line; return n; });
-    toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(p, it.packs)} · ${p.name} · ${it.size} · ${COLOURS[it.colour]?.n || it.colour}${it.custom ? " · with logo" : ""}`, "Added to cart");
+    toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(p, it.packs)} · ${p.name} · ${sizeDot(it.size)}${COLOURS[it.colour]?.n || it.colour}${it.custom ? " · with logo" : ""}`, "Added to cart");
     flyToCart(from, document.querySelector(".cart-btn") || bumpRef.current, REDUCE_UI());
     return true;
   }, [toast]);
@@ -155,7 +156,7 @@ export function StoreProvider({ children }) {
   }, [wish, shopF, toast]);
 
   const value = useMemo(() => ({
-    cart, setCart, addToCart, wish, toggleWish, toast, toastMsg, confirm, dialog,
+    cart, setCart, addToCart, wish, setWish, toggleWish, toast, toastMsg, confirm, dialog,
     user, setUser, authReady, signedIn, logout, addrs, setAddrs, loadAddrs, deliverTo, setDeliverId, addrOpen, setAddrOpen, buyNow, reloadCart,
     cartOpen, setCartOpen, menuOpen, setMenuOpen, shopF, setShopF,
     quoteMsg, setQuoteMsg, buybar, setBuybar, bumpRef,
@@ -174,10 +175,16 @@ export function parseHash(hash) {
   const v = VIEWS[a] || "home";
   return { v, a, b, c, d, hash };
 }
+/* an old web address of a renamed product opens the product and shows the new address */
+const currentHash = () => {
+  const h = location.hash.replace(/^(#\/(?:product|design)\/)([^/?]+)/, (_, a, id) => a + newId(id));
+  if (h !== location.hash) history.replaceState(history.state, "", h);
+  return h;
+};
 export function useHash() {
-  const [route, setRoute] = useState(() => ({ ...parseHash(location.hash), n: 0 }));
+  const [route, setRoute] = useState(() => ({ ...parseHash(currentHash()), n: 0 }));
   useEffect(() => {
-    const on = () => setRoute(r => ({ ...parseHash(location.hash), n: r.n + 1 }));
+    const on = () => { const h = parseHash(currentHash()); setRoute(r => ({ ...h, n: r.n + 1 })); };
     addEventListener("hashchange", on);
     /* clicking the section link you are already on scrolls there again */
     const same = e => {

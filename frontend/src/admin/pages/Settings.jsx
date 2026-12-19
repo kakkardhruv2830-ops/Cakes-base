@@ -3,27 +3,59 @@ import { ROOT } from "../../api.js";
 import { useAdmin, rs, dt, ago, fileUrl } from "../ctx.js";
 import { Avatar, Btn, Card, Empty, ErrorBox, Field, Ico, L, Menu, Modal, PageHead, Pager, Pill, Search, Skel, Toggle, useDebounced, useLoad } from "../ui.jsx";
 
-const TABS = [
-  ["general", "General", "store", "settings:read"], ["brand", "Brand", "brand", "settings:read"], ["appearance", "Appearance", "palette", "settings:read"],
-  ["email", "Email / SMTP", "mail", ["settings:smtp", "emails:read"]], ["shipping", "Shipping & Freight", "truck", "settings:read"], ["invoice", "Invoice Settings", "file", "settings:read"],
-  ["users", "Admin Users", "users", "users:manage"], ["activity", "Activity Logs", "history", "activity:read"],
+/* one card per setting: [address, title, icon, permission, what is inside] */
+const SECTIONS = [
+  ["general", "General", "store", "settings:read", "Business name, address, GSTIN, contact and social links"],
+  ["brand", "Brand", "brand", "settings:read", "Logo and browser tab icon"],
+  ["appearance", "Appearance", "palette", "settings:read", "Website colours, headings and button style"],
+  ["email", "Email & SMTP", "mail", ["settings:smtp", "emails:read"], "Mail server, email templates and delivery log"],
+  ["shipping", "Shipping & Freight", "truck", "settings:read", "Freight rules, delivery estimate and couriers"],
+  ["payments", "Payments & Orders", "rupee", "settings:read", "Payment methods and order rules"],
+  ["invoice", "Invoice", "file", "settings:read", "Invoice details, number prefix, logo and signature"],
+  ["users", "Admin Users", "users", "users:manage", "Who can sign in to admin and what they can do"],
+  ["activity", "Activity & Backups", "history", "activity:read", "What admins changed, and database backups"],
 ];
+/* short line on the card: what is set now, or what is missing */
+const FREIGHT = { FIXED: "Fixed charge", FREE: "Free shipping", FREE_ABOVE: "Free above a value", MANUAL: "Quoted per order" };
+function statusOf(k, d) {
+  const s = d?.settings; if (!s) return null;
+  const mail = s.smtp, pays = Object.values(s.payments || {}).filter(p => p?.enabled).length;
+  return { general: s.business.gstin ? ["green", "GSTIN added"] : ["amber", "GSTIN not added"], brand: [s.brand.logoUrl ? "green" : "grey", s.brand.logoUrl ? "Own logo uploaded" : "Default logo"],
+    email: !d.env?.smtp ? ["amber", "Sending is off"] : mail.lastTestOk === false ? ["red", "Last test failed"] : ["green", "Sending is on"],
+    shipping: ["grey", FREIGHT[s.shipping.mode] || "Not set"], payments: pays ? ["green", `${pays} method${pays > 1 ? "s" : ""} on`] : ["amber", "No method on"],
+    invoice: s.invoice.prefix ? ["grey", `Prefix ${s.invoice.prefix}`] : ["amber", "No prefix set"] }[k] || null;
+}
 
 export function SettingsArea({ tab }) {
   const { can } = useAdmin();
-  const tabs = TABS.filter(t => can(t[3]));
-  const cur = tabs.find(t => t[0] === tab) || tabs[0];
-  const needSettings = cur && !["users", "activity"].includes(cur[0]) && can("settings:read");
-  const [d, reload, err] = useLoad(needSettings ? "settings" : null);
-  if (!cur) return <Empty icon="shield" title="No settings available for your role" />;
-  const p = { s: d?.settings, all: d, reload, setAll: null };
+  const list = SECTIONS.filter(t => can(t[3])), cur = list.find(t => t[0] === tab);
+  if (!list.length) return <Empty icon="shield" title="No settings available for your role" />;
+  return cur ? <Section key={cur[0]} cur={cur} /> : <Hub list={list} />;
+}
+function Hub({ list }) {
+  const { can } = useAdmin();
+  const [d, reload, err] = useLoad(can("settings:read") ? "settings" : null);
   return <div className="ad-page">
-    <PageHead title="Settings" sub="Business details, appearance, email, shipping, invoices and admin access." />
-    <nav className="ad-stabs" aria-label="Settings sections">{tabs.map(([k, l, i]) => <L key={k} to={`/settings/${k}`} aria-current={cur[0] === k ? "page" : undefined}><Ico n={i} s={18} />{l}</L>)}</nav>
+    <PageHead title="Settings" sub="Choose what you want to change." />
     {err && <ErrorBox e={err} retry={reload} />}
-    {cur[0] === "users" ? <Users /> : cur[0] === "activity" ? <Activity /> : cur[0] === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
-      general: <General {...p} />, brand: <Brand {...p} />, appearance: <Appearance {...p} />, email: <Email {...p} />, shipping: <Shipping {...p} />, invoice: <Invoice {...p} />,
-    }[cur[0]]}
+    <div className="ad-hub">{list.map(([k, l, i, , about]) => { const st = statusOf(k, d); return <L key={k} to={`/settings/${k}`} className="ad-hubc">
+      <span className="ic"><Ico n={i} s={24} /></span>
+      <span className="tx"><b>{l}</b><small>{about}</small>{st && <span className={`ad-pill dot ${st[0]}`}>{st[1]}</span>}</span>
+      <Ico n="chevR" s={20} /></L>; })}</div>
+  </div>;
+}
+/* each section loads the saved settings afresh, so it never opens with old values */
+function Section({ cur: [k, title, , , about] }) {
+  const { can } = useAdmin();
+  const [d, reload, err] = useLoad(!["users", "activity"].includes(k) && can("settings:read") ? "settings" : null);
+  const p = { s: d && { ...d.settings, env: d.env }, all: d, reload };
+  return <div className="ad-page">
+    <L to="/settings" className="ad-hubback"><Ico n="chevL" s={18} />All settings</L>
+    <PageHead title={title} sub={`${about}.`} />
+    {err && <ErrorBox e={err} retry={reload} />}
+    {k === "users" ? <Users /> : k === "activity" ? <Activity /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
+      general: <General {...p} />, brand: <Brand {...p} />, appearance: <Appearance {...p} />, email: <Email {...p} />, shipping: <Shipping {...p} />, payments: <div className="ad-sgrid"><Checkout {...p} /></div>, invoice: <Invoice {...p} />,
+    }[k]}
   </div>;
 }
 
@@ -94,7 +126,7 @@ function Brand({ s, reload }) {
       <ImageSlot kind="logo" url={s.brand.logoUrl} fallback={ROOT + "assets/logo.webp"} ro={ro} done={reload} hint="PNG, JPG or WebP up to 8 MB. Transparent PNG works best. It replaces the logo in the website header, emails and invoices." dark />
     </Card>
     <Card title="Favicon">
-      <ImageSlot kind="favicon" url={s.brand.faviconUrl} fallback={ROOT + "favicon.ico"} ro={ro} done={reload} hint="A square image, at least 64 × 64 px. Shown in browser tabs." small />
+      <ImageSlot kind="favicon" url={s.brand.faviconUrl} fallback={ROOT + "assets/favicon.png"} ro={ro} done={reload} hint="A square image, at least 64 × 64 px. Shown in browser tabs." small />
     </Card>
     <Card title="Brand *name*" className="span">
       <p className="ad-muted">The brand name and contact details live in <L to="/settings/general">General</L>; colours and fonts in <L to="/settings/appearance">Appearance</L>.</p>
@@ -166,7 +198,7 @@ function Appearance({ s, all }) {
     </Card>
     <Card title="Live *preview*">
       <div className="ad-tprev" style={{ background: f.background, color: f.text }}>
-        <header style={{ background: f.primaryDark, color: "#fff" }}><img src={ROOT + "assets/logo-nav.png"} alt="" width="24" height="26" style={{ filter: "brightness(0) invert(1)" }} /><b style={{ fontFamily: "var(--serif)" }}>HAWK</b></header>
+        <header style={{ background: f.primaryDark, color: "#fff" }}><img src={ROOT + "assets/logo-emblem.png"} alt="" width="27" height="24" style={{ filter: "brightness(0) invert(1)" }} /><b style={{ fontFamily: "var(--serif)" }}>HAWK</b></header>
         <div className="bd">
           <h4 style={{ fontFamily: f.headingFont === "serif" ? "var(--serif)" : "var(--sans)", fontWeight: f.headingFont === "serif" ? 400 : 750, color: f.text }}>Crafted for cakes, <span style={{ color: f.primary, fontStyle: f.headingFont === "serif" ? "italic" : "normal" }}>packed for perfection.</span></h4>
           <p>Food-grade cake bases and paper containers for bakeries.</p>
@@ -175,7 +207,7 @@ function Appearance({ s, all }) {
             <div style={{ flex: 1 }}><b>Round Cake Base</b><p style={{ fontSize: 13, opacity: .75 }}>Sizes 5″ – 14″</p></div>
             <span style={{ background: f.accent, color: "#1b1b1b", borderRadius: 99, padding: "3px 10px", fontSize: 12, fontWeight: 700 }}>New</span>
           </div>
-          <div className="bt"><span style={{ background: f.primary, color: f.buttonText, borderRadius: radius }}>Add to cart</span><span style={{ background: f.secondary, color: f.primaryDark, borderRadius: radius }}>Request a quote</span></div>
+          <div className="bt"><span style={{ background: f.primary, color: f.buttonText, borderRadius: radius }}>Add to cart</span><span style={{ background: f.secondary, color: f.primaryDark, borderRadius: radius }}>Bulk Orders</span></div>
           <a href="#preview" onClick={e => e.preventDefault()} style={{ color: f.primary, fontWeight: 650 }}>View all products →</a>
         </div>
       </div>
@@ -218,7 +250,7 @@ function Email({ s, reload }) {
       {!s.env?.settingsKey && <p className="ad-note warn"><Ico n="warn" s={18} /><span>No SETTINGS_KEY is set on the server, so a development key is used to encrypt the SMTP password. Set SETTINGS_KEY in the server’s .env before going live.</span></p>}
       {msg && <div className={`ad-note ${msg.bad ? "bad" : "ok"}`} role={msg.bad ? "alert" : "status"}><Ico n={msg.bad ? "warn" : "ok"} s={18} /><span>{msg.t}</span></div>}
       <fieldset disabled={!w} style={{ border: 0, padding: 0, margin: 0 }}>
-        <label className="ad-check"><Toggle on={f.enabled} onChange={v => set("enabled", v)} label="Send emails" disabled={!w} /> Send emails (OTP codes, order confirmations, dispatch, invoices, admin alerts)</label>
+        <label className="ad-check"><Toggle on={f.enabled} onChange={v => set("enabled", v)} label="Send emails" disabled={!w} /> Send emails from this website</label>
         <div className="ad-row" style={{ "--c": 3 }}>
           <Field label="SMTP host" className="span2"><input {...inp("host")} placeholder="smtp.example.com" autoComplete="off" /></Field>
           <Field label="Port"><input type="number" {...inp("port")} inputMode="numeric" /></Field>
@@ -252,12 +284,68 @@ function Email({ s, reload }) {
         {dirty && <p className="ad-hint" style={{ marginTop: 8 }}>Save your changes first.</p>}
         {!active && !dirty && <p className="ad-hint" style={{ marginTop: 8 }}>Switch email sending on and save first.</p>}
       </Card>}
-      <Card title="What gets *emailed*">
-        <ul className="ad-lowlist">{[["Login codes (OTP)", "mail"], ["Order confirmations", "orders"], ["Dispatch & delivery updates", "truck"], ["Invoices (PDF attached)", "file"], ["New-order alerts to admins", "bell"]].map(([l, i]) => <li key={l}><Ico n={i} s={18} style={{ color: "var(--g)" }} /><div>{l}</div><Pill c={active ? "green" : "grey"} dot>{active ? "On" : "Off"}</Pill></li>)}</ul>
-      </Card>
     </div>
+    <div className="span"><Templates init={s.emails} sending={!!active} canSend={w && !!active} /></div>
     {can("emails:read") && <div className="span"><EmailLog /></div>}
   </div>;
+}
+
+/* ---------- email templates: a switch and a preview for each type ---------- */
+const MAILS = [
+  ["order_confirmed", "Order Confirmed", "orders", "When an order is placed. The PDF invoice is attached once it is issued."],
+  ["order_in_progress", "Order In Progress", "loader", "When you mark the order In Progress."],
+  ["order_out_for_delivery", "Out for Delivery", "truck", "When you mark the order In Transit and enter the courier."],
+  ["order_delivered", "Order Delivered", "ok", "When you mark the order Delivered."],
+];
+const OTHER_MAILS = [
+  ["order_updates", "Other order updates", "refresh", "A short note when an order is packed, dispatched or cancelled."],
+  ["admin_orders", "New-order alerts", "bell", "Sent to your admins when a customer places an order."],
+];
+function Templates({ init, sending, canSend }) {
+  const { call, notify, can } = useAdmin();
+  const [on, setOn] = useState(init), [busy, setBusy] = useState(""), [open, setOpen] = useState(null);
+  const ro = !can("settings:write");
+  const flip = async (k, l, v) => {
+    const prev = on; setBusy(k); setOn({ ...on, [k]: v });
+    try { const r = await call("settings/emails", { method: "PUT", body: { ...on, [k]: v } }); setOn(r.settings.emails); notify(`${l} email is ${v ? "on" : "off"}.`); }
+    catch (x) { setOn(prev); notify(x.message, "err"); } finally { setBusy(""); }
+  };
+  const row = ([k, l, i, when], tpl) => <li key={k} className={on[k] ? "" : "off"}>
+    <span className="ic"><Ico n={i} s={20} /></span>
+    <div><b>{l}</b><small>{when}</small></div>
+    {tpl && <Btn kind="ghost sm" icon="eye" onClick={() => setOpen([k, l])} aria-label={`Preview ${l} email`}>Preview</Btn>}
+    <span className="sw"><em aria-hidden="true">{on[k] ? "On" : "Off"}</em><Toggle on={on[k]} onChange={v => flip(k, l, v)} label={`Send ${l} email`} disabled={ro || !!busy} /></span>
+  </li>;
+  return <Card title="Email *templates*">
+    <p className="ad-muted" style={{ marginBottom: 12 }}>Switch each type of email on or off. Changes are saved straight away.</p>
+    {!sending && <p className="ad-note warn"><Ico n="warn" s={18} /><span>Email sending is off in the SMTP settings above, so none of these go out yet.</span></p>}
+    <h3 className="ad-mailh">Sent to customers</h3>
+    <ul className="ad-mails">{MAILS.map(m => row(m, true))}</ul>
+    <h3 className="ad-mailh">Other emails</h3>
+    <ul className="ad-mails">{OTHER_MAILS.map(m => row(m, false))}
+      <li><span className="ic"><Ico n="key" s={20} /></span><div><b>Login codes (OTP)</b><small>Always sent, because customers can’t log in without them.</small></div><span className="sw"><Pill c="grey">Always on</Pill></span></li></ul>
+    {open && <TemplatePreview k={open[0]} name={open[1]} canSend={canSend} close={() => setOpen(null)} />}
+  </Card>;
+}
+function TemplatePreview({ k, name, canSend, close }) {
+  const { call, me } = useAdmin();
+  const [d, reload, err] = useLoad(`settings-emails/${k}/preview`);
+  const [to, setTo] = useState(me.email), [busy, setBusy] = useState(false), [msg, setMsg] = useState(null);
+  const send = async () => {
+    setBusy(true); setMsg(null);
+    try { const r = await call(`settings-emails/${k}/test`, { method: "POST", body: { to } }); setMsg({ t: r.message }); }
+    catch (x) { setMsg({ bad: true, t: x.message }); } finally { setBusy(false); }
+  };
+  return <Modal title={`${name} email`} sub="Words in [brackets] are filled in from the real order." onClose={close} wide>
+    {err && <ErrorBox e={err} retry={reload} />}
+    {!d ? !err && <Skel rows={8} h={26} /> : <>
+      <p className="ad-mailsub"><small>Subject</small><b>{d.subject}</b></p>
+      {/* sandbox: the email can't run scripts or open links from here */}
+      <iframe className="ad-mailprev" title={`Preview of the ${name} email`} sandbox="" srcDoc={d.html} />
+      {canSend && <div className="ad-mailtest"><Field label="Send a test copy to"><input type="email" value={to} onChange={e => setTo(e.target.value)} /></Field><Btn icon="send" busy={busy} onClick={send}>Send Test</Btn></div>}
+      {msg && <div className={`ad-note ${msg.bad ? "bad" : "ok"}`} role={msg.bad ? "alert" : "status"} style={{ margin: "12px 0 0" }}><Ico n={msg.bad ? "warn" : "ok"} s={18} /><span>{msg.t}</span></div>}
+    </>}
+  </Modal>;
 }
 function EmailLog() {
   const [st, setSt] = useState("");
@@ -308,7 +396,6 @@ function Shipping({ s }) {
         <dl className="ad-dl">{[5000, 20000, 60000].map(v => <div key={v} style={{ display: "contents" }}><dt>Order of {rs(v)}</dt><dd>{fr(v) == null || (+f.manualAbove && f.mode !== "MANUAL" && v >= +f.manualAbove) ? "Freight to be confirmed" : fr(v) ? rs(fr(v)) : "Free shipping"}</dd></div>)}</dl>
       </Card>
     </div>
-    <Checkout s={s} />
   </div>;
 }
 function Checkout({ s }) {

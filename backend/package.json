@@ -4,9 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node --watch --env-file=.env src/server.js",
+    "dev": "node scripts/dev.js",
     "start": "node --env-file=.env src/server.js",
     "mail:check": "node --env-file=.env scripts/mail-check.js",
+    "photos:apply": "node --env-file=.env scripts/apply-photos.js",
+    "admin:password": "node --env-file=.env scripts/reset-admin-password.js",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "node --env-file=.env prisma/seed.js",

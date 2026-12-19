@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { byId } from "./data.js";
-import { BuyBar, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
+import { BackBar, BuyBar, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
 import { AddressManager } from "./components/Address.jsx";
 import { CartView } from "./pages/Cart.jsx";
 import "./customer.css";
@@ -23,6 +23,10 @@ export default function App() {
   const { v, a, b, c, d, n } = route;
   const { setCartOpen, setMenuOpen, setAddrOpen } = useStore();
   const navKey = { product: "products", design: "products", signup: "login", legal: "login" }[v] || v;
+
+  const track = v === "account" && b === "orders" && d === "track";
+  /* no footer on these pages (owner, Dec 2026): sign-in, cart, order confirmed, my orders (list, details, track) */
+  const noFooter = v === "login" || v === "signup" || v === "cart" || (v === "checkout" && b === "confirmation") || (v === "account" && b === "orders");
 
   /* every route change: title, buy bar, close overlays, then scroll (to a home section or the top) */
   useEffect(() => {
@@ -49,7 +53,8 @@ export default function App() {
       <a className="skip" href="#main">Skip to content</a>
       <Header navKey={navKey} />
       <Menu navKey={navKey} />
-      <main id="main" className="views">
+      {v !== "home" && <BackBar cart={v === "cart"} track={track} />}
+      <main id="main" className={noFooter ? "views nf" : "views"}>
         <Home on={v === "home"} />
         <Products on={v === "products"} cat={b} n={n} />
         <ProductView on={v === "product"} id={b} n={n} />
@@ -61,7 +66,7 @@ export default function App() {
         <CheckoutView on={v === "checkout"} stage={b} id={c} n={n} />
         <AccountView on={v === "account"} tab={b} sub={c} sub2={d} n={n} />
       </main>
-      {v !== "login" && v !== "signup" && <Footer />}   {/* sign-in page ends at its card (owner, Dec 2026) */}
+      {!noFooter && <Footer />}
       <AddressManager />
       <BuyBar on={v === "product"} />
       <Toast />

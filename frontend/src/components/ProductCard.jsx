@@ -1,4 +1,5 @@
-import { CARD_BG, CAT_L, COLOURS, defOf, entryOf, imgOf, inr, inr2, isOffline, isReal, minOf, perOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { dotSize, hasSize } from "../size.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, entryOf, imgOf, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -24,7 +25,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   const price = <PriceTag p={p} />;
   const media = (tag) => (
     <div className="pc-m">
-      <img className="im" src={imgOf(p, p.colours[0])} alt="" loading="lazy" decoding="async" />
+      <img className="im" src={imgOf(p, d0.colour)} alt="" loading="lazy" decoding="async" />
       {tag}{p.logo && <span className="lg">LOGO PRINT</span>}{heart}
     </div>
   );
@@ -34,7 +35,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
     <article className={cls} style={style}>
       {media(<span className="tag ft">Featured</span>)}
       <div className="pc-b"><span className="cat">{cat}</span><a className="nm" href={`#/product/${p.id}`}>{p.name}</a><span className="sh">{p.short}</span>
-        <span className="chips">{p.sizes.slice(0, 3).map(z => <span key={z[0]}>{z[0]}</span>)}{p.sizes.length > 3 && <span>+{p.sizes.length - 3}</span>}</span>
+        <span className="chips">{p.sizes.filter(z => hasSize(z[0])).slice(0, 3).map(z => <span key={z[0]}>{z[0]}</span>)}{p.sizes.length > 3 && <span>+{p.sizes.length - 3}</span>}</span>
         <div className="bot">{price}{add}</div></div>
     </article>
   );
@@ -43,19 +44,17 @@ export function ProductCard({ p, i = 0, feat, anim }) {
       {media(<span className="tag">{cat}</span>)}
       <div className="pc-b"><span className="nmr"><a className="nm" href={`#/product/${p.id}`}>{p.name}</a>
         {p.colours.length > 1 && <span className="dots" aria-label={`${p.colours.length} colours`}>{p.colours.slice(0, 4).map(c => <i key={c} style={{ background: COLOURS[c].c }} />)}</span>}</span>
-        <span className="rg">{p.range}</span>
+        <span className="rg">{p.range || p.short}</span>
         <div className="bot">{price}{add}</div></div>
     </article>
   );
 }
 
-/* card price. Real price lists: the cost of the minimum order of the smallest size, with the per-piece rate.
-   Sample prices: the per-piece rate, marked SAMPLE. */
+/* card price: the cost of the smallest order, never a per-piece rate (owner, 19 Dec 2026) */
 export function PriceTag({ p }) {
-  if (!isReal(p)) return <span className="pr"><b>{p.from != null ? inr(p.from) : "Ask"}</b><span><span className="sample">SAMPLE</span> / {perOf(p)}</span></span>;
   const e = entryOf(p);
-  if (e.u == null) return <span className="pr"><b>Ask for price</b></span>;
-  return <span className="pr pr-real"><b>{inr(e.total)}</b><span>{e.n} pcs · {e.size} · {inr2(e.u)} each</span></span>;
+  if (e.u == null && p.from == null) return <span className="pr"><b>Ask for price</b></span>;
+  return <span className="pr pr-real"><b>{inr(e.total)}</b><span>{e.n} pcs{dotSize(e.size)}{!isReal(p) && <> <span className="sample">SAMPLE</span></>}</span></span>;
 }
 
 /* the feature tile goes first when the list is the full, unfiltered range */

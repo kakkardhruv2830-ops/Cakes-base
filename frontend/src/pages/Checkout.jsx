@@ -1,3 +1,4 @@
+import { sizeDot, spSize } from "../size.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "../api.js";
 import { byId, COLOURS, imgOf, inr2 } from "../data.js";
@@ -66,8 +67,8 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
       <h2>{title} <small>({cv.lines.length} item{cv.lines.length === 1 ? "" : "s"})</small></h2>
       <ul className="ck-items">{cv.lines.map((l, i) => (
         <li key={i}><img src={lineImg(l.id, l.colour)} alt="" loading="lazy" />
-          <span><b>{l.name}</b><small>{l.size} · {l.colourName || l.colour}{l.custom ? " · with logo" : ""}</small>
-            <small>{pcs(l.qty)} × {money(l.unit)}{l.sample && <> <span className="sample">SAMPLE</span></>}</small>
+          <span><b>{l.name}</b><small>{sizeDot(l.size)}{l.colourName || l.colour}{l.custom ? " · with logo" : ""}</small>
+            <small>{pcs(l.qty)}{l.sample && <> <span className="sample">SAMPLE</span></>}</small>
             {l.error && <small className="ci-err" role="alert">{l.error}</small>}</span>
           <b>{money(l.total)}</b></li>))}</ul>
       <dl className="sum-l">
@@ -128,7 +129,7 @@ function AddressStage() {
   if (err && !cv) return (
     <><Head at={0} back="#/cart" />
       <div className="form-msg err" role="alert">{err.text}</div>
-      {lines && <ul className="ck-bad">{lines.filter(l => l.error).map((l, i) => <li key={i}><b>{l.name || l.id} {l.size}</b> — {l.error}</li>)}</ul>}
+      {lines && <ul className="ck-bad">{lines.filter(l => l.error).map((l, i) => <li key={i}><b>{l.name || l.id}{spSize(l.size)}</b> — {l.error}</li>)}</ul>}
       <a className="btn btn-p" href="#/cart">Back to cart</a></>
   );
   if (!cv) return <><Head at={0} back="#/cart" /><div className="ck-skel" aria-busy="true"><i /><i /><i /></div></>;
@@ -156,7 +157,7 @@ function AddressStage() {
         <div className="ck-main">
           <h1 className="ck-t"><span>1.</span> Delivery Address</h1>
           {source && <p className="ck-note">Buying one product now — the items in your cart stay saved.</p>}
-          {err && <div className="form-msg err" role="alert">{err.text}{lines && <ul>{lines.filter(l => l.error).map((l, i) => <li key={i}>{l.name || l.id} {l.size}: {l.error}</li>)}</ul>}</div>}
+          {err && <div className="form-msg err" role="alert">{err.text}{lines && <ul>{lines.filter(l => l.error).map((l, i) => <li key={i}>{l.name || l.id}{spSize(l.size)}: {l.error}</li>)}</ul>}</div>}
           {addrs == null ? <div className="ck-skel" aria-busy="true"><i /><i /></div> : (
             <div className="ck-addrs" role="radiogroup" aria-label="Delivery address">
               {addrs.map(a => <AddressCard key={a.id} a={a} name="ck-ship" selected={pick === a.id} onSelect={x => setPick(x.id)} onEdit={x => setForm(x)}
@@ -265,6 +266,7 @@ function PaymentStage() {
   const back = async e => {
     e.preventDefault();
     try { await api(`checkout/${encodeURIComponent(id)}/back`, { method: "POST" }); } catch { /* the address page starts again anyway */ }
+    if (window.navigation?.canGoBack) { history.back(); return; }   /* the address step is the page before; pushing it again would trap Back */
     location.hash = "#/checkout/address";
   };
   const cancel = async () => {
@@ -287,7 +289,7 @@ function PaymentStage() {
           <h1 className="ck-t"><span>2.</span> Payment</h1>
           {noUpi && <div className="form-msg" role="status">The delivery charge for this order will be confirmed by our team, so online payment isn't available yet. You can place the order with Pay on Delivery below.</div>}
           {err && !noUpi && <div className="form-msg err" role="alert">{err.message}{err.data?.freightPending && <> <a href="#/s/bulk">Send a bulk enquiry</a> or call us.</>}
-            {err.data?.lines && <ul>{err.data.lines.filter(l => l.error).map((l, i) => <li key={i}>{l.name || l.id} {l.size}: {l.error}</li>)}</ul>}</div>}
+            {err.data?.lines && <ul>{err.data.lines.filter(l => l.error).map((l, i) => <li key={i}>{l.name || l.id}{spSize(l.size)}: {l.error}</li>)}</ul>}</div>}
           {!noUpi && <div className="pay-card">
             <div className="pay-qr">
               {cfg === false ? <QrPlaceholder label="NOT CONFIGURED" /> : pay?.qr && /^(data:image\/|https:)/.test(pay.qr) ? <img src={pay.qr} alt="UPI QR code for this payment" width="220" height="220" />
@@ -375,7 +377,7 @@ function Confirmation({ number }) {
         {cod ? <>
           <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-nav.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
           <h1 className="cf-h">Order <em>Placed!</em></h1>
-          <p className="cf-p">Thank you for your order. Please keep {money(o.total)} ready to pay in cash when it is delivered.</p>
+          <p className="cf-p">Thank you for your order. {o.freightPending ? <>Our team will confirm the delivery charge. It will be added to {money(o.total)}, and you pay in cash on delivery.</> : <>Please keep {money(o.total)} ready to pay in cash when it is delivered.</>}</p>
         </> : paid ? <>
           <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-nav.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
           <h1 className="cf-h">Order <em>Confirmed!</em></h1>
@@ -386,7 +388,7 @@ function Confirmation({ number }) {
         </>}
         <div className="cf-id"><span>Order ID: <b>{o.number}</b></span><button className="icon-btn" type="button" aria-label="Copy order ID" onClick={copy}><CopyIco size={19} /></button></div>
         <div className="cf-facts">
-          <p><Tick /><span><small>Payment</small><b>{cod ? "Pay on delivery" : paid ? "Paid" : o.paymentStatus} · {money(o.total)}</b>{o.paymentReference && <small>Ref {o.paymentReference}</small>}</span></p>
+          <p><Tick /><span><small>Payment</small><b>{cod ? "Pay on delivery" : paid ? "Paid" : o.paymentStatus} · {money(o.total)}{o.freightPending ? " + delivery" : ""}</b>{o.paymentReference && <small>Ref {o.paymentReference}</small>}</span></p>
           <p><CalIco size={22} /><span><small>Estimated Delivery</small><b>{o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>
           <p><MailIco size={22} /><span><small>{o.invoice ? `Invoice ${o.invoice.number}` : "Invoice"}</small>
             <b>{o.invoice ? (o.invoice.emailStatus === "SENT" ? "Invoice sent" : "Issued — download below") : "Not issued yet"}</b>
@@ -402,7 +404,7 @@ function Confirmation({ number }) {
         <div className="cf-more">
           <div><h2>Delivery address</h2><p className="addr">{s.name}{s.company ? `, ${s.company}` : ""}<br />{addrText(s)}<br />Mobile {s.phone}</p></div>
           <div><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />
-            <span><b>{i.name}</b><small>{i.size} · {i.colour}{i.custom ? " · with logo" : ""}</small><small>{pcs(i.qty)} × {money(i.unit)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul></div>
+            <span><b>{i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · with logo" : ""}</small><small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul></div>
         </div>
       </div>
     </>

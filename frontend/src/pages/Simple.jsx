@@ -5,7 +5,6 @@ import { MailNote } from "../components/Chrome.jsx";
 import { Search } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
-const Crumbs = ({ here }) => <nav className="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><i>/</i><span>{here}</span></nav>;
 
 /* products page: category tabs + search */
 export function Products({ on, cat, n }) {
@@ -24,7 +23,6 @@ export function Products({ on, cat, n }) {
   };
   return (
     <section className={on ? "on" : undefined} id="v-products" aria-label="Products"><div className="page wrap">
-      <Crumbs here="Products" />
       <h1 className="pt">All products</h1>
       <div className="tools">
         <div className="tabs" ref={tabs} role="group" aria-label="Filter by category">
@@ -37,7 +35,7 @@ export function Products({ on, cat, n }) {
       <div className="pgrid">
         {list.length ? list.map((p, i) => <ProductCard key={`${p.id}-${nonce}`} p={p} i={i} anim={nonce > 0} />) : <p className="empty">No products match.</p>}
       </div>
-      <p className="note-s">Sample prices per piece, from Indian wholesale listings — final rates depend on quantity and printing.</p>
+      <p className="note-s">Prices marked SAMPLE are examples from Indian wholesale listings — final rates depend on quantity and printing.</p>
     </div></section>
   );
 }
@@ -45,7 +43,6 @@ export function Products({ on, cat, n }) {
 export function About({ on }) {
   return (
     <section className={on ? "on" : undefined} id="v-about" aria-label="About"><div className="page wrap">
-      <Crumbs here="About" />
       <span className="kicker" style={{ marginTop: 8 }}>About us</span>
       <h1 className="pt" style={{ marginTop: 14, maxWidth: "14ch" }}>Food-grade paper and board, <span className="it">made in Haryana.</span></h1>
       <div className="prose">
@@ -73,7 +70,6 @@ export function Contact({ on }) {
   const fld = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) });
   return (
     <section className={on ? "on" : undefined} id="v-contact" aria-label="Contact"><div className="page wrap">
-      <Crumbs here="Contact" />
       <h1 className="pt">Contact &amp; quotes</h1>
       <div className="cgrid">
         <div className="cinfo">
@@ -81,7 +77,7 @@ export function Contact({ on }) {
           <div className="place"><b>Factory</b><strong>Shree Balaji Agro Industries</strong><br />Plot No. 452, Industrial Estate, HSIDC, Phase-1,<br />Sec-38, Food Park, Rai, Dist. Sonipat – 131029,<br />Haryana (India)</div>
         </div>
         <form className="q" noValidate onSubmit={submit}>
-          <h2 className="h3">Request a quote</h2>
+          <h2 className="h3">Bulk Orders</h2>
           <label htmlFor="qn">Name</label><input id="qn" ref={nRef} required autoComplete="name" {...fld("n")} />
           <label htmlFor="qp">Phone</label><input id="qp" ref={pRef} type="tel" required autoComplete="tel" inputMode="tel" {...fld("p")} />
           <label htmlFor="qc">Product</label>

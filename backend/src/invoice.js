@@ -114,17 +114,18 @@ export function renderPdf(invoice, preview = false) {
   const yb = doc.y;
   doc.text(addr(s.buyer.shipping), 300, y + 13, { width: 240 });
   y = Math.max(doc.y, yb, y + 80) + 16;
-  const cols = [["Item", 40, 170], ["HSN", 212, 40], ["Qty (pcs)", 254, 44], ["Rate / pc", 298, 56], ["Taxable", 356, 60], ["GST", 418, 70], ["Amount", 490, 65]];
+  /* no per-piece rate on invoices (owner, 19 Dec 2026); it stays in the snapshot */
+  const cols = [["Item", 40, 210], ["HSN", 252, 44], ["Qty (pcs)", 298, 50], ["Taxable", 350, 66], ["GST", 418, 70], ["Amount", 490, 65]];
   doc.rect(40, y - 4, W, 18).fill("#edf3ef");
   doc.fill(GREEN).font("Helvetica-Bold").fontSize(8);
   cols.forEach(([t, x, w]) => doc.text(t, x + 2, y, { width: w - 4, align: t === "Item" ? "left" : "right" }));
   y += 20; doc.font("Helvetica").fill("#222");
   for (const l of s.lines) {
     if (y > 700) { doc.addPage(); y = 50; }
-    const name = `${l.name} — ${l.size}, ${l.colour}${l.custom ? ", with logo" : ""}${l.sample ? " (SAMPLE price)" : ""}\nSKU ${l.sku}`;
+    const name = `${l.name} — ${l.size && l.size !== "One size" ? `${l.size}, ` : ""}${l.colour}${l.custom ? ", with logo" : ""}${l.sample ? " (SAMPLE price)" : ""}\nSKU ${l.sku}`;
     const gst = l.known ? (s.sameState ? `${l.gstRatePct}% (C+S)\n${rs(l.cgst + l.sgst)}` : `${l.gstRatePct}% IGST\n${rs(l.igst)}`) : "not set";
-    const vals = [name, l.hsn || "—", l.qty.toLocaleString("en-IN"), rs(l.unitPaise), l.known ? rs(l.taxable) : "—", gst, rs(l.total)];
-    const hgt = Math.max(doc.heightOfString(name, { width: 166 }), 20);
+    const vals = [name, l.hsn || "—", l.qty.toLocaleString("en-IN"), l.known ? rs(l.taxable) : "—", gst, rs(l.total)];
+    const hgt = Math.max(doc.heightOfString(name, { width: 206 }), 20);
     cols.forEach(([, x, w], k) => doc.text(vals[k], x + 2, y, { width: w - 4, align: k ? "right" : "left" }));
     y += hgt + 8; doc.moveTo(40, y - 4).lineTo(40 + W, y - 4).strokeColor("#e5e5e5").stroke();
   }

@@ -1,3 +1,4 @@
+import { sizeDot } from "../size.js";
 import { useEffect, useMemo, useState } from "react";
 import { api, apiUrl } from "../api.js";
 import { byId, COLOURS, EMAIL, inr2, PHONE, TEL } from "../data.js";
@@ -5,9 +6,10 @@ import { ProductCard } from "../components/ProductCard.jsx";
 import { AddressCard, AddressForm, addrText, useAddressActions } from "../components/Address.jsx";
 import { useStore } from "../store.jsx";
 import { Field, Msg } from "./Auth.jsx";
+import { Track } from "./Track.jsx";
 import { lineImg } from "./Checkout.jsx";
 import { pcs, qtyRules, snapQty } from "./Cart.jsx";
-import { CalIco, CartIco, CheckCircle, ChevLeft, DownloadIco, EditIco, Heart, LogoutIco, OrdersIco, PackageIco, PackageTick, PinIco, Plus, SearchLine, ShieldTick, SupportIco, Truck, UserLine, XCircle } from "../icons.jsx";
+import { CalIco, CartIco, ChevLeft, DownloadIco, EditIco, Heart, LogoutIco, OrdersIco, PinIco, Plus, SearchLine, ShieldTick, SupportIco, UserLine } from "../icons.jsx";
 
 /* Customer account: profile, orders (details, tracking, invoices), addresses, saved list.
    Customers sign in with email codes, so there are no password settings here. */
@@ -25,10 +27,12 @@ export function AccountView({ on, tab = "", sub, sub2, n }) {
   const { user, authReady, logout } = useStore();
   useEffect(() => { if (on && authReady && !user) location.replace("#/login"); }, [on, authReady, user]);
   const t = ["orders", "addresses", "wishlist"].includes(tab) ? tab : "profile";
+  const track = t === "orders" && sub && sub2 === "track";   /* Track Order uses the full width, without the account menu */
   return (
     <section className={on ? "on" : undefined} id="v-account" aria-label="My account"><div className="page wrap acx">
       {on && !authReady && <p className="ck-load">Loading…</p>}
-      {on && user && <div className="acx-grid">
+      {on && user && track && <Track key={`${sub}-${n}`} number={sub} />}
+      {on && user && !track && <div className="acx-grid">
         <aside className="acx-side" aria-label="Account">
           <div className="acx-me"><span className="pm-av lg" aria-hidden="true">{(user.email || "?").charAt(0).toUpperCase()}</span><span><b>{user.name || "Your account"}</b><small>{user.email}</small></span></div>
           <nav className="acx-nav" aria-label="Account sections">
@@ -39,7 +43,7 @@ export function AccountView({ on, tab = "", sub, sub2, n }) {
         <div className="acx-body" key={`${t}-${sub}-${sub2}-${n}`}>
           {t === "profile" && <Profile />}
           {/* key: refetch on every visit — the account view stays mounted between routes */}
-          {t === "orders" && (sub ? (sub2 === "track" ? <Track key={n} number={sub} /> : <OrderDetail key={n} number={sub} />) : <Orders key={n} />)}
+          {t === "orders" && (sub ? <OrderDetail key={n} number={sub} /> : <Orders key={n} />)}
           {t === "addresses" && <Addresses />}
           {t === "wishlist" && <Wishlist />}
         </div>
@@ -50,7 +54,10 @@ export function AccountView({ on, tab = "", sub, sub2, n }) {
 
 /* ---------- My Profile ---------- */
 function Profile() {
-  const { user, setUser, toast } = useStore();
+  const { user, setUser, toast, addrs } = useStore();
+  /* the mobile number here is the Home address's (owner, 19 Dec 2026); the server keeps the same rule */
+  const homes = (addrs || []).filter(a => a.type === "HOME"), home = homes.find(a => a.isDefault) || homes[0];
+  const phone = home?.phone || user.phone;
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ name: user.name || "", phone: user.phone || "", company: user.company || "", gstin: user.gstin || "" });
   const [err, setErr] = useState({}), [msg, setMsg] = useState(null), [busy, setBusy] = useState(false);
@@ -59,11 +66,11 @@ function Profile() {
     e.preventDefault();
     const er = {};
     if (!f.name.trim()) er.name = "Please enter your name.";
-    if (f.phone.trim() && !/^(?:\+?91|0)?[6-9]\d{9}$/.test(f.phone.replace(/[\s()-]/g, ""))) er.phone = "Please enter a valid 10-digit Indian mobile number.";
+    if (!home && f.phone.trim() && !/^(?:\+?91|0)?[6-9]\d{9}$/.test(f.phone.replace(/[\s()-]/g, ""))) er.phone = "Please enter a valid 10-digit Indian mobile number.";
     if (f.gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(f.gstin.trim())) er.gstin = "That GSTIN doesn't look right.";
     setErr(er); if (Object.keys(er).length) return;
     setBusy(true); setMsg(null);
-    try { const r = await api("account/profile", { method: "PATCH", body: f }); setUser(r.user); setEdit(false); toast("Your details are saved.", "Profile updated"); }
+    try { const r = await api("account/profile", { method: "PATCH", body: home ? { ...f, phone: undefined } : f }); setUser(r.user); setEdit(false); toast("Your details are saved.", "Profile updated"); }
     catch (x) { if (x.data?.field && x.data.field in f) setErr({ [x.data.field]: x.message }); else setMsg({ kind: "err", text: x.message }); }
     finally { setBusy(false); }
   };
@@ -79,7 +86,9 @@ function Profile() {
           <form className="pf-form" noValidate onSubmit={save}><Msg m={msg} />
             <div className="af-grid">
               <Field id="pf-n" label="Full name" autoComplete="name" error={err.name} {...b("name")} />
-              <Field id="pf-p" label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" error={err.phone} {...b("phone")} />
+              {home ? <div className="fld"><label htmlFor="pf-p">Mobile number</label><div className="fld-in"><input id="pf-p" type="tel" readOnly aria-describedby="pf-ph" value={home.phone} /></div>
+                <p className="pf-hint" id="pf-ph">From your Home address. Edit that address below to change it.</p></div>
+                : <Field id="pf-p" label="Mobile number" type="tel" inputMode="tel" autoComplete="tel" error={err.phone} {...b("phone")} />}
               <Field id="pf-c" label="Company name (optional)" autoComplete="organization" error={err.company} {...b("company")} />
               <Field id="pf-g" label="GSTIN (optional)" maxLength={15} error={err.gstin} {...b("gstin")} />
             </div>
@@ -89,7 +98,7 @@ function Profile() {
           <dl className="pf-dl">
             <div><dt>Full name</dt><dd>{user.name || "—"}</dd></div>
             <div><dt>Email</dt><dd>{user.email}</dd></div>
-            <div><dt>Mobile number</dt><dd>{user.phone || "—"}</dd></div>
+            <div><dt>Mobile number</dt><dd>{phone || "—"}{!home && !phone && addrs && <small className="pf-hint">Save a Home address to show its number here.</small>}</dd></div>
             <div><dt>Company</dt><dd>{user.company || "—"}</dd></div>
             <div><dt>GSTIN</dt><dd>{user.gstin || "—"}</dd></div>
             <div><dt>Account created</dt><dd>{user.createdAt ? date(user.createdAt) : "—"}</dd></div>
@@ -207,7 +216,7 @@ function Orders() {
                 <span className="od-pills"><span className={`pill st-${o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill pay-${o.paymentStatus.toLowerCase()}`}>{PAY_L[o.paymentStatus] || o.paymentStatus}</span></span></div>
               <div className="od-b">
                 <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
-                <div className="od-names">{o.items.slice(0, 3).map((i, k) => <span key={k}>{i.name} <small>· {i.size} · {pcs(i.qty)}</small></span>)}{o.items.length > 3 && <small>and {o.items.length - 3} more</small>}</div>
+                <div className="od-names">{o.items.slice(0, 3).map((i, k) => <span key={k}>{i.name} <small>· {sizeDot(i.size)}{pcs(i.qty)}</small></span>)}{o.items.length > 3 && <small>and {o.items.length - 3} more</small>}</div>
                 <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{o.deliveryEstimate || "Delivery date confirmed after processing"}</small></div>
               </div>
               <div className="od-acts">
@@ -248,8 +257,8 @@ function OrderDetail({ number }) {
       <p className="od-meta">Placed {when(o.placedAt)}{o.paymentReference && <> · Payment ref {o.paymentReference}</>}</p>
       <div className="acx-card">
         <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />
-          <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{i.size} · {i.colour}{i.custom ? " · with logo" : ""}</small>
-            <small>{pcs(i.qty)} × {money(i.unit)} per piece{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul>
+          <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · with logo" : ""}</small>
+            <small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul>
         <dl className="sum-l">
           <div><dt>Items</dt><dd>{money(o.subtotal)}</dd></div>
           {o.discount > 0 && <div><dt>Discount</dt><dd>−{money(o.discount)}</dd></div>}
@@ -264,64 +273,6 @@ function OrderDetail({ number }) {
         {o.invoice ? <a className="btn btn-o" href={apiUrl(`orders/${N}/invoice.pdf`)} target="_blank" rel="noopener" onClick={() => toast(o.invoice.number, "Invoice downloaded")}><DownloadIco size={19} />Download Invoice</a>
           : <span className="acx-empty">The invoice appears here once HAWK issues it.</span>}
         {o.status !== "CANCELLED" && <a className="btn btn-p" href={`#/account/orders/${N}/track`}>Track Order</a>}
-      </div>
-      <Support number={o.number} />
-    </>
-  );
-}
-
-/* ---------- Order tracking: four stages from the order's real status history ---------- */
-const STAGES = [
-  ["Order Placed", "We've received your order.", PackageTick, ["PENDING"]],
-  ["In Progress", "Your order is being prepared and packed at our factory.", PackageIco, ["CONFIRMED", "PROCESSING", "PACKED"]],
-  ["Dispatched", "Your order has left our factory.", Truck, ["SHIPPED"]],
-  ["In Transit", "Your parcel is on its way to you.", Truck, ["IN_TRANSIT"]],
-  ["Delivered", "Your order has been delivered.", CheckCircle, ["DELIVERED"]],
-];
-/* a new order has already finished stage 1; the next stage is the one we are waiting on */
-const RANK = { PENDING: 0, CONFIRMED: 1, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 3, DELIVERED: 4 };
-function Track({ number }) {
-  const [o, e] = useOrder(number);
-  if (e) return <><Back /><div className="form-msg err" role="alert">{e}</div></>;
-  if (!o) return <><Back /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
-  const cancelled = o.status === "CANCELLED", at = RANK[o.status] ?? 0, cur0 = o.status === "PENDING" ? 1 : at;
-  const firstAt = sts => o.history.find(h => sts.includes(h.status))?.at;
-  const t = o.tracking || {};
-  return (
-    <>
-      <Back />
-      <h1 className="acx-h">Track <em>Order</em></h1>
-      <p className="od-meta">Order {o.number} · placed {date(o.placedAt)}</p>
-      <div className="tr-grid">
-        <div className="acx-card">
-          {cancelled ? (
-            <div className="tr-cancel" role="status"><XCircle size={30} /><span><b>This order was cancelled</b><small>{firstAt(["CANCELLED"]) ? when(firstAt(["CANCELLED"])) : ""}{o.paymentStatus === "REFUNDED" ? " · Refunded" : o.paymentStatus === "PAID" ? " · Our team will contact you about the refund." : ""}</small></span></div>
-          ) : (
-            <ol className="tl" aria-label="Order progress">
-              {STAGES.map(([title, desc, Ico, sts], i) => {
-                const done = i <= at, cur = i === cur0;
-                const ts = firstAt(sts) || (i === 0 && o.placedAt) || (i === 2 && t.dispatchedAt) || null;
-                return (
-                  <li key={title} className={[done && "done", cur && "cur"].filter(Boolean).join(" ") || undefined} aria-current={cur ? "step" : undefined}>
-                    <span className="tl-i" aria-hidden="true"><Ico size={20} /></span>
-                    <span><b>{title}</b><small>{done ? desc : cur ? "Waiting for our team to start preparing your order." : "Upcoming"}</small>{done && ts && <time>{when(ts)}</time>}</span>
-                  </li>);
-              })}
-            </ol>
-          )}
-        </div>
-        <div className="tr-side">
-          <div className="acx-card">
-            <p className="sum-d"><CalIco size={20} /><span><small>Estimated delivery</small><b>{t.expectedDeliveryAt ? date(t.expectedDeliveryAt) : o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>
-            {(t.carrier || t.number) ? <dl className="pf-dl">
-              {t.carrier && <div><dt>Courier</dt><dd>{t.carrier}</dd></div>}
-              {t.number && <div><dt>Tracking ID</dt><dd>{t.number}</dd></div>}
-              {t.url && /^https?:\/\//.test(t.url) && <div><dt>Courier tracking</dt><dd><a href={t.url} target="_blank" rel="noopener noreferrer">Open courier tracking →</a></dd></div>}
-            </dl> : <p className="acx-empty">Courier details appear here once your order is dispatched.</p>}
-          </div>
-          <div className="acx-card"><h2>Shipping address</h2><Addr a={o.shippingAddress} /></div>
-          <div className="acx-card"><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={lineImg(i.slug, i.colour)} alt="" loading="lazy" /><span><b>{i.name}</b><small>{i.size} · {pcs(i.qty)}</small></span></li>)}</ul></div>
-        </div>
       </div>
       <Support number={o.number} />
     </>

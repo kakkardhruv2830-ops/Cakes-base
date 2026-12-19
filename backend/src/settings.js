@@ -49,6 +49,8 @@ export const DEFAULTS = {
   invoice: { logoUrl: "", legalName: "", address: "", gstin: "", prefix: "", terms: "", bankDetails: "", footer: "", signatureUrl: "" },
   smtp: { enabled: false, host: "", port: 587, encryption: "STARTTLS", user: "", pass: "", fromName: "", fromEmail: "", replyTo: "",
     lastTestAt: null, lastTestOk: null, lastTestError: "", lastSuccessAt: null },
+  /* which emails go out (Admin → Settings → Email & SMTP). Login codes and messages an admin sends by hand are always on. */
+  emails: { order_confirmed: true, order_in_progress: true, order_out_for_delivery: true, order_delivered: true, order_updates: true, admin_orders: true },
 };
 export async function get(key) {
   const v = await getSetting(key);

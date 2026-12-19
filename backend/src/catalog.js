@@ -11,6 +11,9 @@ export const productInclude = {
   variants: true,
   tiers: true,
 };
+/* products without a size choice keep one hidden size with this name (see frontend/src/size.js) */
+export const ONE_SIZE = "One size";
+export const spSize = s => (s && s !== ONE_SIZE ? ` ${s}` : "");
 export const MAX_QTY = 100000;
 
 /* allowed piece counts for a size: tiered → the steps that have a price; flat → fixed steps or null (free count) */
@@ -28,20 +31,20 @@ export function priceLine(p, size, colour, qty) {
   const colourKey = p.mixedColours ? "mixed" : colour;
   if (!p.mixedColours && !p.colours.some(c => c.colourKey === colour)) throw new Error(`That colour isn't available for ${p.name}.`);
   const v = p.variants.find(x => x.sizeLabel === size && x.colourKey === colourKey);
-  if (!v || !v.active) throw new Error(`${p.name} ${size} isn't available right now.`);
+  if (!v || !v.active) throw new Error(`${p.name}${spSize(size)} isn't available right now.`);
   qty = Number(qty);
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) throw new Error("Please choose a valid quantity.");
   const steps = stepsFor(p, size);
   const min = v.minQty ?? p.minQty, max = v.maxQty ?? p.maxQty, inc = Math.max(1, p.qtyIncrement || 1);
-  if (steps && !steps.includes(qty)) throw new Error(`${p.name} ${size} is sold in ${steps.join(", ")} pieces.`);
-  if (!steps && qty < min) throw new Error(`The minimum for ${p.name} ${size} is ${min} pieces.`);
+  if (steps && !steps.includes(qty)) throw new Error(`${p.name}${spSize(size)} is sold in ${steps.join(", ")} pieces.`);
+  if (!steps && qty < min) throw new Error(`The minimum for ${p.name}${spSize(size)} is ${min} pieces.`);
   if (!steps && inc > 1 && (qty - min) % inc) throw new Error(`${p.name} is sold in steps of ${inc} pieces (from ${min}).`);
-  if (max && qty > max) throw new Error(`The most you can order online for ${p.name} ${size} is ${max} pieces. Please call us for larger orders.`);
+  if (max && qty > max) throw new Error(`The most you can order online for ${p.name}${spSize(size)} is ${max} pieces. Please call us for larger orders.`);
   let unit;
   if (p.priceMode === "TIERED") unit = p.tiers.find(t => t.sizeLabel === size && t.qty === qty)?.unitPricePaise;
   else unit = v.pricePaise ?? p.flatPricePaise;
-  if (unit == null) throw new Error(`${p.name} ${size} has no price yet — please ask us for a quote.`);
-  if (v.trackStock && v.stock - v.reserved < qty) throw new Error(v.stock - v.reserved > 0 ? `Only ${v.stock - v.reserved} pieces of ${p.name} ${size} are in stock.` : `${p.name} ${size} is out of stock.`);
+  if (unit == null) throw new Error(`${p.name}${spSize(size)} has no price yet — please ask us for a quote.`);
+  if (v.trackStock && v.stock - v.reserved < qty) throw new Error(v.stock - v.reserved > 0 ? `Only ${v.stock - v.reserved} pieces of ${p.name}${spSize(size)} are in stock.` : `${p.name}${spSize(size)} is out of stock.`);
   return { variant: v, unitPaise: unit, qty, lineTotalPaise: unit * qty, colourKey };
 }
 
@@ -57,7 +60,8 @@ export function publicProduct(p) {
   try { const l = priceLine(p, size, p.mixedColours ? "mixed" : p.colours[0]?.colourKey, firstN); entry = { size, n: firstN, u: l.unitPaise / 100, total: l.lineTotalPaise / 100 }; }
   catch { /* no price at the entry point */ }
   const img = {}, more = [];
-  for (const i of p.images) { if (i.colourKey) img[i.colourKey] ??= i.url; else more.push(i.fill ? [i.url, i.caption, 1] : [i.url, i.caption]); }
+  /* the first photo of a colour is its main photo; its other photos go in the gallery as [url, caption, fill, colour] */
+  for (const i of p.images) { if (i.colourKey && !img[i.colourKey]) img[i.colourKey] = i.url; else more.push([i.url, i.caption, i.fill ? 1 : 0, i.colourKey]); }
   return {
     id: p.slug, cat: p.category.name, name: p.name, short: p.short, desc: p.description, range: p.rangeText,
     sizes: p.sizes.map(s => [s.label, s.sub]), colours: p.colours.map(c => c.colourKey), mixed: p.mixedColours || undefined,
@@ -112,3 +116,11 @@ export function taxOf(lines) {
   return { taxPaise, taxAddedPaise, taxKnown: known };
 }
 export const stripPrivate = q => ({ ...q, lines: q.lines.map(({ _p, _l, ...rest }) => rest) });
+
+/* photo for each order line: the variant's own, else the first in its colour, else the product's first */
+export const thumbs = async items => {
+  const ids = [...new Set(items.map(i => i.productId).filter(Boolean))], vids = [...new Set(items.map(i => i.variantId).filter(Boolean))];
+  const [ps, vs] = await Promise.all([db.product.findMany({ where: { id: { in: ids } }, include: { images: { orderBy: { sortOrder: "asc" } } } }), db.productVariant.findMany({ where: { id: { in: vids } } })]);
+  const P = Object.fromEntries(ps.map(p => [p.id, p])), V = Object.fromEntries(vs.map(v => [v.id, v]));
+  return i => { const v = V[i.variantId], p = P[i.productId]; return v?.imageUrl || p?.images.find(x => x.colourKey && x.colourKey === v?.colourKey)?.url || p?.images.find(x => x.colourKey)?.url || p?.images[0]?.url || ""; };
+};

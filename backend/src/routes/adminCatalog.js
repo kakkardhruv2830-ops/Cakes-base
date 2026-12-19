@@ -61,12 +61,15 @@ export const adminProduct = p => ({
 });
 catalog.get("/products", requireAdmin("products:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), st = String(req.query.status || "");
-  const ps = await db.product.findMany({ where: { ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { slug: { contains: q, mode: "insensitive" } }, { sku: { contains: q.toUpperCase(), mode: "insensitive" } }, { variants: { some: { sku: { contains: q.toUpperCase(), mode: "insensitive" } } } }] } : {}),
-    ...(st ? { status: st } : { status: { not: "ARCHIVED" } }), ...(req.query.category ? { categoryId: +req.query.category } : {}) },
-    include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: true, tiers: true, sizes: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
-  res.json({ products: ps.map(p => ({ id: p.id, slug: p.slug, name: p.name, category: p.category.name, status: p.status, available: p.available, featured: p.featured, bestSeller: p.bestSeller,
-    priceMode: p.priceMode, priceIsSample: p.priceIsSample, flatPrice: money(p.flatPricePaise), image: p.images.find(i => i.colourKey)?.url || p.images[0]?.url || "", variantCount: p.variants.filter(v => v.active).length,
-    sizes: p.sizes.length, updatedAt: p.updatedAt })) });
+  const ps = await db.product.findMany({ where: { ...(st ? { status: st } : { status: { not: "ARCHIVED" } }), ...(req.query.category ? { categoryId: +req.query.category } : {}) },
+    include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: true, tiers: true, sizes: true, colours: { orderBy: { sortOrder: "asc" } } }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  /* one row per colour, like separate products; drum boards are sold as mixed packs, so they stay one row */
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = ps.flatMap(p => (p.mixedColours || !p.colours.length ? [""] : p.colours.map(c => c.colourKey)).map(colour => ({ p, colour, vs: colour ? p.variants.filter(v => v.colourKey === colour) : p.variants })))
+    .filter(r => { const t = [r.p.name, r.p.slug, r.p.sku, r.colour, ...r.vs.map(v => v.sku)].join(" ").toLowerCase(); return words.every(w => t.includes(w)); });
+  res.json({ products: rows.map(({ p, colour, vs }) => ({ key: `${p.id}-${colour}`, colour, coloursCount: p.mixedColours ? 1 : p.colours.length, id: p.id, slug: p.slug, name: p.name, category: p.category.name, status: p.status, available: p.available, featured: p.featured, bestSeller: p.bestSeller,
+    priceMode: p.priceMode, priceIsSample: p.priceIsSample, flatPrice: money(p.flatPricePaise), image: (p.images.find(i => colour ? i.colourKey === colour : i.colourKey) || p.images.find(i => i.colourKey) || p.images[0])?.url || "", variantCount: vs.filter(v => v.active).length,
+    sizes: new Set(vs.filter(v => v.active).map(v => v.sizeLabel)).size, updatedAt: p.updatedAt })) });
 }));
 catalog.get("/products/:id", requireAdmin("products:read"), h(async (req, res) => {
   const p = await db.product.findUnique({ where: { id: id(req) }, include: productInclude }); if (!p) throw notFound("Product not found");
@@ -214,7 +217,8 @@ catalog.post("/products/:id/images", requireAdmin("products:write"), memUpload(1
     const url = await saveImage(f.buffer, "photo");
     /* the first photo of a product without a primary photo becomes the primary one */
     const ck = colourKey || (first && k === 0 ? (p.mixedColours ? "mixed" : p.colours[0]?.colourKey || "") : "");
-    if (ck) await db.productImage.updateMany({ where: { productId: p.id, colourKey: ck }, data: { colourKey: "" } });
+    /* becomes the colour's main photo; the colour's other photos stay with it, further down */
+    if (ck) await db.productImage.updateMany({ where: { productId: p.id }, data: { sortOrder: { increment: 1 } } });
     await db.productImage.create({ data: { productId: p.id, url, colourKey: ck, alt: String(alts[k] || "").slice(0, 160), caption: String(req.body.caption || "").slice(0, 120), sortOrder: ck ? 0 : ++order } });
   }
   await logActivity(req, "product.images_upload", "product", p.id, `${req.files.length} photo(s)`);
@@ -225,7 +229,6 @@ catalog.put("/images/:id", requireAdmin("products:write"), h(async (req, res) =>
   const img = await db.productImage.findUnique({ where: { id: id(req) }, include: { product: { include: { colours: { orderBy: { sortOrder: "asc" } } } } } }); if (!img) throw notFound();
   const { primary, ...data } = b;
   if (primary) data.colourKey = img.colourKey || (img.product.mixedColours ? "mixed" : img.product.colours[0]?.colourKey || "");
-  if (data.colourKey) await db.productImage.updateMany({ where: { productId: img.productId, colourKey: data.colourKey, NOT: { id: img.id } }, data: { colourKey: "" } });
   if (primary) await db.productImage.updateMany({ where: { productId: img.productId, NOT: { id: img.id } }, data: { sortOrder: { increment: 1 } } });
   const i = await db.productImage.update({ where: { id: img.id }, data: { ...data, ...(primary ? { sortOrder: 0 } : {}) } });
   await logActivity(req, "product.image_update", "product", img.productId, b); res.json({ image: i });
@@ -253,10 +256,10 @@ catalog.get("/inventory", requireAdmin("inventory:read"), h(async (req, res) => 
     ...(req.query.category ? { categoryId: +req.query.category } : {}), ...(req.query.avail === "on" ? { available: true } : req.query.avail === "off" ? { available: false } : {}) },
     include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: { orderBy: { id: "asc" } }, tiers: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
   const rows = ps.map(p => {
-    const vs = p.variants.filter(v => v.active).map(v => variantOut(v, p)), tr = vs.filter(v => v.trackStock);
+    const vs = p.variants.filter(v => v.active).map(v => ({ ...variantOut(v, p), image: v.imageUrl || p.images.find(i => i.colourKey === v.colourKey)?.url || "" })), tr = vs.filter(v => v.trackStock);
     const state = !tr.length ? "untracked" : tr.some(v => v.state === "out") ? (tr.every(v => v.state === "out") ? "out" : "low") : tr.some(v => v.state === "low") ? "low" : "in";
     const prices = p.priceMode === "TIERED" ? p.tiers.map(t => t.unitPricePaise) : vs.map(v => v.effectivePrice == null ? null : v.effectivePrice * 100).filter(x => x != null);
-    return { id: p.id, slug: p.slug, name: p.name, category: p.category.name, categoryId: p.categoryId, status: p.status, available: p.available, image: p.images.find(i => i.colourKey)?.url || p.images[0]?.url || "",
+    return { id: p.id, slug: p.slug, name: p.name, category: p.category.name, categoryId: p.categoryId, status: p.status, shape: p.shape, available: p.available, image: p.images.find(i => i.colourKey)?.url || p.images[0]?.url || "",
       sku: p.sku, priceMode: p.priceMode, priceIsSample: p.priceIsSample, priceMin: prices.length ? Math.min(...prices) / 100 : null, priceMax: prices.length ? Math.max(...prices) / 100 : null,
       minQty: p.minQty, maxQty: p.maxQty, stock: tr.reduce((s, v) => s + v.stock, 0), reserved: tr.reduce((s, v) => s + v.reserved, 0), availableStock: tr.reduce((s, v) => s + v.available, 0),
       tracked: tr.length, state, variants: vs };
@@ -269,6 +272,28 @@ catalog.get("/inventory", requireAdmin("inventory:read"), h(async (req, res) => 
     inStock: all.filter(p => p.available && p.status === "PUBLISHED" && p.variants.length && !p.variants.every(v => v.trackStock && avail(v) <= 0)).length,
     trackedVariants: all.reduce((s, p) => s + p.variants.filter(v => v.trackStock).length, 0) };
   res.json({ summary, products: filtered.slice((page - 1) * size, page * size), total: filtered.length, page, size, pages: Math.max(1, Math.ceil(filtered.length / size)) });
+}));
+/* the stock list: one row per thing on the shelf (product + size + colour), e.g. 5" Round Cake Base, Gold */
+catalog.get("/inventory/items", requireAdmin("inventory:read"), h(async (req, res) => {
+  const size = [10, 20, 50, 100].includes(+req.query.size) ? +req.query.size : 20, page = Math.max(1, +req.query.page || 1), f = req.query;
+  const ps = await db.product.findMany({ where: { status: { not: "ARCHIVED" } }, include: productInclude, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  const rows = ps.flatMap(p => {
+    const si = new Map(p.sizes.map((x, i) => [x.label, i])), ci = new Map(p.colours.map((x, i) => [x.colourKey, i]));
+    return p.variants.filter(v => v.active || (si.has(v.sizeLabel) && (p.mixedColours || ci.has(v.colourKey))))   // switched-off items stay listed so they can be switched on again
+      .sort((x, y) => (ci.get(x.colourKey) ?? 99) - (ci.get(y.colourKey) ?? 99) || (si.get(x.sizeLabel) ?? 99) - (si.get(y.sizeLabel) ?? 99))
+      .map(v => ({ ...variantOut(v, p), productId: p.id, slug: p.slug, name: p.name, category: p.category.name, categoryId: p.categoryId, status: p.status, productAvailable: p.available,
+          image: v.imageUrl || (p.images.find(i => i.colourKey === v.colourKey) || p.images.find(i => i.colourKey) || p.images[0])?.url || "" }));
+  });
+  /* search: every word must match; a number means exactly that size, so "5 round gold" doesn't bring up 15" */
+  const q = String(f.q || "").trim().toLowerCase(), words = q.split(/[^a-z0-9]+/).filter(Boolean);
+  const hit = r => { if (!q || r.sku.toLowerCase().includes(q)) return true;
+    const t = `${r.size} ${r.name} ${r.colour} ${r.category} ${r.sku}`.toLowerCase().split(/[^a-z0-9]+/);
+    return words.every(w => t.some(x => /^\d+$/.test(w) ? x.startsWith(w) && !/^\d/.test(x.slice(w.length)) : x.startsWith(w))); };
+  const on = r => r.active && r.productAvailable;
+  const list = rows.filter(r => hit(r) && (!f.category || r.categoryId === +f.category) && (!f.colour || r.colour === f.colour) && (!f.stock || r.state === f.stock) && (!f.avail || on(r) === (f.avail === "on")));
+  const n = k => rows.filter(r => r.state === k).length;
+  res.json({ summary: { total: rows.length, in: n("in"), low: n("low"), out: n("out"), untracked: n("untracked"), pieces: rows.reduce((t, r) => t + (r.trackStock ? r.available : 0), 0) },
+    colours: [...new Set(rows.map(r => r.colour))], items: list.slice((page - 1) * size, page * size), total: list.length, page, size, pages: Math.max(1, Math.ceil(list.length / size)) });
 }));
 const REASONS = { add: "RESTOCK", remove: "REMOVE", damaged: "DAMAGED", set: "CORRECTION" };
 catalog.post("/inventory/:id/adjust", requireAdmin("inventory:write"), h(async (req, res) => {
@@ -296,19 +321,19 @@ catalog.post("/inventory/:id/adjust", requireAdmin("inventory:write"), h(async (
   res.json({ variant: variantOut(r.after) });
 }));
 catalog.post("/inventory/bulk", requireAdmin("inventory:write"), h(async (req, res) => {
-  const b = parse(z.object({ productIds: z.array(z.number().int()).min(1, "Select products first.").max(500), action: z.enum(["available", "unavailable", "track", "untrack", "lowStockAt", "add"]),
+  const b = parse(z.object({ variantIds: z.array(z.number().int()).min(1, "Select items first.").max(500), action: z.enum(["available", "unavailable", "track", "untrack", "lowStockAt", "add"]),
     value: z.coerce.number().int().min(0).max(1e7).optional(), note: z.string().trim().max(200).optional().default("") }), req.body);
   let n = 0;
-  if (b.action === "available" || b.action === "unavailable") n = (await db.product.updateMany({ where: { id: { in: b.productIds } }, data: { available: b.action === "available" } })).count;
+  if (b.action === "available" || b.action === "unavailable") n = (await db.productVariant.updateMany({ where: { id: { in: b.variantIds } }, data: { active: b.action === "available" } })).count;
   else if (b.action === "add") {
-    if (!b.value) throw bad("Enter how many pieces to add to each variant.");
+    if (!b.value) throw bad("Enter how many pieces to add to each item.");
     await db.$transaction(async tx => {
-      const vs = await tx.productVariant.findMany({ where: { productId: { in: b.productIds }, active: true } });
+      const vs = await tx.productVariant.findMany({ where: { id: { in: b.variantIds } } });
       for (const v of vs) { const nv = await tx.productVariant.update({ where: { id: v.id }, data: { stock: { increment: b.value }, trackStock: true } });
         await tx.inventoryTransaction.create({ data: { variantId: v.id, delta: b.value, stockAfter: nv.stock, reason: "RESTOCK", note: b.note || "Bulk stock add", adminId: req.user.id } }); n++; }
     });
-  } else n = (await db.productVariant.updateMany({ where: { productId: { in: b.productIds }, active: true }, data: b.action === "lowStockAt" ? { lowStockAt: b.value ?? 0 } : { trackStock: b.action === "track" } })).count;
-  await logActivity(req, "inventory.bulk", "product", b.productIds.join(","), b); res.json({ ok: true, updated: n });
+  } else n = (await db.productVariant.updateMany({ where: { id: { in: b.variantIds } }, data: b.action === "lowStockAt" ? { lowStockAt: b.value ?? 0 } : { trackStock: b.action === "track" } })).count;
+  await logActivity(req, "inventory.bulk", "variant", b.variantIds.join(","), b); res.json({ ok: true, updated: n });
 }));
 catalog.get("/inventory/:id/history", requireAdmin("inventory:read"), h(async (req, res) => {
   const rows = await db.inventoryTransaction.findMany({ where: { variantId: id(req) }, orderBy: { createdAt: "desc" }, take: 200 });

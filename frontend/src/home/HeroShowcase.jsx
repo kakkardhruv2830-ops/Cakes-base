@@ -71,12 +71,12 @@ function ShowCard({ item }) {
             <button key={z} type="button" aria-pressed={i === ci} onClick={() => setCi(i)}>{z.replace(" ", "")}</button>
           ))}
         </div>
-        <p className="sx-price">From <b>{inr(p.from)}</b> / piece <span className="sample">SAMPLE</span></p>
+        <p className="sx-price"><b>{inr(p.from * 2)}</b> for 2 pieces <span className="sample">SAMPLE</span></p>
         <div className="sx-btns">
           <button className="btn btn-p sx-add" type="button" onClick={e => addToCart({ id: p.id, size, colour: item.colour, packs: 2 }, e.currentTarget)}>
             <CartIco size={18} w={2} /> Add to Cart
           </button>
-          <a className="btn btn-o sx-quote" href="#/s/bulk" onClick={() => setQuoteMsg(`Quote request: ${p.name} — ${size}`)}>Request a Quote</a>
+          <a className="btn btn-o sx-quote" href="#/s/bulk" onClick={() => setQuoteMsg(`Quote request: ${p.name} — ${size}`)}>Bulk Orders</a>
         </div>
       </div>
     </article>
@@ -99,7 +99,7 @@ export function HeroShowcase() {
               <p className="hz-lead">Food-grade paper and board products for bakeries and food businesses — cake &amp; pastry bases, drum boards and paper containers.</p>
               <div className="hz-cta">
                 <a className="btn btn-p" href="#/s/range">Explore Range</a>
-                <a className="btn btn-o" href="#/s/bulk" onClick={() => setQuoteMsg("Quote request: white and kraft paper containers")}>Request a Quote</a>
+                <a className="btn btn-o" href="#/s/bulk" onClick={() => setQuoteMsg("Quote request: white and kraft paper containers")}>Bulk Orders</a>
               </div>
             </div>
             <Art art={HERO_ART} cls="hz-art" eager />

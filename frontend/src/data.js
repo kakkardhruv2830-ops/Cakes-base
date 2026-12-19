@@ -2,7 +2,7 @@
    DATA — names, descriptions, sizes, colours and "from" prices carried
    over unchanged from the existing storefront / 2026–27 catalogue.
    ===================================================================== */
-export const COLOURS={gold:{n:"Gold",c:"radial-gradient(circle at 30% 30%,#f2d68a,#c39535)",note:"Foil top"},white:{n:"White",c:"#f3f1ec"},black:{n:"Black",c:"#17171a"},natural:{n:"Natural",c:"#cdae88"},
+export const COLOURS={gold:{n:"Gold",c:"radial-gradient(circle at 30% 30%,#efb93f,#d09112)",note:"Foil top"},white:{n:"White",c:"#f3f1ec"},black:{n:"Black",c:"#17171a"},natural:{n:"Natural",c:"#cdae88"},
   silver:{n:"Silver",c:"radial-gradient(circle at 30% 30%,#f2f3f5,#a3a7b0)"},rosegold:{n:"Rose gold",c:"radial-gradient(circle at 30% 30%,#e2b5b7,#a66e78)"},kraft:{n:"Kraft",c:"#b8895a"},
   mixed:{n:"Mixed colours",c:"conic-gradient(#e2b5b7 0 25%,#c39535 0 50%,#a3a7b0 0 75%,#f3f1ec 0)"}};
 export const A="assets/";
@@ -13,20 +13,23 @@ export const CATS=["All"];
 export const FACTS=[["Food-grade board","Made for direct contact with food."],["Strong & rigid","Stays flat under heavy and tiered cakes."],["Custom printing","Your bakery’s logo on bases and boards."],["Bulk supply","Wholesale quantities for trade buyers."]];
 /* home: tabbed families — every line is taken from the product data above */
 export const RANGE=[
- {label:"Cake Bases",meta:"3 PRODUCTS · LOGO PRINT",desc:"MDF bases in gold, white and black — round and square 5″–16″, and with a handle 6″–10″.",img:"mdf-square-gold",bg:"#F5EEDF",thumbs:["mdf-disc-gold","mdf-disc-black","mdf-handle-gold","mdf-square-gold"],href:"#/products/Cake Bases"},
- {label:"Pastry Bases",meta:"4 SHAPES",desc:"Small boards for slices, tarts and mini cakes — rectangle, square, round and triangle.",img:"pr-round-gold",bg:"#F6F0D9",thumbs:["pr-rect-gold","pastry-square","pr-round-gold","pr-tri-gold"],href:"#/products/Pastry Bases"},
- {label:"Drum Boards",meta:"20 – 40 CM · FOIL TOP",desc:"Thick, sturdy boards for heavy, tall and tiered cakes, with a foil top that wraps over the edge. Supplied in mixed colours.",img:"drum-silver-angle",bg:"#F2E6EA",thumbs:["drum-rosegold","drum-gold","drum-silver"],href:"#/products/Drum Boards"},
- {label:"Kraft Containers",meta:"750 · 1250 ML · TRANSPARENT LID",desc:"Kraft paper containers with transparent lids for takeaway and delivery of salads, rice bowls, noodles and curries.",img:"kraft-group-hi",bg:"#F2E7D6",thumbs:["kraft-bowl-clear","kraft-ever"],href:"#/product/kraft-paper-container"},
- {label:"White Containers",meta:"250 – 750 ML · TRANSPARENT LID",desc:"Clean white paper containers with a transparent lid — for dips, sides, dal, raita, curries, biryani and desserts.",img:"kraft-bowl-clear",bg:"#E6EFF4",thumbs:["kraft-bowl-clear"],href:"#/product/white-paper-container"}];
-export const CMP={kraft:{id:"kraft-paper-container",name:"Kraft Paper Container",short:"kraft",img:"kraft-bowl-clear",bg:"#F5EFE6",sizes:"750 ml · 1250 ml",lid:"Transparent Lid",use:"Salads, rice & noodle bowls, curries",logo:"No"},
- white:{id:"white-paper-container",name:"White Paper Container",short:"white",img:"kraft-bowl-clear",bg:"#EEF4F7",sizes:"250 · 350 · 500 · 750 ml",lid:"Transparent Lid",use:"Dips, sides, dal, raita, biryani, desserts",logo:"No"}};
-export const TILTS=[["gold","Gold round","tilt-gold-round"],["black-sq","Black square","tilt-black-square"],["handle","Gold handle","tilt-gold-handle"],["gold-sq","Gold square","tilt-gold-square"]];
+ {label:"Cake Bases",meta:"3 PRODUCTS · LOGO PRINT",desc:"MDF bases in gold, white and black — round, square, and round with a thumb, all 5″–16″.",img:"hw-square-pair-foil",bg:"#F5EEDF",thumbs:["hw-round-gold-foil","hw-round-black-flat","hw-handle-gold","hw-square-gold-foil"],href:"#/products/Cake Bases"},
+ {label:"Pastry Bases",meta:"4 SHAPES",desc:"Small boards for slices, tarts and mini cakes — rectangle, square, round and triangle.",img:"hw-pround-gold-front",bg:"#F6F0D9",thumbs:["hw-prect-white-front","hw-psquare-gold-front","hw-pround-gold-front","hw-ptri-black"],href:"#/products/Pastry Bases"},
+ {label:"Drum Boards",meta:"20 – 40 CM · FOIL TOP",desc:"Thick, sturdy boards for heavy, tall and tiered cakes, with a foil top that wraps over the edge. Supplied in mixed colours.",img:"hw-drum-silver",bg:"#F2E6EA",thumbs:["hw-drum-rosegold","hw-drum-gold","hw-drum-silver"],href:"#/products/Drum Boards"},
+ {label:"Kraft Containers",meta:"750 · 1250 ML · TRANSPARENT LID",desc:"Kraft paper containers with transparent lids for takeaway and delivery of salads, rice bowls, noodles and curries.",img:"hw-kraft-open",bg:"#F2E7D6",thumbs:["hw-kraft-closed","hw-kraft-large"],href:"#/product/kraft-paper-container"},
+ {label:"White Containers",meta:"250 – 750 ML · TRANSPARENT LID",desc:"Clean white paper containers with a transparent lid — for dips, sides, dal, raita, curries, biryani and desserts.",img:"hw-white-closed",bg:"#E6EFF4",thumbs:["hw-white-wide","hw-white-set"],href:"#/product/white-paper-container"}];
+export const CMP={kraft:{id:"kraft-paper-container",name:"Kraft Paper Container",short:"kraft",img:"hw-kraft-closed",bg:"#F5EFE6",sizes:"750 ml · 1250 ml",lid:"Transparent Lid",use:"Salads, rice & noodle bowls, curries",logo:"No"},
+ white:{id:"white-paper-container",name:"White Paper Container",short:"white",img:"hw-white-closed",bg:"#EEF4F7",sizes:"250 · 350 · 500 · 750 ml",lid:"Transparent Lid",use:"Dips, sides, dal, raita, biryani, desserts",logo:"No"}};
+export const TILTS=[["gold","Gold round","tilt-gold-round"],["black-sq","Black square","tilt-black-square"],["handle","Gold with thumb","tilt-gold-handle"],["gold-sq","Gold square","tilt-gold-square"]];
 export const CARD_BG={"Cake Bases":"#F7F3EA","Pastry Bases":"#F7F3EA","Drum Boards":"#F4F1F3","kraft-paper-container":"#F5EFE6","white-paper-container":"#F3F6F9"};
 
 export const CAT_L={};
 export const SF=[["All","All"]];
 
 export const byId=id=>P.find(p=>p.id===id);
+/* renamed web addresses: old links and carts saved in a browser move to the new one */
+const RENAMED={"cake-base-with-handle":"cake-base-with-thumb"};
+export const newId=id=>RENAMED[id]||id;
 /* extra genuine catalogue photos per product (angles, stacks, sets, food in the containers): more:[[file, caption, fill?]]; fill=1 for full-frame photos with their own background (owner photos, confirmed 15 Dec 2026) */
 /* a photo reference: bare catalogue name → assets/<name>.webp; uploaded photos come as /uploads/<file> */
 export const src=n=>!n?"":/^(\/|https?:)/.test(n)?n:A+n+".webp";
@@ -34,7 +37,12 @@ export const imgOf=(p,c)=>src(p.img[c]||Object.values(p.img)[0]);
 /* rupees: whole numbers stay whole, anything with paise shows two decimals */
 export const inr=n=>{n=Math.round(n*100)/100;return "₹"+n.toLocaleString("en-IN",Number.isInteger(n)?undefined:{minimumFractionDigits:2,maximumFractionDigits:2})};
 export const inr2=n=>"₹"+(Math.round(n*100)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-export const defOf=p=>({size:(p.entry?.size)||p.sizes[p.tiered||p.sizes.length<=4?0:3][0],colour:p.mixed?"mixed":p.colours[0]});
+/* the colour each product starts in, so the range shows a mix of white, gold and black (owner, 19 Dec 2026).
+   The card photo, quick add and the product page all use it. The product's first colour is used instead when
+   this one is missing, switched off, or colours have their own prices (the card price is the first colour's). */
+const START={"round-cake-base":"gold","square-cake-base":"white","cake-base-with-thumb":"black","rectangle-pastry-base":"white","square-pastry-base":"gold","round-pastry-base":"gold","triangle-pastry-base":"black"};
+export const defOf=p=>{const size=(p.entry?.size)||p.sizes[p.tiered||p.sizes.length<=4?0:3][0],c=START[p.id];
+  return{size,colour:p.mixed?"mixed":c&&p.colours.includes(c)&&p.img[c]&&!p.vp&&!isOffline(p,size,c)?c:p.colours[0]}};
 const FORCE=new URLSearchParams(location.search).has("motion");
 /* Owner's choice: full motion everywhere, including the scroll-driven hero video, even when the
    device asks for reduced motion. Set to true to bring back the still, reduced-motion layout. */
@@ -48,7 +56,6 @@ export const isReal=p=>!p.sample;
 /* quantity steps for a product and size (null = free piece count, min p.minQty) */
 export const tiersOf=(p,size)=>{const s=p.steps||{};return s[size]??s[defOf(p).size]??null};
 export const unitOf=(p,n=2)=>n===1?"piece":"pieces";
-export const perOf=()=>"piece";
 export const minOf=p=>p.minQty||2;
 export const startQty=(p,size)=>{const t=tiersOf(p,size??defOf(p).size);return t&&t.length?t[0]:minOf(p)};
 /* a valid quantity: an exact step, else the biggest step below it, else the first step */
@@ -95,8 +102,8 @@ export async function loadCatalog(){
    x/y: offset from the photo centre as a fraction of its width/height; s: width in % of the photo; r: degrees. */
 export const LOGO_SPOT={
   "round-cake-base":     {logo:{x:0,y:.24,s:18},         text:{x:0,y:.37,s:36}},
-  "square-cake-base":    {logo:{x:.26,y:.1,s:14},         text:{x:.26,y:.23,s:26}},
-  "cake-base-with-handle": {logo:{x:.32,y:.38,s:10,r:-40}, text:{x:-.04,y:.25,s:32}}
+  "square-cake-base":    {logo:{x:.3,y:.24,s:16},         text:{x:.3,y:.37,s:28}},
+  "cake-base-with-thumb": {logo:{x:.35,y:.335,s:9,r:-50}, text:{x:-.04,y:.25,s:32}}
 };
 /* Contact details: these defaults are replaced at start-up by the ones saved in Admin › Settings › General
    (GET /api/site). WHATSAPP is digits only ("" = not set). */

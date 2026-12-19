@@ -13,7 +13,7 @@
 .au{padding:14px 0 28px}
 
 /* ---------- grid ---------- */
-.au-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;max-width:1440px;margin:0 auto;padding:0 20px}
+.au-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;max-width:2200px;margin:0 auto;padding:0 20px}
 .au-show{display:grid;justify-items:center;min-width:0}
 .au-intro{display:none;text-align:center}
 .au-side{display:grid;justify-items:center;align-content:start;gap:16px;min-width:0}
@@ -54,7 +54,7 @@
   box-shadow:0 22px 50px -34px rgba(70,52,26,.42),0 2px 6px -3px rgba(70,52,26,.12);
   animation:au-card .55s var(--ease) both}
 .au-logo{justify-self:center;width:auto;height:58px;margin:0 0 4px}
-.au-h{font:400 clamp(32px,9vw,40px)/1.05 var(--serif);font-style:italic;color:var(--g);letter-spacing:-.01em;margin:2px 0 6px}
+.au-h{font:400 clamp(23px,5.85vw,26px)/1.14 var(--serif);font-style:italic;color:var(--g);letter-spacing:-.01em;margin:2px 0 6px}
 .au-h.swash{padding-bottom:12px;background:no-repeat center bottom/96px 9px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 9'%3E%3Cpath d='M2 7C30 1 66 1 94 4' fill='none' stroke='%23184735' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E")}
 .au-lead{color:var(--ink-2);font-size:15.5px;line-height:1.5;margin:4px 0 16px}
 .au-div{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--g);margin:2px 0 8px}
@@ -131,7 +131,7 @@
   .au{padding:24px 0 34px}
   .au-grid{padding:0 32px}
   .au-intro{display:block;margin:0 0 6px}
-  .au-hero{font:italic 400 clamp(38px,5.2vw,56px)/1.04 var(--serif);color:var(--g);letter-spacing:-.01em;max-width:12ch;margin:0 auto}
+  .au-hero{font:italic 400 clamp(25.5px,3.06vw,33px)/1.14 var(--serif);color:var(--g);letter-spacing:-.01em;max-width:12ch;margin:0 auto}
   .au-cats{font-size:13px;letter-spacing:.24em;text-transform:uppercase;color:var(--ink);line-height:1.9}
   .au-cats i{font-style:normal;margin:0 .35em}
   .au-sub{font-size:17px;color:var(--ink-2);max-width:34ch;margin:0 auto}
@@ -146,8 +146,8 @@
   .au-scene{width:min(100%,640px)}
   .au-card{padding:34px clamp(32px,3.4vw,52px) 28px;max-width:540px}
   .au-logo{height:72px}
-  .au-h{font-size:clamp(42px,3.6vw,54px)}
-  .au-hero{font-size:clamp(46px,4.2vw,62px)}
+  .au-h{font-size:clamp(27px,2.13vw,32px)}
+  .au-hero{font-size:clamp(28.5px,2.4vw,35.5px)}
 }
 @media (min-width:1600px){.au-scene{width:min(100%,720px)}}
 
@@ -155,11 +155,11 @@
    Administrator login ("#/login/ADMIN"), no public shop navigation
    ===================================================================== */
 .adp{min-height:100svh;padding:18px 0 28px;font-family:var(--sans)}
-.adp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:1440px;margin:0 auto;padding:0 20px}
+.adp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:2200px;margin:0 auto;padding:0 20px}
 .adp-brand{display:grid;justify-items:center;gap:2px}
 .adp-brand img{height:64px;width:auto}
 .adp-show{display:grid;justify-items:center;text-align:center;animation:au-fade .6s ease both}
-.adp-show h2{font:400 clamp(26px,7.4vw,32px)/1.1 var(--serif);color:var(--g);margin:6px 0 2px}
+.adp-show h2{font:400 clamp(20.5px,5.32vw,23px)/1.1 var(--serif);color:var(--g);margin:6px 0 2px}
 .adp-show h2 span{display:block;font-style:italic}
 .adp-tags{display:flex;flex-wrap:wrap;justify-content:center;row-gap:2px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);margin:4px 0 2px}
 .adp-tags i{font-style:normal;margin:0 .45em;color:#b8ad98}
@@ -169,7 +169,7 @@
 .adp-card{width:100%;max-width:520px;justify-self:center;background:var(--card);border:1px solid var(--edge);border-radius:22px;padding:22px 18px 18px;
   box-shadow:0 22px 50px -34px rgba(70,52,26,.42),0 2px 6px -3px rgba(70,52,26,.12);animation:au-card .55s var(--ease) both;display:grid;text-align:center}
 .adp-shield{justify-self:center;color:var(--g)}
-.adp-card h1{font:400 clamp(28px,8vw,36px)/1.1 var(--serif);color:var(--g);margin:6px 0 4px}
+.adp-card h1{font:400 clamp(21px,5.44vw,24.5px)/1.1 var(--serif);color:var(--g);margin:6px 0 4px}
 .adp-sub{display:flex;align-items:center;justify-content:center;gap:12px;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink);margin:0 0 18px}
 .adp-sub::before,.adp-sub::after{content:"";flex:1;max-width:90px;height:1px;background:var(--in-edge)}
 .adp-fld{display:grid;gap:7px;text-align:left;margin:0 0 16px}
@@ -203,15 +203,15 @@
   .adp-brand::before,.adp-brand::after{content:"";flex:0 1 100px;height:1.5px;background:var(--g);opacity:.55}
   .adp-brand img{height:104px}
   .adp-show{grid-column:1;grid-row:1/span 2}
-  .adp-show h2{font-size:clamp(40px,3.6vw,54px)}
+  .adp-show h2{font-size:clamp(26px,2.13vw,32px)}
   .adp-show h2 span{display:block}
   .adp-tags{font-size:13.5px;margin:12px 0 8px}
   .adp-show .au-scene{width:min(100%,640px)}
   .adp-card{grid-column:2;grid-row:2;padding:34px 44px 26px;max-width:540px}
-  .adp-card h1{font-size:clamp(36px,3vw,44px)}
+  .adp-card h1{font-size:clamp(24.5px,1.91vw,28px)}
 }
 /* small laptops: keep "Administrator Login" on one line in the narrower card */
-@media (min-width:1000px) and (max-width:1199px){.adp-card{padding:30px 28px 24px}.adp-card h1{font-size:32px}}
+@media (min-width:1000px) and (max-width:1199px){.adp-card{padding:30px 28px 24px}.adp-card h1{font-size:23px}}
 
 /* ---------- one card: login and signup forms swap in place ---------- */
 .au-swap{animation:au-swap .28s ease-out}
@@ -223,7 +223,7 @@
 @media (min-width:1000px){
   .au-card{padding:26px clamp(28px,3vw,44px) 20px}
   .au-logo{height:62px}
-  .au-h{font-size:clamp(40px,3.3vw,50px)}
+  .au-h{font-size:clamp(26px,2.01vw,30.5px)}
   .au-lead{margin-bottom:14px}
   .au-or{margin-top:10px}
   .au-su .fld-in input{min-height:48px}

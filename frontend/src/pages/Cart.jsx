@@ -1,8 +1,9 @@
+import { dotSize, hasSize, spSize } from "../size.js";
 import { useEffect, useState } from "react";
-import { byId, COLOURS, imgOf, inr2, isReal, tiersOf } from "../data.js";
+import { byId, COLOURS, imgOf, inr2, isReal, src, tiersOf } from "../data.js";
 import { useCartQuote } from "../components/Chrome.jsx";
 import { useStore } from "../store.jsx";
-import { CartIco, ChevLeft, Heart, ShieldIco, TrashIco, Truck } from "../icons.jsx";
+import { ArrowR, AwardIco, CartIco, Heart, InfoIco, Layers, LeafLine, LockIco, ShieldTick, SupportIco, Tick, TrashIco, Truck } from "../icons.jsx";
 
 /* Quantity rules the admin set for a product and size: steps (fixed piece counts), or min / max /
    increment, plus the stock left when the owner tracks it. The server checks all of these again. */
@@ -21,6 +22,8 @@ export function snapQty(r, v) {
   return v;
 }
 const key = c => [c.id, c.size, c.colour, !!c.custom].join("|");
+/* bigger packs have their own rate, so a price is only compared with the same quantity */
+const seenKey = c => `${key(c)}|${c.packs}`;
 export const colourName = c => COLOURS[c]?.n || c;
 export const pcs = n => `${Number(n).toLocaleString("en-IN")} pc${n === 1 ? "" : "s"}`;
 /* money from the server's paise, always with two decimals */
@@ -34,40 +37,41 @@ export function CartView({ on }) {
   );
 }
 
-function BackLink() {
-  const go = e => { if (history.length > 1) { e.preventDefault(); history.back(); } };
-  return <a className="cx-back" href="#/products" onClick={go}><ChevLeft size={20} /> Back</a>;
-}
-
 function CartPage() {
-  const { cart, setCart, toast, wish, toggleWish, user } = useStore();
+  const { cart, setCart, toast, confirm, wish, toggleWish, setWish, user } = useStore();
+  const [info, setInfo] = useState(false);
   const quote = useCartQuote(cart, true);
   /* prices seen when the page opened: tell the customer if one changes before checkout */
   const [seen, setSeen] = useState({});
   useEffect(() => {
     if (!quote || quote.busy) return;
-    setSeen(s => { const n = { ...s }; cart.forEach((c, i) => { const l = quote.lines?.[i]; if (l?.unitPaise != null && n[key(c)] == null) n[key(c)] = l.unitPaise; }); return n; });
+    setSeen(s => { const n = { ...s }; cart.forEach((c, i) => { const l = quote.lines?.[i]; if (l?.unitPaise != null && n[seenKey(c)] == null) n[seenKey(c)] = l.unitPaise; }); return n; });
   }, [quote]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setQty = (i, v, why) => {
     const c = cart[i], p = byId(c.id), r = qtyRules(p, c.size, c.colour), n = snapQty(r, v);
-    if (+v < r.min) toast(`The minimum for ${p.name} ${c.size} is ${pcs(r.min)}.`, "Minimum quantity", "err");
-    else if (+v > r.max) toast(r.stock != null && r.stock < (p.maxQty || Infinity) ? `Only ${pcs(r.stock)} of ${p.name} ${c.size} in stock.` : `The most you can order online is ${pcs(r.max)}.`, r.stock != null ? "Insufficient stock" : "Maximum quantity", "err");
+    if (+v < r.min) toast(`The minimum for ${p.name}${spSize(c.size)} is ${pcs(r.min)}.`, "Minimum quantity", "err");
+    else if (+v > r.max) toast(r.stock != null && r.stock < (p.maxQty || Infinity) ? `Only ${pcs(r.stock)} of ${p.name}${spSize(c.size)} in stock.` : `The most you can order online is ${pcs(r.max)}.`, r.stock != null ? "Insufficient stock" : "Maximum quantity", "err");
     if (n === c.packs) return;
     setCart(cs => cs.map((x, j) => (j === i ? { ...x, packs: n } : x)));
-    if (why !== "silent") toast(`${p.name} · ${c.size}: ${pcs(n)}`, "Quantity updated");
+    if (why !== "silent") toast(`${p.name}${dotSize(c.size)}: ${pcs(n)}`, "Quantity updated");
   };
   const step = (i, d) => {
     const c = cart[i], r = qtyRules(byId(c.id), c.size, c.colour);
     if (r.steps) { const k = r.steps.indexOf(c.packs) + d; if (k >= 0 && k < r.steps.length) setQty(i, r.steps[k]); else setQty(i, d < 0 ? r.min - 1 : r.max + 1); return; }
     setQty(i, c.packs + d * r.inc);
   };
-  const remove = i => { const c = cart[i], p = byId(c.id); setCart(cs => cs.filter((_, j) => j !== i)); toast(`${p.name} · ${c.size}`, "Removed from cart"); };
-  const toWish = i => { const c = cart[i]; if (!wish.includes(c.id)) toggleWish(c.id); setCart(cs => cs.filter((_, j) => j !== i)); };
+  const remove = i => { const c = cart[i], p = byId(c.id); setCart(cs => cs.filter((_, j) => j !== i)); toast(`${p.name}${dotSize(c.size)}`, "Removed from cart"); };
+  const allToWish = () => {
+    setWish(w => [...new Set([...w, ...cart.map(c => c.id)])]);
+    setCart([]); toast("Your products are saved in your wishlist.", "Moved to wishlist");
+  };
+  const clear = async () => {
+    if (await confirm({ title: "Clear your cart?", body: "All products will be removed from your cart.", ok: "Clear cart", danger: true })) { setCart([]); toast("All products removed.", "Cart cleared"); }
+  };
 
   if (!cart.length) return (
     <div className="cx-empty">
-      <BackLink />
       <span className="cx-empty-i" aria-hidden="true"><CartIco size={40} w={1.5} /></span>
       <h1 className="cx-h">Your cart is <em>empty</em></h1>
       <p>Cake bases, pastry bases, drum boards and paper containers with lids — add what your bakery needs.</p>
@@ -80,74 +84,87 @@ function CartPage() {
   const blocked = busy || !!quote?.err || lines.some(l => l.error);
   const pieces = cart.reduce((s, c) => s + c.packs, 0);
   const anySample = cart.some(c => byId(c.id) && !isReal(byId(c.id)));
-  const changed = cart.filter((c, i) => lines[i]?.unitPaise != null && seen[key(c)] != null && seen[key(c)] !== lines[i].unitPaise);
+  const changed = cart.filter((c, i) => lines[i]?.unitPaise != null && !busy && seen[seenKey(c)] != null && seen[seenKey(c)] !== lines[i].unitPaise);
   const checkout = () => { try { sessionStorage.removeItem("sb-buynow"); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ } location.hash = user ? "#/checkout/address" : "#/login/checkout"; };
+
+  const count = `${cart.length} item${cart.length === 1 ? "" : "s"}`;
+  const total = busy ? "…" : rs(quote.subtotalPaise + Math.round((quote.taxAdded || 0) * 100));
 
   return (
     <>
-      <BackLink />
-      <nav className="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><i>/</i><span>Cart</span></nav>
-      <h1 className="cx-h">Shopping <em>Cart</em> <span className="cx-cnt">({cart.length} item{cart.length === 1 ? "" : "s"} · {pcs(pieces)})</span></h1>
+      <header className="cx-top">
+        <h1 className="cx-h"><span className="cx-big">Shopping Cart</span><span className="cx-small">My Cart</span> <span className="cx-cnt">({count}<span className="cx-big"> · {pcs(pieces)}</span>)</span></h1>
+        <p className="cx-lead">Review your selected items and proceed to checkout.</p>
+      </header>
       {changed.length > 0 && <div className="form-msg warn" role="status">The price of {changed.map(c => byId(c.id).name).join(", ")} has changed since you opened the cart. The new price is shown below.</div>}
       {quote?.err && <div className="form-msg err" role="alert">{quote.err}</div>}
       <div className="cx-grid">
-        <ul className="cx-list" aria-label="Products in your cart">
-          {cart.map((c, i) => {
-            const p = byId(c.id), l = lines[i], r = qtyRules(p, c.size, c.colour);
-            return (
-              <li className={`cx-it${l?.error ? " bad" : ""}`} key={key(c)}>
-                <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(p, c.colour)} alt="" loading="lazy" /></a>
-                <div className="cx-b">
-                  <a className="cx-n" href={`#/product/${c.id}`}>{p.name}</a>
-                  <span className="cx-v">Size {c.size} · {colourName(c.colour)}{c.custom ? " · with your logo" : ""}{l?.sku ? <> · SKU {l.sku}</> : null}</span>
-                  <span className="cx-u">{rs(l?.unitPaise)} <small>per piece{isReal(p) && p.gstIncl ? " incl. GST" : ""}</small>{!isReal(p) && <span className="sample">SAMPLE</span>}</span>
-                  {r.stock != null && <span className="cx-st">{r.stock > 0 ? `${pcs(r.stock)} in stock` : "Out of stock"}</span>}
-                  {l?.error && <p className="ci-err" role="alert">{l.error}</p>}
-                  <div className="cx-row">
-                    {r.steps ? (
-                      <label className="cx-sel"><span className="sr">Quantity for {p.name}</span>
-                        <select value={c.packs} onChange={e => setQty(i, e.target.value)}>
-                          {r.steps.map(n => <option key={n} value={n} disabled={n > r.max}>{pcs(n)}</option>)}
-                        </select></label>
-                    ) : (
-                      <div className="qty cx-q" role="group" aria-label={`Quantity for ${p.name}`}>
-                        <button type="button" aria-label="Fewer pieces" disabled={c.packs <= r.min} onClick={() => step(i, -1)}>−</button>
-                        <QtyInput value={c.packs} onCommit={v => setQty(i, v)} label={`${p.name} pieces`} />
-                        <button type="button" aria-label="More pieces" disabled={c.packs + r.inc > r.max} onClick={() => step(i, 1)}>+</button>
-                      </div>
-                    )}
-                    <span className="cx-rule">{r.steps ? "Fixed pack sizes" : `Min ${pcs(r.min)}${r.inc > 1 ? ` · steps of ${r.inc}` : ""}${Number.isFinite(r.max) && r.max < 100000 ? ` · max ${pcs(r.max)}` : ""}`}</span>
+        <div className="cx-main">
+          <ul className="cx-list" aria-label="Products in your cart">
+            {cart.map((c, i) => {
+              const p = byId(c.id), l = lines[i], r = qtyRules(p, c.size, c.colour), saved = wish.includes(c.id);
+              /* "In Stock" only where the owner tracks the stock; otherwise the product is simply on sale */
+              const out = r.stock != null && r.stock < c.packs;
+              const last = r.steps ? r.steps.filter(x => x <= r.max).pop() : r.max;
+              return (
+                <li className={`cx-it${l?.error ? " bad" : ""}${l?.lineTotalPaise >= 1e6 ? " wide" : ""}`} key={key(c)}>
+                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(p, c.colour)} alt="" loading="lazy" /></a>
+                  <div className="cx-b">
+                    <a className="cx-n" href={`#/product/${c.id}`}>{p.name}</a>
+                    <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span>{c.custom && <span>With your logo</span>}</span>
+                    {l?.sku && <span className="cx-sku">SKU: {l.sku}</span>}
+                    {!l?.error && <span className={`cx-st${out ? " no" : ""}`}>{out ? "Not enough stock" : <><Tick size={13} />{r.stock != null ? "In Stock" : "Available"}</>}</span>}
+                    <span className="cx-u">{isReal(p) ? p.gstIncl && <small>Price includes GST</small> : <span className="sample">SAMPLE</span>}</span>
                   </div>
                   <div className="cx-acts">
-                    <button type="button" className="cx-a" onClick={() => remove(i)}><TrashIco size={17} />Remove</button>
-                    <button type="button" className="cx-a" onClick={() => toWish(i)}><Heart size={16} w={1.8} />Move to Wishlist</button>
+                    <button type="button" className={`cx-a${saved ? " on" : ""}`} aria-pressed={saved} aria-label={`Save ${p.name} to wishlist`} onClick={() => toggleWish(c.id)}><Heart on={saved} size={21} w={1.7} /></button>
+                    <button type="button" className="cx-a del" aria-label={`Remove ${p.name}${spSize(c.size)} from cart`} onClick={() => remove(i)}><TrashIco size={21} /></button>
                   </div>
-                </div>
-                <div className="cx-t"><small>{pcs(c.packs)} × {rs(l?.unitPaise)}</small><b>{rs(l?.lineTotalPaise)}</b></div>
-              </li>
-            );
-          })}
-        </ul>
+                  <div className="cx-row">
+                    <div className="cx-q" role="group" aria-label={`Quantity for ${p.name}`}>
+                      <button type="button" aria-label="Fewer pieces" disabled={c.packs <= r.min} onClick={() => step(i, -1)}>−</button>
+                      <QtyInput value={c.packs} onCommit={v => setQty(i, v)} label={`${p.name} pieces`} />
+                      <button type="button" aria-label="More pieces" disabled={r.steps ? c.packs >= (last ?? 0) : c.packs + r.inc > r.max} onClick={() => step(i, 1)}>+</button>
+                    </div>
+                    <span className="cx-rule">{r.steps ? `Packs: ${r.steps.map(n => n.toLocaleString("en-IN")).join(", ")}` : <>Min: {pcs(r.min)}{r.inc > 1 && <><i />Step: {r.inc}</>}</>}</span>
+                  </div>
+                  <b className="cx-t">{l?.error ? "—" : rs(l?.lineTotalPaise)}</b>
+                  {l?.error && <p className="ci-err cx-err" role="alert">{l.error}</p>}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="cx-tools">
+            <button type="button" onClick={allToWish}><Heart size={20} w={1.7} />Move all to Wishlist</button>
+            <button type="button" onClick={clear}><TrashIco size={20} />Clear Cart</button>
+            <span>Total Quantity: <b>{pcs(pieces)}</b></span>
+          </div>
+        </div>
         <aside className="cx-sum" aria-label="Order summary">
           <h2>Order Summary</h2>
           <dl className="sum-l">
-            <div><dt>Items subtotal <small>({pcs(pieces)})</small></dt><dd>{busy ? "…" : rs(quote.subtotalPaise)}</dd></div>
-            <div><dt>Discount</dt><dd>—</dd></div>
-            <div><dt>Delivery / freight</dt><dd className="mut">Calculated after address selection</dd></div>
-            <div><dt>Taxes</dt><dd className="mut">{busy ? "…" : quote.taxAdded > 0 ? inr2(quote.taxAdded) : quote.taxKnown === false ? "Shown at checkout" : "Included in prices"}</dd></div>
+            <div><dt>Items Subtotal <small>({pcs(pieces)})</small></dt><dd>{busy ? "…" : rs(quote.subtotalPaise)}</dd></div>
+            <div><dt>Delivery / Freight</dt><dd className="mut">Calculated after address selection</dd></div>
+            <div><dt>Taxes (GST)</dt><dd className={quote?.taxAdded > 0 ? undefined : "mut"}>{busy ? "…" : quote.taxAdded > 0 ? inr2(quote.taxAdded) : quote.taxKnown === false && !lines.every(l => l.gstIncl) ? "Shown at checkout" : "Included in prices"}</dd></div>
           </dl>
-          <div className="sum-tot"><span>Order total <small>(before delivery)</small></span><b>{busy ? "…" : rs(quote.subtotalPaise + Math.round((quote.taxAdded || 0) * 100))}</b></div>
-          <p className="sum-d"><Truck size={18} />Delivery estimate is shown after you choose an address.</p>
+          <div className="sum-tot"><span>Order Total <small>before delivery</small></span><b>{total}</b></div>
+          <div className="sum-d cx-est"><Truck size={28} /><span><b>Estimated Delivery</b>{quote?.deliveryEstimate || "Confirmed after your order is processed"}</span>
+            <button type="button" aria-label="About the delivery estimate" aria-expanded={info} aria-controls="cx-info" onClick={() => setInfo(x => !x)}><InfoIco size={20} /></button>
+            <p id="cx-info" hidden={!info}>The delivery charge and date depend on your address. You will see them before you place the order.</p></div>
           {anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Prices marked SAMPLE are examples until HAWK confirms its price list.</p>}
-          <button className="btn btn-p cx-go" type="button" disabled={blocked} onClick={checkout}>Proceed to Checkout</button>
           {lines.some(l => l.error) && <p className="ci-err" role="alert">Please fix the items marked in red first.</p>}
-          <a className="btn btn-t" href="#/products">Continue Shopping</a>
-          <p className="sum-f"><ShieldIco size={16} />Prices, stock and delivery are checked again on our server at checkout.</p>
+          <button className="btn btn-p cx-go" type="button" disabled={blocked} onClick={checkout}><LockIco size={22} />Proceed to Checkout<ArrowR size={20} /></button>
+          <a className="btn cx-more" href="#/products">Continue Shopping</a>
+          <ul className="cx-trust"><li><ShieldTick size={30} />Secure Checkout</li><li><AwardIco size={30} />Quality Packaging</li><li><SupportIco size={30} />Support &amp; Assistance</li></ul>
         </aside>
       </div>
-      {/* phones: the total and checkout button stay in reach */}
-      <div className="cx-bar"><span><small>Subtotal</small><b>{busy ? "…" : rs(quote.subtotalPaise)}</b></span>
-        <button className="btn btn-p" type="button" disabled={blocked} onClick={checkout}>Checkout</button></div>
+      <div className="cx-strip">
+        <img src={src("auth/round-gold-flat")} alt="" loading="lazy" />
+        <ul><li><Truck size={32} /><span>Pan India<br />Delivery</span></li><li><AwardIco size={32} /><span>Food-Grade<br />Paper &amp; Board</span></li>
+          <li><Layers size={32} /><span>Wide Range<br />of Packaging</span></li><li><LeafLine size={32} /><span>Custom Logo<br />Printing Available</span></li></ul>
+      </div>
+      {/* phones and tablets: the checkout button stays in reach */}
+      <div className="cx-bar"><button className="btn btn-p" type="button" disabled={blocked} onClick={checkout}><LockIco size={22} />Proceed to Checkout<ArrowR size={20} /></button></div>
     </>
   );
 }

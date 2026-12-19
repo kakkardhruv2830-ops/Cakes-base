@@ -5,6 +5,7 @@ import { z } from "zod";
 import { bad, db, h, logActivity, notFound, parse, rupees } from "../core.js";
 import { ADMIN_ROLES, dropSessions, requireAdmin } from "../auth.js";
 import { addCharge, allowedNext, changeStatus, GROUP, paidOf, PRIMARY, PRIMARY_TO, primaryNext, recordPayment, recordRefund, setFreight, STATUSES } from "../orders.js";
+import { thumbs } from "../catalog.js";
 import { invoicePdf, issueInvoice, previewPdf } from "../invoice.js";
 import { esc, layout, sendMail, smtpConfigured } from "../mail.js";
 import { id, istKey, istRange, paise, sendCsv } from "./adminUtil.js";
@@ -27,12 +28,6 @@ function orderWhere(q, { skipTab } = {}) {
   if (q.range || q.from || q.to) { const r = istRange(q); w.AND.push({ placedAt: { gte: r.from, lte: r.to } }); }
   return w;
 }
-const thumbs = async items => {
-  const ids = [...new Set(items.map(i => i.productId).filter(Boolean))], vids = [...new Set(items.map(i => i.variantId).filter(Boolean))];
-  const [ps, vs] = await Promise.all([db.product.findMany({ where: { id: { in: ids } }, include: { images: { orderBy: { sortOrder: "asc" } } } }), db.productVariant.findMany({ where: { id: { in: vids } } })]);
-  const P = Object.fromEntries(ps.map(p => [p.id, p])), V = Object.fromEntries(vs.map(v => [v.id, v]));
-  return i => { const v = V[i.variantId], p = P[i.productId]; return v?.imageUrl || p?.images.find(x => x.colourKey && x.colourKey === v?.colourKey)?.url || p?.images.find(x => x.colourKey)?.url || p?.images[0]?.url || ""; };
-};
 const row = (o, paid) => ({
   id: o.id, number: o.number, customer: o.customerName || o.user?.name || "", email: o.email, phone: o.customerPhone || o.user?.phone || "", company: o.customerCompany,
   placedAt: o.placedAt, lines: o.items.length, pieces: o.items.reduce((s, i) => s + i.qty, 0), subtotal: money(o.subtotalPaise), discount: money(o.discountPaise),
@@ -81,7 +76,7 @@ orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {
     shippingAddress: JSON.parse(o.shippingAddress), billingAddress: JSON.parse(o.billingAddress), gstin: o.customerGstin, note: o.customerNote, freightNote: o.freightNote,
     tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl, dispatchedAt: o.dispatchedAt, expectedDeliveryAt: o.expectedDeliveryAt },
     deliveredAt: o.deliveredAt, cancelledAt: o.cancelledAt, next: allowedNext(o.status), nextStages: primaryNext(o.status),
-    freightLocked: !!invoice || net > 0, canIssueInvoice: o.status !== "CANCELLED" && o.freightStatus !== "PENDING",
+    freightLocked: !!invoice || (net > 0 && o.freightStatus !== "PENDING"), canIssueInvoice: o.status !== "CANCELLED" && o.freightStatus !== "PENDING",
     items: o.items.map(i => ({ id: i.id, name: i.productName, slug: i.slug, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: money(i.unitPricePaise), total: money(i.lineTotalPaise), sample: i.priceIsSample, hsn: i.hsnCode, gst: i.gstRatePct, image: img(i) })),
     timeline: o.history.map(x => ({ status: x.status, stage: PRIMARY[x.status], note: x.note, at: x.createdAt, by: x.adminId ? admins[x.adminId] : x.note === "Order placed" ? "Customer" : null })),
     notes: o.notes.map(n => ({ id: n.id, body: n.body, at: n.createdAt, by: admins[n.adminId] })),
@@ -92,7 +87,7 @@ orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {
 const dateish = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date.").optional().or(z.literal("")).transform(v => v ? new Date(v + "T12:00:00+05:30") : undefined);
 const dispatchSchema = z.object({ carrier: z.string().trim().min(2, "Enter the courier company.").max(60), number: z.string().trim().max(80).default(""),
   url: z.string().trim().max(300).refine(v => !v || /^https?:\/\//.test(v), "Tracking link must start with https://").default(""), dispatchedAt: dateish, expectedDeliveryAt: dateish });
-const mailNote = s => s === "SENT" ? "customer emailed" : s === "NOT_CONFIGURED" ? "no email sent (SMTP not set up)" : s === "FAILED" ? "the customer email failed" : "";
+const mailNote = s => s === "SENT" ? "customer emailed" : s === "NOT_CONFIGURED" ? "no email sent (SMTP not set up)" : s === "FAILED" ? "the customer email failed" : s === "OFF" ? "no email sent (this email is switched off in Settings)" : "";
 
 orders.post("/orders/:id/stage", requireAdmin("orders:write"), h(async (req, res) => {
   const b = parse(z.object({ stage: z.enum(Object.keys(PRIMARY_TO)), note: z.string().trim().max(500).optional(), dispatch: dispatchSchema.optional() }), req.body);
@@ -120,7 +115,7 @@ orders.put("/orders/:id/freight", requireAdmin("orders:write"), h(async (req, re
   const b = parse(z.object({ amount, note: z.string().trim().max(300).optional() }), req.body);
   const r = await setFreight(id(req), paise(b.amount), b.note, req.user.id);
   await logActivity(req, "order.freight", "order", r.order.id, { freight: b.amount, note: b.note });
-  res.json({ ok: true, total: money(r.order.totalPaise), emailStatus: r.emailStatus, message: `Freight set to ${rupees(r.order.shippingPaise)}. New total ${rupees(r.order.totalPaise)} — ${mailNote(r.emailStatus)}.` });
+  res.json({ ok: true, total: money(r.order.totalPaise), emailStatus: r.emailStatus, message: `Freight set to ${rupees(r.order.shippingPaise)}. New total ${rupees(r.order.totalPaise)}${r.invoice ? `, invoice ${r.invoice.number} issued` : ""} — ${mailNote(r.emailStatus)}.` });
 }));
 orders.post("/orders/:id/charges", requireAdmin("orders:write"), h(async (req, res) => {
   const b = parse(z.object({ amount, note: z.string().trim().max(300) }), req.body);
@@ -184,15 +179,19 @@ orders.post("/invoices/:id/send", requireAdmin("invoices:write"), h(async (req, 
 orders.get("/customers", requireAdmin("customers:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim();
   const us = await db.user.findMany({ where: { role: "CUSTOMER", ...(q ? { OR: [{ email: { contains: q.toLowerCase(), mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }, { phone: { contains: q, mode: "insensitive" } }] } : {}) },
-    include: { orders: { select: { totalPaise: true, status: true } } }, orderBy: { createdAt: "desc" }, take: 500 });
-  res.json({ customers: us.map(u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt,
-    orders: u.orders.length, spent: u.orders.filter(o => o.status !== "CANCELLED").reduce((s, o) => s + o.totalPaise, 0) / 100 })) });
+    include: { orders: { select: { id: true, number: true, placedAt: true, totalPaise: true, status: true, freightStatus: true, customerName: true, customerPhone: true, customerCompany: true, invoice: { select: { id: true, number: true } } }, orderBy: { placedAt: "desc" } } }, orderBy: { createdAt: "desc" }, take: 500 });
+  res.json({ customers: us.map(u => ({ id: u.id, name: u.name || u.orders[0]?.customerName || "", email: u.email, phone: u.phone || u.orders[0]?.customerPhone || "", company: u.company || u.orders[0]?.customerCompany || "",
+    verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt, orders: u.orders.length, lastOrderAt: u.orders[0]?.placedAt || null,
+    invoiceOrders: u.orders.map(o => ({ id: o.id, number: o.number, placedAt: o.placedAt, stage: PRIMARY[o.status], freightPending: o.freightStatus === "PENDING", invoice: o.invoice })),
+    spent: u.orders.filter(o => o.status !== "CANCELLED").reduce((s, o) => s + o.totalPaise, 0) / 100 })) });
 }));
 orders.get("/customers/:id", requireAdmin("customers:read"), h(async (req, res) => {
   const u = await db.user.findFirst({ where: { id: id(req), role: "CUSTOMER" }, include: { addresses: true, orders: { orderBy: { placedAt: "desc" }, include: { invoice: true, items: true } } } });
   if (!u) throw notFound("Customer not found");
+  const pm = await paidMap(u.orders.map(o => o.id)), img = await thumbs(u.orders.flatMap(o => o.items));
   res.json({ customer: { id: u.id, name: u.name, email: u.email, phone: u.phone, verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt,
-    addresses: u.addresses, orders: u.orders.map(o => row({ ...o, user: u })) } });
+    addresses: u.addresses, orders: u.orders.map(o => ({ ...row({ ...o, user: u }, pm[o.id]), tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl },
+      items: o.items.map(i => ({ id: i.id, name: i.productName, sku: i.sku, size: i.sizeLabel, colour: i.colourName, qty: i.qty, unit: money(i.unitPricePaise), total: money(i.lineTotalPaise), sample: i.priceIsSample, image: img(i) })) })) } });
 }));
 orders.post("/customers/:id", requireAdmin("customers:write"), h(async (req, res) => {
   const b = parse(z.object({ disabled: z.boolean().optional(), verified: z.boolean().optional() }), req.body);

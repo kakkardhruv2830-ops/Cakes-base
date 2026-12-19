@@ -11,7 +11,7 @@
 .hz::after{content:"";position:absolute;z-index:-1;left:-20%;right:-20%;bottom:-46px;height:92px;border-radius:50%;background:#fff;box-shadow:0 22px 34px -26px rgba(24,71,53,.28)}
 .hz-in{display:flex;flex-direction:column;gap:6px;padding-top:26px;padding-bottom:30px}
 .hz-copy{display:flex;flex-direction:column;align-items:flex-start;gap:14px;position:relative;z-index:3}
-.hz h1{font:800 clamp(27px,9.2vw,48px)/1.02 var(--sans);letter-spacing:-.035em;color:#10261c}
+.hz h1{font:700 clamp(25px,7.2vw,34px)/1.14 var(--sans);letter-spacing:-.02em;color:#10261c}
 .hz h1>span{display:block;white-space:nowrap}
 .hz .hz-l2{font-size:1.04em;line-height:1.05;letter-spacing:-.02em;color:var(--g)}
 .hz-lead{font-size:clamp(15px,4.1vw,17px);line-height:1.5;color:var(--mut);max-width:25em}
@@ -31,7 +31,7 @@
 /* ---------- section 1 ---------- */
 .sx{position:relative;z-index:1;background:linear-gradient(180deg,#f6f9f6 0,#eef4ef 46%,#f4f8f4 100%);padding:68px 0 48px}
 .sx-in{display:flex;flex-direction:column;gap:22px}
-.sx-head{text-align:center;font:800 clamp(30px,9vw,44px)/1.04 var(--sans);letter-spacing:-.035em;color:#10261c}
+.sx-head{text-align:center;font:700 clamp(22px,5.73vw,28px)/1.14 var(--sans);letter-spacing:-.02em;color:#10261c}
 .sx-head>span{display:block}
 .sx-head .it{font-size:1.04em;color:var(--g)}
 .sx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
@@ -71,7 +71,7 @@
 }
 @media (min-width:768px){
   .hz-in{padding-top:40px}
-  .hz h1{font-size:clamp(48px,7vw,64px)}
+  .hz h1{font-size:clamp(34px,4.6vw,42px)}
   .sx{padding:86px 0 72px}
 }
 
@@ -80,8 +80,8 @@
   /* artwork column ≈ 62 % of the hero width, reaching towards the right edge like the reference; copy aligns with the header logo */
   .wrap.hz-in{max-width:none;display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);align-items:center;gap:0;padding-right:clamp(0px,1.6vw,32px);padding-top:16px}
   .hz-copy{gap:22px;container-type:inline-size}
-  .hz h1{font-size:clamp(32px,10.5cqi,66px)}   /* sized to the copy column, so "packed for perfection." never runs into the artwork */
-  .hz-lead{font-size:clamp(18px,1.4vw,22px);max-width:21em}
+  .hz h1{font-size:clamp(27px,7.6cqi,48px)}   /* sized to the copy column, so "packed for perfection." never runs into the artwork */
+  .hz-lead{font-size:clamp(18px,1.21vw,19px);max-width:21em}
   .hz-cta{gap:16px;margin-top:6px}.hz-cta .btn{min-height:54px;padding:0 30px;font-size:16px}
   .hz-art{width:100%;max-height:calc(100svh - var(--hdr) - 72px);margin:0;justify-self:end;aspect-ratio:var(--ar-d)}
   .hz::after{bottom:-70px;height:140px}
@@ -89,7 +89,7 @@
   .hz-in{min-height:min(760px,calc(100svh - var(--hdr) - 20px));padding-bottom:40px}
   .sx{padding:104px 0 80px}
   .sx-in{gap:22px}
-  .sx-head{font-size:clamp(44px,3.8vw,60px)}
+  .sx-head{font-size:clamp(28px,2.18vw,34.5px)}
   /* stage and grid share one width (tall enough screens), so 25 % / 75 % of the landing image = the two column centres */
   .sx-stage,.sx-grid{--sxw:clamp(420px,calc((100svh - var(--hdr) - 424px) * 1.703),860px);width:var(--sxw);max-width:100%;margin:0 auto}
   .sx-grid{width:min(100%,calc(var(--sxw) * 1.04))}   /* the landing frame's containers sit at 25 % / 75 % of 1.04 x the stage width = the two column centres */
@@ -97,8 +97,8 @@
   .sx-grid{gap:0}
   .sx-card{background:none;box-shadow:none;padding:0 clamp(12px,1.6vw,32px);border-radius:0}
   .sx-card+.sx-card{border-left:1px solid #d5e0d8}
-  .sx-info h3{font-size:clamp(22px,1.8vw,28px)}
-  .sx-sub{font-size:clamp(18px,1.4vw,22px)}
+  .sx-info h3{font-size:clamp(19px,1.35vw,21px)}
+  .sx-sub{font-size:clamp(18px,1.21vw,19px)}
   .sx-desc{font-size:15px}
   .sx-buy{gap:10px;padding-top:10px}
   .sx-caps{flex-wrap:nowrap;gap:6px}.sx-caps button{min-height:44px;padding:0 clamp(10px,1.1vw,22px);font-size:14.5px}
@@ -122,7 +122,7 @@
 .cine-on .sx-card{background:none;box-shadow:none}
 .cine-ready .hz-art img,.cine-ready .sx-stage img{visibility:hidden}     /* the canvas draws the artwork: no duplicates underneath */
 .cine-on[data-variant="mobile"] .sx-desc,.cine-compact .sx-desc{display:none}
-.cine-compact .sx-head{font-size:38px}     /* short laptop screens only */
+.cine-compact .sx-head{font-size:25.5px}     /* short laptop screens only */
 /* narrow product columns (phones, short laptops): size chips and the two buttons wrap instead of colliding */
 .sx-card{container-type:inline-size}
 @container (max-width:264px){

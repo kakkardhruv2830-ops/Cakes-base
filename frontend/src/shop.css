@@ -1,7 +1,7 @@
 /* Accounts, checkout, dialogs and messages — added with the e-commerce backend (Dec 2026).
    Mobile first; uses the site's variables (styles.css) so it matches the existing design. */
 .boot-err{min-height:100vh;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;font-family:var(--sans);color:var(--ink)}
-.boot-err b{letter-spacing:.2em;font-size:22px}
+.boot-err b{letter-spacing:.2em;font-size:19px}
 
 /* header account button: same size as the saved heart */
 .acct-btn{position:relative}
@@ -13,6 +13,8 @@
 .btn-danger{background:#A1311B;color:#fff}.btn-danger:hover{background:#7f2414}
 .btn-t.danger{color:#A1311B}
 .toast.err .ck{background:#A1311B}
+/* green confirmation (OTP sent) */
+.toast.good{background:var(--g);border-color:var(--g);color:#fff}.toast.good span span{color:#E3EFE8}.toast.good .ck{background:#fff;color:var(--g)}
 .form-msg{border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.45;margin:0 0 16px}
 .form-msg.err{background:#FBEDEA;color:#7f2414;border:1px solid #F1CFC7}
 .form-msg.ok{display:block;margin:0 0 16px;padding:12px 14px;border-radius:12px;font-size:14.5px;background:var(--mint);color:var(--g-d);border:1px solid var(--line)}
@@ -24,7 +26,7 @@
 /* confirm dialog */
 .dlg-scrim{position:fixed;inset:0;z-index:300;background:rgba(15,28,24,.45);display:grid;place-items:end center;padding:16px;animation:dlgIn .2s ease}
 .dlg{background:#fff;border-radius:20px;width:100%;max-width:440px;padding:22px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 30px 60px -25px rgba(0,0,0,.4)}
-.dlg h2{font:800 20px/1.25 var(--sans);margin:0 0 10px;color:var(--ink)}
+.dlg h2{font:700 18px/1.25 var(--sans);margin:0 0 10px;color:var(--ink)}
 .dlg-b{color:var(--mut);font-size:15px;line-height:1.5}.dlg-b p{margin:0 0 8px}
 .dlg-a{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 @media (min-width:600px){.dlg-scrim{place-items:center}}
@@ -49,7 +51,7 @@
 /* auth pages */
 .auth{display:grid;place-items:start center;padding:8px 0 56px}
 .auth-card{width:100%;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:24px 18px;display:grid}
-.auth-card .pt{margin:8px 0 10px;font-size:clamp(28px,8vw,38px)}
+.auth-card .pt{margin:8px 0 10px;font-size:clamp(21px,5.37vw,25.5px)}
 .auth-card>.btn{width:100%;margin-top:6px}
 .auth-lead{color:var(--mut);margin:0 0 18px;line-height:1.5}
 .auth-link{justify-self:start;color:var(--g);font-weight:700;font-size:14px;min-height:44px;display:inline-flex;align-items:center;margin:-6px 0 6px}
@@ -96,7 +98,7 @@
 .acct-tabs a{flex:none;min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:14px;color:var(--mut);background:#fff}
 .acct-tabs a[aria-current]{background:var(--g);border-color:var(--g);color:#fff}
 .acct-card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px;display:grid;gap:4px;max-width:760px}
-.acct-card h2,.acct-h2{font:800 20px var(--sans);margin:0 0 12px}
+.acct-card h2,.acct-h2{font:700 18px var(--sans);margin:0 0 12px}
 .acct-card>.btn{justify-self:start;margin-top:6px}
 .acct-mail{margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;overflow-wrap:anywhere}
 .acct-list{display:grid;gap:10px;max-width:760px}
@@ -138,7 +140,7 @@
 .otp-reveal.open{grid-template-rows:1fr;opacity:1}
 .otp-reveal>div{overflow:hidden;min-height:0}
 .otp-in{display:grid;gap:12px;padding:16px 0 4px;margin-top:6px;border-top:1px solid var(--line)}
-.otp-h{margin:4px 0 0;font:800 clamp(20px,5.6vw,24px)/1.2 var(--sans);color:var(--ink);outline:0}
+.otp-h{margin:4px 0 0;font:700 clamp(18px,4.55vw,19.5px)/1.2 var(--sans);color:var(--ink);outline:0}
 .otp-sent{margin:0;color:var(--mut);font-size:14.5px;line-height:1.5;overflow-wrap:anywhere}.otp-sent b{color:var(--ink)}
 .otp-lbl{font-weight:700;font-size:14px;color:var(--ink)}
 .otp-boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(6px,2vw,10px);max-width:372px}

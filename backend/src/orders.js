@@ -10,9 +10,11 @@
 // exclude GST. Every later change to the money is an OrderAdjustment row (who, when, before, after).
 // Paid orders and orders with an issued invoice are never silently re-priced.
 import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees } from "./core.js";
-import { quoteItems } from "./catalog.js";
+import { quoteItems, spSize } from "./catalog.js";
 import { freightFor } from "./freight.js";
 import { esc, layout, sendMail } from "./mail.js";
+import { sendOrderMail } from "./orderMails.js";
+import { invoicePdf, issueInvoice } from "./invoice.js";
 
 export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT", "DELIVERED", "CANCELLED"];
 export const PAY_STATUSES = ["UNPAID", "PENDING", "PARTIAL", "PAID", "FAILED", "REFUNDED"];
@@ -26,7 +28,7 @@ const NEXT = {
   PACKED: ["SHIPPED", "CANCELLED"], SHIPPED: ["IN_TRANSIT", "DELIVERED"], IN_TRANSIT: ["DELIVERED"], DELIVERED: [], CANCELLED: [],
 };
 export const allowedNext = s => NEXT[s] || [];
-export const primaryNext = s => [...new Set(allowedNext(s).map(x => PRIMARY[x]))].filter(p => p !== PRIMARY[s] || s === "PENDING");
+export const primaryNext = s => [...new Set(allowedNext(s).map(x => PRIMARY[x]))].filter(p => p !== PRIMARY[s] || s === "PENDING" || s === "CONFIRMED");
 
 export const orderNumber = n => `HWK-${String(n).padStart(6, "0")}`;
 
@@ -55,7 +57,7 @@ export async function placeOrder(user, body) {
       if (!v.trackStock) continue;
       /* reserve only while stock − reserved covers it (guarded update: never oversells under concurrency) */
       const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${v.id} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
-      if (!n) throw new HttpError(409, `${l.name} ${l.size} just went out of stock.`);
+      if (!n) throw new HttpError(409, `${l.name}${spSize(l.size)} just went out of stock.`);
     }
     const n = await nextNumber(tx, "order-seq");
     const total = q.subtotalPaise + fr.paise + q.taxAddedPaise;
@@ -145,7 +147,8 @@ export async function changeStatus(orderId, status, note, adminId, dispatch) {
         expectedDeliveryAt: dispatch.expectedDeliveryAt || null, ...(o.dispatchedAt ? {} : { dispatchedAt: now }) } : {}),
       ...(status === "DELIVERED" ? { deliveredAt: now } : {}), ...(status === "CANCELLED" ? { cancelledAt: now } : {}) } });
   });
-  const mail = status === "PROCESSING" && o.status !== "PENDING" ? null : await mailStatus(upd, note);
+  /* the status is already saved: a problem while building the email must not look like a failed update */
+  const mail = await mailStatus(upd, note).catch(e => { console.error("status mail", e.message); return { status: "FAILED" }; });
   return { ...upd, emailStatus: mail?.status ?? null };
 }
 const label = s => ({ PENDING: "awaiting confirmation", CONFIRMED: "confirmed", PROCESSING: "in progress", PACKED: "packed", SHIPPED: "dispatched", IN_TRANSIT: "in transit", DELIVERED: "delivered", CANCELLED: "cancelled" })[s] || s.toLowerCase();
@@ -195,23 +198,31 @@ export async function recordRefund(orderId, { amountPaise, reference, note }, ad
   });
 }
 
-/* freight can be set or revised until the order is paid or invoiced. After that, use an adjustment. */
+/* freight can be set or revised until the order is paid or invoiced. After that, use an adjustment.
+   A pay-on-delivery order whose freight was to be quoted gets its invoice here, now that the total is final. */
 export async function setFreight(orderId, paise, note, adminId) {
   const r = await db.$transaction(async tx => {
     const o = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } }); if (!o) throw new HttpError(404, "Order not found");
     if (o.status === "CANCELLED" || o.status === "DELIVERED") throw bad("Freight can't be changed on a closed order.");
     const { net } = await paidOf(tx, orderId);
     if (o.invoice) throw bad("An invoice was issued for this order, so its freight is locked. Record an additional charge or a refund instead.");
-    if (net > 0 || o.paymentStatus === "PAID") throw bad("Payment has been received for this order, so its freight is locked. Record an additional charge or a refund instead.");
+    /* freight still to be quoted can always be set, even after an advance: the order can't be dispatched without it */
+    if (o.freightStatus !== "PENDING" && (net > 0 || o.paymentStatus === "PAID")) throw bad("Payment has been received for this order, so its freight is locked. Record an additional charge or a refund instead.");
     const total = o.subtotalPaise - o.discountPaise + paise + o.taxAddedPaise;
     await tx.orderAdjustment.create({ data: { orderId, type: "FREIGHT", amountPaise: paise - o.shippingPaise, beforePaise: o.totalPaise, afterPaise: total, note: note || "", adminId } });
     await tx.orderStatusHistory.create({ data: { orderId, status: o.status, note: `Freight set to ${rupees(paise)}${note ? `: ${note}` : ""}`, adminId } });
-    return tx.order.update({ where: { id: orderId }, data: { shippingPaise: paise, totalPaise: total, freightStatus: "FINAL", freightNote: note || "" }, include: { items: true } });
+    await syncPayStatus(tx, await tx.order.update({ where: { id: orderId }, data: { shippingPaise: paise, totalPaise: total, freightStatus: "FINAL", freightNote: note || "" } }));
+    return tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
   });
-  const mail = await sendMail({ to: r.email, kind: "freight", orderId: r.id, subject: `Freight confirmed for order ${r.number} — HAWK`,
-    html: layout(`Freight for order ${r.number}`, `<p>The freight (delivery) charge for your order is <b>${rupees(r.shippingPaise)}</b>.</p>${itemsTable(r)}`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
-    text: `Freight for order ${r.number}: ${rupees(r.shippingPaise)}. New total ${rupees(r.totalPaise)}.` });
-  return { order: r, emailStatus: mail.status };
+  let inv = null, pdf = null;
+  if (r.paymentMethod === "COD") try { inv = await issueInvoice(r.id); pdf = await invoicePdf(inv); } catch (e) { console.error("invoice at freight", e.message); }
+  const mail = await sendMail({ to: r.email, kind: "freight", orderId: r.id, invoiceId: inv?.id, subject: `Freight confirmed for order ${r.number} — HAWK`,
+    html: layout(`Freight for order ${r.number}`, `<p>The freight (delivery) charge for your order is <b>${rupees(r.shippingPaise)}</b>.${pdf ? ` Your invoice <b>${esc(inv.number)}</b> is attached.` : ""}</p>${itemsTable(r)}`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
+    text: `Freight for order ${r.number}: ${rupees(r.shippingPaise)}. New total ${rupees(r.totalPaise)}.`,
+    attachments: pdf ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
+  if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: mail.status, sendCount: { increment: mail.status === "NOT_CONFIGURED" ? 0 : 1 }, lastError: mail.error || "",
+    ...(mail.status === "SENT" ? { sentAt: new Date(), sentTo: r.email } : {}) } }).catch(() => {});
+  return { order: r, invoice: inv, emailStatus: mail.status };
 }
 
 /* documented extra charge after payment (e.g. freight revised once the goods were weighed) */
@@ -245,22 +256,15 @@ export async function expireUnpaid() {
 }
 
 const itemsTable = o => `<table style="width:100%;border-collapse:collapse;font-size:14px">${o.items.map(i =>
-  `<tr><td style="padding:6px 0;border-bottom:1px solid #eee">${esc(i.productName)} — ${esc(i.sizeLabel)}, ${esc(i.colourName)}${i.custom ? ", with logo" : ""}<br><small>${i.qty.toLocaleString("en-IN")} pcs × ${rupees(i.unitPricePaise)}${i.priceIsSample ? " (SAMPLE price)" : ""}</small></td><td style="text-align:right;border-bottom:1px solid #eee">${rupees(i.lineTotalPaise)}</td></tr>`).join("")}
+  `<tr><td style="padding:6px 0;border-bottom:1px solid #eee">${esc(i.productName)} —${spSize(i.sizeLabel) ? `${esc(spSize(i.sizeLabel))},` : ""} ${esc(i.colourName)}${i.custom ? ", with logo" : ""}<br><small>${i.qty.toLocaleString("en-IN")} pcs${i.priceIsSample ? " (SAMPLE price)" : ""}</small></td><td style="text-align:right;border-bottom:1px solid #eee">${rupees(i.lineTotalPaise)}</td></tr>`).join("")}
 <tr><td style="padding:6px 0">Products</td><td style="text-align:right">${rupees(o.subtotalPaise)}</td></tr>
 ${o.discountPaise ? `<tr><td>Discount</td><td style="text-align:right">−${rupees(o.discountPaise)}</td></tr>` : ""}
 <tr><td style="padding:6px 0">Freight</td><td style="text-align:right">${o.freightStatus === "PENDING" ? "to be confirmed" : rupees(o.shippingPaise)}</td></tr>
 ${o.taxAddedPaise ? `<tr><td>GST</td><td style="text-align:right">${rupees(o.taxAddedPaise)}</td></tr>` : ""}
 <tr><td style="padding:8px 0"><b>Total</b></td><td style="text-align:right"><b>${rupees(o.totalPaise)}${o.freightStatus === "PENDING" ? " + freight" : ""}</b></td></tr></table>`;
 
-export async function mailOrderPlaced(order, inv = null, pdf = null) {
-  const o = order.items ? order : await db.order.findUnique({ where: { id: order.id }, include: { items: true } });
-  const note = (await getSetting("orders"))?.shippingNote || "";
-  return sendMail({ to: o.email, kind: "order", orderId: o.id, subject: `Order ${o.number} received — HAWK`,
-    html: layout(`Thank you — order ${o.number} received`, `<p>We've received your order and will confirm it shortly.${inv ? ` Your invoice <b>${esc(inv.number)}</b> is attached.` : ""}</p>${itemsTable(o)}${o.freightStatus === "PENDING" ? "<p>We will confirm the freight charge with you before you pay.</p>" : ""}<p style="font-size:13px;color:#556">${esc(note)}</p>${o.containsSample ? '<p style="font-size:13px;color:#556">Some prices are SAMPLE prices; we will confirm the final price with you before dispatch.</p>' : ""}`,
-      { url: `${PUBLIC_URL}/#/account/orders/${o.number}`, label: "View your order" }),
-    text: `Order ${o.number} received. Total ${rupees(o.totalPaise)}. ${PUBLIC_URL}/#/account/orders/${o.number}`,
-    attachments: pdf && inv ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
-}
+/* pay-on-delivery and bank-transfer orders: the same "confirmed" email, without saying a payment was received */
+export const mailOrderPlaced = (order, inv = null, pdf = null) => sendOrderMail("order_confirmed", order, { kind: "order", inv, pdf });
 /* new order alert to the admins who can handle orders (only when email is set up) */
 export async function notifyAdmins(o, inv = null, pdf = null) {
   const { smtpConfigured } = await import("./mail.js");
@@ -271,11 +275,12 @@ export async function notifyAdmins(o, inv = null, pdf = null) {
     text: `New order ${o.number}: ${rupees(o.totalPaise)}`,
     attachments: pdf && inv ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
 }
+const STATUS_MAIL = { PROCESSING: "order_in_progress", IN_TRANSIT: "order_out_for_delivery", DELIVERED: "order_delivered" };
 async function mailStatus(o, note) {
+  if (STATUS_MAIL[o.status]) return sendOrderMail(STATUS_MAIL[o.status], o, { note });
   const l = label(o.status);
-  const track = o.status === "IN_TRANSIT" ? `<p>Courier: ${esc(o.trackingCarrier)}${o.trackingNumber ? ` · tracking no. ${esc(o.trackingNumber)}` : ""}${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}">track parcel</a>` : ""}${o.expectedDeliveryAt ? `<br>Expected delivery: ${new Date(o.expectedDeliveryAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ""}</p>` : "";
   return sendMail({ to: o.email, kind: "status", orderId: o.id, subject: `Order ${o.number} is ${l} — HAWK`,
-    html: layout(`Your order is ${l}`, `<p>Order <b>${esc(o.number)}</b> is now ${l}.</p>${track}${note ? `<p>${esc(note)}</p>` : ""}`, { url: `${PUBLIC_URL}/#/account/orders/${o.number}`, label: "View order" }),
+    html: layout(`Your order is ${l}`, `<p>Order <b>${esc(o.number)}</b> is now ${l}.</p>${note ? `<p>${esc(note)}</p>` : ""}`, { url: `${PUBLIC_URL}/#/account/orders/${o.number}`, label: "View order" }),
     text: `Order ${o.number} is ${l}.` });
 }
 
@@ -286,7 +291,7 @@ export function orderView(o) {
     tax: o.taxPaise / 100, taxAdded: o.taxAddedPaise / 100, total: o.totalPaise / 100, containsSample: o.containsSample,
     shippingAddress: JSON.parse(o.shippingAddress), billingAddress: JSON.parse(o.billingAddress), gstin: o.customerGstin, note: o.customerNote,
     tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl, dispatchedAt: o.dispatchedAt, expectedDeliveryAt: o.expectedDeliveryAt },
-    items: (o.items || []).map(i => ({ name: i.productName, slug: i.slug, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: i.unitPricePaise / 100, total: i.lineTotalPaise / 100, sample: i.priceIsSample })),
+    items: (o.items || []).map(i => ({ name: i.productName, slug: i.slug, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: i.unitPricePaise / 100, total: i.lineTotalPaise / 100, sample: i.priceIsSample })),
     history: (o.history || []).map(h => ({ status: h.status, at: h.createdAt, note: h.note })),
     invoice: o.invoice ? { number: o.invoice.number, issuedAt: o.invoice.issuedAt, emailStatus: o.invoice.emailStatus || "", sentAt: o.invoice.sentAt || null } : null,
     paymentReference: o.paymentReference || "", deliveryEstimate: o.deliveryEstimate || "", customerName: o.customerName, email: o.email };

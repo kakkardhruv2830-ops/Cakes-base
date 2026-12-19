@@ -1,6 +1,7 @@
+import { sizeDot } from "../size.js";
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, inr2, isReal, minOf, perOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
-import { CartIco, ChevDown, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
+import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, inr2, isReal, minOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
+import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
 import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
 import { useStore } from "../store.jsx";
@@ -8,6 +9,24 @@ import { useStore } from "../store.jsx";
 const NAV = [["#/", "Home"], ["#/s/range", "Range"], ["#/s/bestsellers", "Best Sellers"], ["#/s/logo", "Logo Printing"], ["#/s/bulk", "Bulk Orders"]];
 const cur = (r, key) => (r && r === key ? { "aria-current": "page" } : {});
 const itemsLabel = n => `Open cart, ${n} item${n === 1 ? "" : "s"}`;
+
+/* Back, fixed just below the header (hidden on the landing page, which is the start).
+   Goes to the previous page of this site; a visitor who arrived straight on the page goes one level up. */
+function goBack() {
+  const h = location.hash, own = document.querySelector("#v-checkout.on .ck-back");
+  if (own) { own.click(); return; }                                   /* checkout has its own steps */
+  if (/^#\/checkout\/confirmation/.test(h)) { location.hash = "#/products"; return; }   /* not back into a paid checkout */
+  const inSite = window.navigation ? window.navigation.canGoBack : history.length > 1;
+  if (inSite) { history.back(); return; }
+  const m = h.match(/^#\/design\/([^/?]+)/);
+  location.hash = m ? `#/product/${m[1]}` : /^#\/product\//.test(h) ? "#/products" : "#/";
+}
+
+export function BackBar({ cart, track }) {
+  if (track) return <div className="backbar"><a className="back-btn" href="#/account/orders"><ChevLeft size={20} />All Orders</a></div>;
+  if (cart) return <div className="backbar is-cart"><a className="back-btn" href="#/products"><ChevLeft size={20} /><span>Back to Shopping</span></a></div>;
+  return <div className="backbar"><button className="back-btn" type="button" onClick={goBack}><ChevLeft size={20} />Back</button></div>;
+}
 
 export function Header({ navKey }) {
   const { wish, cart, menuOpen, setMenuOpen, setShopF, bumpRef, user, authReady, setAddrOpen, deliverTo } = useStore();
@@ -49,7 +68,7 @@ export function Header({ navKey }) {
           <CartIco /><span className="lbl">Cart</span><span className="n" id="cartN">{cart.length}</span>
         </a>
         {/* 4. request a quote (moves into the menu on small screens) */}
-        <a className="btn btn-p btn-sm quote-btn" href="#/s/bulk">Request a quote</a>
+        <a className="btn btn-p btn-sm quote-btn" href="#/s/bulk">Bulk Orders</a>
         {/* 5. profile, always at the far right */}
         {user ? <ProfileMenu /> : <a className="icon-btn acct-btn" href="#/login" aria-label="Log in or create an account" aria-busy={!authReady || undefined}><User /></a>}
       </div>
@@ -81,7 +100,7 @@ function ProfileMenu() {
   return (
     <div className="pm" ref={box}>
       <button className="pm-btn" ref={btn} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${user.name || user.email}`} onClick={() => setOpen(o => !o)}>
-        <span className="pm-av" aria-hidden="true">{letter}</span><ChevDown size={14} />
+        <span className="pm-av" aria-hidden="true">{letter}</span>
       </button>
       {open && <div className="pm-dd" role="menu" aria-label="Account" onKeyDown={menuKeys}>
         <div className="pm-who"><span className="pm-av lg" aria-hidden="true">{letter}</span><span><b>{user.name || "Your account"}</b><small>{user.email}</small></span></div>
@@ -119,7 +138,7 @@ export function Menu({ navKey }) {
       </nav>
       <div className="mfoot">
         <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />{WHATSAPP && <><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">WhatsApp us</a><br /></>}HSIDC Food Park, Rai, Sonipat, Haryana
-        <a className="btn btn-p" href="#/s/bulk">Request a quote</a>
+        <a className="btn btn-p" href="#/s/bulk">Bulk Orders</a>
         <a className="btn btn-o" href="#/design/round-cake-base">Design a logo base</a>
       </div>
     </div>
@@ -218,7 +237,7 @@ export function CartSheet() {
               <div className="ci" key={[c.id, c.size, c.colour, !!c.custom].join("|")}>
                 <div className="im"><img src={imgOf(p, c.colour)} alt="" /></div>
                 <div>
-                  <b>{p.name}</b><small>{c.size} · {COLOURS[c.colour]?.n || c.colour}{c.custom ? " · with logo" : ""} · {l?.unitPaise != null ? <>{isReal(p) ? inr2(l.unitPaise / 100) : inr(l.unitPaise / 100)} / {perOf(p)}{isReal(p) && p.gstIncl ? " incl. GST" : ""}</> : "…"}</small>
+                  <b>{p.name}</b><small>{sizeDot(c.size)}{COLOURS[c.colour]?.n || c.colour}{c.custom ? " · with logo" : ""} · {c.packs.toLocaleString("en-IN")} {unitOf(p, c.packs)}{isReal(p) && p.gstIncl ? " · incl. GST" : ""}</small>
                   {l?.error && <p className="ci-err" role="alert">{l.error}</p>}
                   <div className="row">
                     {tiersOf(p, c.size) ? (
@@ -273,7 +292,7 @@ function CartQty({ value, onCommit }) {
 export function Toast() {
   const { toastMsg: t } = useStore();
   return (
-    <div className={`toast${t && !t.off ? " on" : ""}${t?.kind === "err" ? " err" : ""}`} role={t?.kind === "err" ? "alert" : "status"} aria-live={t?.kind === "err" ? "assertive" : "polite"}>
+    <div className={`toast${t && !t.off ? " on" : ""}${t?.kind === "err" ? " err" : t?.kind === "good" ? " good" : ""}`} role={t?.kind === "err" ? "alert" : "status"} aria-live={t?.kind === "err" ? "assertive" : "polite"}>
       {t && (t.title ? <><span className="ck" aria-hidden="true">{t.kind === "err" ? "!" : "✓"}</span><span><strong>{t.title}</strong><span>{t.m}</span></span></> : <span>{t.m}</span>)}
     </div>
   );

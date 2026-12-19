@@ -22,4 +22,6 @@ export const tm = d => d ? new Date(d).toLocaleTimeString("en-IN", { ...TZ, hour
 export const ago = d => { if (!d) return "Never"; const s = (Date.now() - new Date(d)) / 1e3; return s < 60 ? "Just now" : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : s < 7 * 86400 ? `${Math.floor(s / 86400)} d ago` : dd(d); };
 export const initials = s => (s || "?").replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("") || "?";
 export const COLOUR_NAME = { gold: "Gold", white: "White", black: "Black", silver: "Silver", rosegold: "Rose gold", kraft: "Kraft", natural: "Natural", mixed: "Mixed" };
+/* "Round Cake Base" + white -> "Round Cake Base – White"; no repeat when the name already says the colour, none for mixed packs */
+export const withColour = (name, k) => !k || k === "mixed" || name.toLowerCase().includes(cname(k).toLowerCase()) ? name : `${name} – ${cname(k)}`;
 export const cname = k => COLOUR_NAME[k] || (k ? k[0].toUpperCase() + k.slice(1) : "");

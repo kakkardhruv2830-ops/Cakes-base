@@ -22,15 +22,19 @@ if (location.hash === ADMIN_HASH && !/(^|\/)admin(\/|$)/.test(location.pathname)
   boot();
 }
 
-/* the live catalogue loads from the API before the shop renders */
+/* the live catalogue loads from the API before the shop renders. A short break (the server restarting, a weak
+   phone signal) must not leave the customer on an error page: try again quickly, then keep trying in the
+   background behind a message, and open the shop as soon as the server answers. */
 async function boot() {
-  try {
-    await loadCatalog();
-  } catch {
-    document.getElementById("root").innerHTML =
-      '<div class="boot-err"><b>HAWK</b><p>We couldn’t load the product catalogue. Please check your connection.</p><button class="btn btn-p" type="button" onclick="location.reload()">Try again</button></div>';
-    return;
+  const box = document.getElementById("root"), wait = ms => new Promise(r => setTimeout(r, ms));
+  const say = html => { box.innerHTML = `<div class="boot-err" role="status"><b>HAWK</b>${html}</div>`; };
+  for (let n = 0; ; n++) {
+    try { await loadCatalog(); break; } catch { /* try again below */ }
+    if (n === 1) say("<p>Loading the shop…</p>");
+    if (n === 6) say('<p>We can’t reach the shop right now. This page will open by itself as soon as we can.</p><button class="btn btn-p" type="button" onclick="location.reload()">Try again now</button>');
+    await wait(n < 6 ? 400 + n * 400 : 5000);
   }
+  box.innerHTML = "";
   const [{ default: App }, { StoreProvider }] = await Promise.all([import("./App.jsx"), import("./store.jsx")]);
   /* No <StrictMode>: the scroll-video track and the designer attach DOM listeners once,
      and StrictMode's double-mount in development would run them twice. */

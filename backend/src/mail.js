@@ -45,15 +45,20 @@ ${cta ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="background:#1
 </div><div style="padding:16px 24px;font-size:12px;color:#667;border-top:1px solid #eee">Shree Balaji Agro Industries · HSIDC Food Park, Rai, Sonipat, Haryana</div></div></body></html>`;
 }
 
-/* returns { status: "SENT" | "NOT_CONFIGURED" | "FAILED", error?, messageId? } */
-export async function sendMail({ to, subject, html, text, kind = "", attachments, orderId, invoiceId }) {
+/* email kind → its on/off switch in settings. Kinds that are not listed are always sent. */
+const SWITCH = { order_confirmed: "order_confirmed", order: "order_confirmed", order_in_progress: "order_in_progress", order_out_for_delivery: "order_out_for_delivery", order_delivered: "order_delivered",
+  status: "order_updates", admin_order: "admin_orders" };
+/* returns { status: "SENT" | "NOT_CONFIGURED" | "FAILED" | "OFF", error?, messageId? } */
+export async function sendMail({ to, subject, html, text, kind = "", attachments, headers, orderId, invoiceId }) {
   let status = "SENT", error = "", messageId = "";
+  const sw = SWITCH[kind];
+  if (sw && (await get("emails"))[sw] === false) return { status: "OFF", error, messageId };   /* switched off by the owner */
   if (!smtpConfigured()) {
     status = "NOT_CONFIGURED";
     if (!isProd) console.log(`[mail not sent: SMTP not configured] to=${to} subject="${subject}"\n${text || ""}`);
   } else {
     try {
-      const info = await tx().sendMail({ from: cfg.from, replyTo: cfg.replyTo || undefined, to, subject, html, text, attachments });
+      const info = await tx().sendMail({ from: cfg.from, replyTo: cfg.replyTo || undefined, to, subject, html, text, attachments, headers });
       messageId = info.messageId || "";
       if (!info.accepted?.length || info.rejected?.length) { status = "FAILED"; error = `Rejected by the mail server: ${(info.rejected || []).join(", ") || "no recipient accepted"}`; }
     } catch (e) { status = "FAILED"; error = e.message; console.error("mail failed", e.message); }
@@ -63,15 +68,23 @@ export async function sendMail({ to, subject, html, text, kind = "", attachments
 }
 
 /* one-time code: never logged in production (sendMail only prints bodies outside production) */
+/* Kept plain on purpose: spam filters distrust code emails that are heavy on design and warnings or that
+   do not say who sent them and why. The HTML and the text version say the same thing, and there are no links. */
 export const mailOtp = (to, code, purpose, name) => {
   const signup = purpose === "SIGNUP", change = purpose === "EMAIL_CHANGE";
-  const title = signup ? "Confirm your email address" : change ? "Confirm your new email address" : "Your HAWK login code";
-  return sendMail({ to, kind: signup ? "otp_signup" : change ? "otp_email_change" : "otp_login", subject: `${code} is your HAWK ${signup || change ? "verification" : "login"} code`,
-    html: layout(title, `<p>Hi ${esc(name || "there")},</p><p>${signup ? "Use this code to confirm your email address and create your HAWK account:" : change ? "Use this code to make this the email address of your HAWK account:" : "Use this code to log in to your HAWK account:"}</p>
-<p style="font-size:30px;font-weight:800;letter-spacing:.3em;margin:18px 0;color:#15241e">${code}</p>
-<p>The code works once and expires in 5 minutes. Never share it with anyone — HAWK staff will never ask for it.</p>
-<p style="color:#667">If you didn't ask for this code, you can ignore this email.</p>`),
-    text: `${title}\n\nYour code: ${code}\nIt works once and expires in 5 minutes. Never share it.\nIf you didn't ask for this code, ignore this email.` });
+  const why = signup ? "create your HAWK account" : change ? "change the email address of your HAWK account" : "log in to your HAWK account";
+  const hi = name ? `Hi ${name},` : "Hello,";
+  const lines = [`Use this code to ${why}:`, "It works once and expires in 5 minutes.",
+    `You are receiving this email because this address was entered on the HAWK website to ${why}. If that was not you, no action is needed.`];
+  const sender = ["Shree Balaji Agro Industries (HAWK)", "Plot No. 452, HSIDC Food Park, Rai, Sonipat, Haryana 131029"];
+  const P = 'style="margin:0 0 16px"';
+  return sendMail({ to, kind: signup ? "otp_signup" : change ? "otp_email_change" : "otp_login", subject: `Your HAWK ${signup || change ? "verification" : "login"} code is ${code}`,
+    headers: { "Auto-Submitted": "auto-generated" },
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Your HAWK code</title></head>
+<body style="margin:0;padding:24px;background:#fff;font:16px/1.5 Arial,sans-serif;color:#15241e"><div style="max-width:520px">
+<p ${P}>${esc(hi)}</p><p ${P}>${lines[0]}</p><p style="margin:0 0 16px;font-size:28px;font-weight:bold">${code}</p><p ${P}>${lines[1]}</p><p ${P}>${lines[2]}</p>
+<p style="margin:24px 0 0;font-size:13px;color:#556">${sender.join("<br>")}</p></div></body></html>`,
+    text: [hi, lines[0], code, lines[1], lines[2], sender.join("\n")].join("\n\n") });
 };
 /* someone tried to register an email that already has an account: tell the owner of the address, not the browser */
 export const mailSignupExists = to => sendMail({ to, kind: "signup_exists", subject: "You already have a HAWK account",

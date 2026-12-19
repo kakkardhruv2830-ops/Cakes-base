@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { P, SF } from "../data.js";
+import { entryOf, P, SF } from "../data.js";
 import { orderWithFeature, ProductCard } from "../components/ProductCard.jsx";
 import { CartIco, Search } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
 /* 4 · ALL PRODUCTS — featured grid with filters, search and sort */
 export function Shop() {
-  const { wish, cart, setCartOpen, shopF, setShopF } = useStore();
+  const { wish, cart, shopF, setShopF } = useStore();
   const [q, setQ] = useState(""), [sort, setSort] = useState("feat");
   const [nonce, setNonce] = useState(0);          /* bumping it remounts the cards so they animate in */
   const grid = useRef(null), filt = useRef(null);
@@ -15,8 +15,8 @@ export function Shop() {
   const query = q.trim().toLowerCase();
   let list = shopF === "saved" ? P.filter(p => wish.includes(p.id)) : P.filter(p => shopF === "All" || p.cat === shopF);
   if (query) list = list.filter(p => (p.name + " " + p.cat + " " + p.short).toLowerCase().includes(query));
-  if (sort === "lo") list = [...list].sort((a, b) => a.from - b.from);
-  else if (sort === "hi") list = [...list].sort((a, b) => b.from - a.from);
+  if (sort === "lo") list = [...list].sort((a, b) => entryOf(a).total - entryOf(b).total);
+  else if (sort === "hi") list = [...list].sort((a, b) => entryOf(b).total - entryOf(a).total);
   else if (sort === "az") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
   const { list: shown, f } = orderWithFeature(list, shopF === "All" && !query && sort === "feat");
   const promo = list.length > 0 && shopF !== "saved";
@@ -29,7 +29,8 @@ export function Shop() {
   useLayoutEffect(() => {
     const g = grid.current;
     const fit = () => {
-      const pr = g.querySelector(".pc-promo"); if (!pr) return;
+      const pr = g.querySelector(".pc-promo"); if (!pr || !g.clientWidth) return;   /* hidden page: the observer measures it once it shows */
+      pr.style.gridColumn = "";   /* an old, wider span would add extra columns to the count below */
       const cols = getComputedStyle(g).gridTemplateColumns.split(" ").length, cw = g.clientWidth / cols;
       const used = [...g.children].filter(c => c !== pr).reduce((n, c) => n + (c.classList.contains("pc-f") ? Math.min(2, cols) : 1), 0), r = used % cols;
       let span = r ? cols - r : cols; if (span === 1 && cw < 240) span = cols;
@@ -57,7 +58,7 @@ export function Shop() {
           <div className="shop-tools">
             <label className="shop-q"><Search size={16} /><input type="search" placeholder="Search bases, boards…" aria-label="Search products" autoComplete="off"
               value={q} onChange={e => setQ(e.target.value)} /></label>
-            <button className="shop-cart" type="button" aria-label={`Open cart, ${cart.length} item${cart.length === 1 ? "" : "s"}`} onClick={() => setCartOpen(true)}>
+            <button className="shop-cart" type="button" aria-label={`Open cart, ${cart.length} item${cart.length === 1 ? "" : "s"}`} onClick={() => { location.hash = "#/cart"; }}>
               <CartIco size={16} w={2} />Cart <span className="n">{cart.length}</span></button>
           </div>
         </div>
@@ -69,7 +70,7 @@ export function Shop() {
               </button>
             ))}
           </div>
-          <div className="shop-meta"><span aria-live="polite">{list.length} product{list.length === 1 ? "" : "s"} · sample prices per piece</span>
+          <div className="shop-meta"><span aria-live="polite">{list.length} product{list.length === 1 ? "" : "s"}</span>
             <label className="shop-sort">Sort: <select aria-label="Sort products" value={sort} onChange={e => { setSort(e.target.value); setNonce(n => n + 1); }}>
               <option value="feat">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A–Z</option>
             </select></label></div>

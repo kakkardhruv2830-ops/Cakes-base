@@ -134,7 +134,7 @@ function OtpScreen({ otp, onVerify, onResend, onChangeEmail, resending }) {
       <form noValidate onSubmit={e => { e.preventDefault(); onVerify(full); }}>
         <OtpBoxes digits={code} setDigits={otp.setCode} onComplete={c => onVerify(c)} disabled={busy} invalid={!!err} idPrefix="otp" />
         {err && <p className="fld-e otp-err" role="alert">{err}</p>}
-        <p className="otp-note">The code expires in 5 minutes.</p>
+        <p className="otp-note">The code expires in 5 minutes. Can't see it? Check your Spam folder and mark the email “Not spam”.</p>
         <button className="btn btn-p au-btn" type="submit" disabled={busy || full.length !== 6} aria-busy={busy || undefined}>
           {busy ? <><Spinner />Verifying…</> : <>Verify &amp; Continue <span className="ar"><ArrowR size={20} /></span></>}</button>
       </form>
@@ -180,7 +180,7 @@ function useSender(otp, toast, onFieldErr, setMsg) {
     try {
       const r = await otp.send(body);
       if (r.password || r.exists !== undefined) return r;
-      if (r.emailConfigured) toast(`Check ${r.email} for your 6-digit code.`, resend ? "New OTP sent" : "OTP sent");
+      if (r.emailConfigured) toast(`Check ${r.email} for your 6-digit code.`, resend ? "New OTP sent" : "OTP sent", "good");
       else toast("Email sending isn't set up on this website yet.", "Email delivery failed", "err");
     } catch (x) {
       if (x.data?.retryAfter) otp.setLeft(x.data.retryAfter);
@@ -237,7 +237,8 @@ function AuthPage({ focus, next }) {
     if (pw) return adminLogin();
     const r = await lSend({ email: email.trim() }, !!login.ch);
     /* no account for this email: offer to create one, with the email already filled in */
-    if (r?.exists === false) { setF(x => ({ ...x, email: email.trim() })); swap("signup"); setSMsg({ kind: "ok", text: `There's no account for ${email.trim()} yet. Add your name below to create one — it takes a minute.` }); return; }
+    if (r?.exists === false) { setF(x => ({ ...x, email: email.trim() })); swap("signup"); toast("Please create an account first. No OTP was sent.", "No account exists", "err");
+      setSMsg({ kind: "warn", text: `No account exists for ${email.trim()}, so no OTP was sent. Add your name below to create an account.` }); return; }
     if (r?.password) { setPw(email.trim()); setPass(""); setPErr(null); setTimeout(() => document.getElementById("li-p")?.focus(), 30); }
   };
   const adminLogin = async () => {
@@ -251,7 +252,7 @@ function AuthPage({ focus, next }) {
     doneRef.current = true;
     await signedIn(r.user);
     toast(next === "checkout" ? "Your cart is saved — let's finish your order." : "You're now logged in.", `Login successful${r.user.name ? " — welcome back, " + r.user.name.split(" ")[0] : ""}`);
-    location.hash = nextHash(next);
+    location.replace(nextHash(next));   /* so Back does not return to the login form */
   });
   const set = k => e => { const v = e.target.type === "checkbox" ? e.target.checked : e.target.value; setF(x => ({ ...x, [k]: v })); if (err[k]) setErr(x => ({ ...x, [k]: null })); };
   const requestSignup = e => {
@@ -261,7 +262,7 @@ function AuthPage({ focus, next }) {
     if (Object.values(er).some(Boolean)) { setErr(er); firstBad(sRef); return; }
     sSend({ name: f.name.trim(), email: f.email.trim(), acceptTerms: true }, !!signup.ch).then(r => {
       /* this email already has an account: send the customer to log in instead */
-      if (r?.exists === true) { setEmail(f.email.trim()); swap("login"); setLMsg({ kind: "ok", text: `You already have an account with ${f.email.trim()}. Log in with a one-time code.` }); }
+      if (r?.exists === true) { setEmail(f.email.trim()); swap("login"); toast("Please log in instead. No OTP was sent yet.", "Account already exists", "err"); setLMsg({ kind: "warn", text: `You already have an account with ${f.email.trim()}. Log in with a one-time code.` }); }
     });
   };
   const verifySignup = c => signup.verify(c, async r => {
@@ -269,7 +270,7 @@ function AuthPage({ focus, next }) {
     doneRef.current = true;
     await signedIn(r.user);
     toast(next === "checkout" ? "Your cart is saved — let's finish your order." : "Your account is ready.", `Account created — welcome, ${(r.user.name || "").split(" ")[0] || "there"}`);
-    location.hash = nextHash(next);
+    location.replace(nextHash(next));   /* so Back does not return to the login form */
   });
   const back = (o, id) => () => { o.reset(); setLMsg(null); setSMsg(null); toCard(id); };
   const goSignup = e => { e.preventDefault(); swap("signup"); };

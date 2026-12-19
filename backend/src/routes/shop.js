@@ -4,6 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, notFound, parse } from "../core.js";
 import { MAX_QTY, priceLine, productInclude, publicProduct, publishedProducts, quoteItems, stripPrivate } from "../catalog.js";
+import { deliveryEstimate } from "../checkout.js";
 import { ADMIN_ROLES, endSession, loadCustomer, publicUser, requireCustomer, startSession } from "../auth.js";
 import { checkOtp, requestOtp } from "../otp.js";
 import { smtpConfigured } from "../mail.js";
@@ -46,7 +47,7 @@ shop.post("/cart/quote", h(async (req, res) => {
   const q = await quoteItems(b.items);
   const fr = await freightFor(q.subtotalPaise, b.state);
   const out = stripPrivate(q);
-  res.json({ ...out, freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
+  res.json({ ...out, deliveryEstimate: (await deliveryEstimate()).text, freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
     tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, total: (q.subtotalPaise + fr.paise + q.taxAddedPaise) / 100 });
 }));
 
@@ -98,7 +99,14 @@ shop.post("/auth/otp/signup/verify", otpVerifyLimit, h(async (req, res) => {
   res.status(201).json({ created: true, email: c.email, user: publicUser(user) });
 }));
 shop.post("/auth/logout", h(async (req, res) => { await endSession(req, res, "customer"); res.json({ ok: true }); }));
-shop.get("/auth/me", h(async (req, res) => res.json({ user: publicUser(req.user) })));
+/* the profile's mobile number is the one saved with the customer's Home address (owner, 19 Dec 2026).
+   Orders are separate: each keeps the number of the address it was delivered to. No Home address → the typed number stays. */
+async function withHomePhone(u) {
+  if (!u) return u;
+  const home = await db.address.findFirst({ where: { userId: u.id, type: "HOME" }, orderBy: [{ isDefault: "desc" }, { id: "asc" }] });
+  return home && home.phone !== u.phone ? db.user.update({ where: { id: u.id }, data: { phone: home.phone } }) : u;
+}
+shop.get("/auth/me", h(async (req, res) => res.json({ user: publicUser(await withHomePhone(req.user)) })));
 
 // ---------- account ----------
 const acct = Router();
@@ -116,7 +124,7 @@ acct.patch("/profile", h(async (req, res) => {
     company: z.string().trim().max(120).optional(),
     gstin: z.string().trim().toUpperCase().refine(v => !v || GSTIN.test(v), "That GSTIN doesn't look right.").optional() }), req.body);
   const u = await db.user.update({ where: { id: req.user.id }, data: { name: b.name, phone: b.phone ?? req.user.phone, company: b.company ?? req.user.company, gstin: b.gstin ?? req.user.gstin } });
-  res.json({ user: publicUser(u) });
+  res.json({ user: publicUser(await withHomePhone(u)) });
 }));
 /* change the account's email: a code goes to the NEW address; the change happens only when it is entered */
 const emailChangeLimit = rateLimit({ windowMs: 15 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many attempts. Please wait a few minutes and try again." } });
@@ -165,6 +173,7 @@ acct.post("/addresses", h(async (req, res) => {
   const isDefault = b.isDefault || count === 0;
   if (isDefault) await db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } });
   const a = await db.address.create({ data: { ...b, isDefault, userId: req.user.id } });
+  await withHomePhone(req.user);
   res.status(201).json({ address: addrOut(a) });
 }));
 acct.put("/addresses/:id", h(async (req, res) => {
@@ -172,17 +181,20 @@ acct.put("/addresses/:id", h(async (req, res) => {
   const b = parse(addressSchema, req.body);
   if (b.isDefault) await db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } });
   const a = await db.address.update({ where: { id: a0.id }, data: { ...b, isDefault: b.isDefault ?? a0.isDefault } });
+  await withHomePhone(req.user);
   res.json({ address: addrOut(a) });
 }));
 acct.post("/addresses/:id/default", h(async (req, res) => {
   const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
   await db.$transaction([db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } }), db.address.update({ where: { id: a0.id }, data: { isDefault: true } })]);
+  await withHomePhone(req.user);
   res.json({ ok: true });
 }));
 acct.delete("/addresses/:id", h(async (req, res) => {
   const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
   await db.address.delete({ where: { id: a0.id } });
   if (a0.isDefault) { const n = await db.address.findFirst({ where: { userId: req.user.id } }); if (n) await db.address.update({ where: { id: n.id }, data: { isDefault: true } }); }
+  await withHomePhone(req.user);
   res.json({ ok: true });
 }));
 shop.use("/account", acct);

@@ -1,6 +1,7 @@
+import { hasSize } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, defOf, fixQty, imgOf, inr, inr2, isReal, LOGO_SPOT, perOf, priceErr, startQty } from "../data.js";
+import { byId, COLOURS, defOf, fixQty, imgOf, inr, isReal, LOGO_SPOT, priceErr, startQty } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { usePrice, useStore } from "../store.jsx";
 
@@ -124,8 +125,8 @@ function Designer({ p, onReset }) {
           </div></div>
         <div>
           <div className="panel"><h2>1 · Board</h2><div className="two">
-            <div><label className="l" htmlFor="dsS">Size</label>
-              <select id="dsS" value={size} onChange={e => setSize(e.target.value)}>{p.sizes.map(([a, b]) => <option key={a} value={a}>{a}{b ? ` (${b})` : ""}</option>)}</select></div>
+            {hasSize(size) && <div><label className="l" htmlFor="dsS">Size</label>
+              <select id="dsS" value={size} onChange={e => setSize(e.target.value)}>{p.sizes.map(([a, b]) => <option key={a} value={a}>{a}{b ? ` (${b})` : ""}</option>)}</select></div>}
             <div><span className="l" style={{ display: "block", fontSize: 12.5, color: "var(--mut)", margin: "12px 0 6px" }}>Colour</span>
               <div className="cdots" role="group" aria-label="Board colour">
                 {avail.map(c => <button key={c} type="button" aria-label={COLOURS[c].n} aria-pressed={c === colour} style={{ background: COLOURS[c].c }} onClick={() => setColour(c)} />)}
@@ -138,7 +139,7 @@ function Designer({ p, onReset }) {
             <p className="hint">PNG, JPG or SVG · max 5 MB. The logo prints in one colour: black on white and gold boards, gold on black. Position and size are fixed for this base.</p></div>
           <div className="panel"><h2>3 · Quantity</h2>
             <div className="buy" style={{ marginTop: 0, paddingTop: 0, border: 0 }}><div><small>{qtyLabel(p)}</small><QtyPick p={p} id="dq" value={fixQty(p, qty, size)} onChange={setQty} size={size} /></div>
-              <div className="est">{why ? <small className="why" role="status">{why}</small> : isReal(p) ? <small>{unit == null ? "…" : inr2(unit)} / {perOf(p)}{p.gstIncl ? " incl. GST" : ""}</small> : <small>From {inr(p.from)} / {perOf(p)} <span className="sample">SAMPLE</span></small>}<b>{unit == null ? (why ? "—" : "…") : inr(unit * nq)}</b></div></div>
+              <div className="est">{why ? <small className="why" role="status">{why}</small> : <small>Cost {isReal(p) ? (p.gstIncl ? "incl. GST" : "") : <span className="sample">SAMPLE</span>}</small>}<b>{unit == null ? (why ? "—" : "…") : inr(unit * nq)}</b></div></div>
             <BulkCall p={p} size={size} />
             <p className="hint">Printing charges are not included in this prototype.</p>
             <div className="two" style={{ marginTop: 14 }}>

@@ -22,15 +22,24 @@ Read this file before starting any development task in this folder. These rules 
 - Gold, silver and kraft come only from the product photographs.
 - Typography: modern sans-serif (Inter Tight for display, Inter for text). No oversized decorative serifs.
 
+- Owner override (19 Dec 2026): pages stretch to the left and right edges (side gap `--pad`, at most 48px; `.wrap` up to 2200px; five products per row from 1600px). Headings stay small and professional: about 22–48px, weight 700. The enquiry buttons say "Bulk Orders", not "Request a quote".
+
+- Owner override (19 Dec 2026): no footer on the cart, Order Confirmed, My Orders (list, details, Track Order), login and sign-up pages (`noFooter` in `frontend/src/App.jsx`).
+
 ## Authentic product images (non-negotiable)
-- Use only genuine company product photographs (source: `D:/project1/catalogue/img/p/`, same set as the 2026–27 catalogue PDF).
-- Never generate, recreate, recolour, distort or replace products. Never use the same photo to pretend it is a different size or product.
+- Use only genuine company product photographs (source: `D:/project1/catalogue/img/p/`, same set as the 2026–27 catalogue PDF). Owner, 19 Dec 2026: the product photos on the site are now the `hw-*` files, made from the owner's Google Drive photoshoot and `catalogue/Hawk_Catalogue_v19.pdf`. Gold cake and pastry bases use the catalogue or photos the owner sent directly (never the Drive); container photos have transparent backgrounds; at most 4 photos per colour.
+- Customers see the word "thumb", not "handle" (owner, 19 Dec 2026). The web address is `cake-base-with-thumb`; old `...-handle` links redirect. SKUs and photo file names keep the old word.
+- Owner override (19 Dec 2026): every gold cake and pastry base photo (not drum boards) is colour-corrected to one gold, about `rgb(217,152,18)`, with reduced glare. Originals and the script are in `D:/project1/backups/gold-match-2026-12-19/`; put any new gold base photo through `match-gold.py`.
+- Apart from that, never generate, recreate, recolour, distort or replace products. Never use the same photo to pretend it is a different size or product.
 - Background removal and non-destructive resizing or compression are allowed.
 - Food or decorative images may be used only as supporting elements, with usage rights, and never presented as company products.
 - If an asset is missing, report it (see `frontend/ASSETS-NEEDED.md`). Never invent it.
 
 ## Business information
 - Never invent product specifications, sizes, prices, certifications, statistics or company facts.
+- Confirmed by the owner (19 Dec 2026): HAWK delivers all over India ("Pan India Delivery" may be shown).
+- Phone numbers (owner, 19 Dec 2026): the profile shows the number saved with the customer's Home address; each order, its admin page and its invoice show the number of the address it was delivered to.
+- Never show a per-piece price on the customer site, in customer emails or on invoices; show the total for the chosen quantity (owner, 19 Dec 2026).
 - Prices are sample data and must stay marked SAMPLE until the owner supplies real ones.
 - The top "Prototype" bar was removed at the owner's request (Dec 2026). Keep the SAMPLE labels on prices and the cart's "no real orders or payments" note. No real payments or ordering without explicit authorisation.
 

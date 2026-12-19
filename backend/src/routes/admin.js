@@ -8,7 +8,8 @@ import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC
 import { ADMIN_ROLES, ALL_PERMS, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
 import { esc, layout, mailSource, makeTransport, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
-import { DEFAULT_THEME, get, open, seal, themeProblems } from "../settings.js";
+import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
+import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
 import { backupNow, listBackups } from "../backup.js";
 import { dashboard } from "./adminDashboard.js";
 import { orders } from "./adminOrders.js";
@@ -64,7 +65,7 @@ admin.get("/search", requireAdmin(), h(async (req, res) => {
   if (has("products:read")) for (const p of await db.product.findMany({ where: { status: { not: "ARCHIVED" }, OR: [{ name: { contains: q, mode: "insensitive" } }, { sku: { contains: q.toUpperCase(), mode: "insensitive" } }, { variants: { some: { sku: { contains: q.toUpperCase(), mode: "insensitive" } } } }] }, take: 6 }))
     out.push({ kind: "Product", title: p.name, sub: p.status.toLowerCase(), link: `/inventory/products/${p.id}` });
   if (has("customers:read")) for (const u of await db.user.findMany({ where: { role: "CUSTOMER", OR: [{ email: { contains: q.toLowerCase(), mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }, { phone: { contains: q, mode: "insensitive" } }] }, take: 5 }))
-    out.push({ kind: "Customer", title: u.name || u.email, sub: u.email, link: `/orders/customers/${u.id}` });
+    out.push({ kind: "Customer", title: u.name || u.email, sub: u.email, link: `/customers?open=${u.id}` });
   res.json({ results: out });
 }));
 
@@ -91,11 +92,12 @@ const SCHEMAS = {
     RAZORPAY: z.object({ enabled: z.boolean(), label: z.string().max(80) }) }),
   orders: z.object({ requireVerifiedEmail: z.boolean(), shippingNote: z.string().max(500).default(""), pendingPaymentHoldHours: z.coerce.number().int().min(1).max(168), invoicePrefix: z.string().trim().regex(/^[A-Z0-9-]{1,12}$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default("HAWK") }),
 };
+SCHEMAS.emails = z.object(Object.fromEntries(Object.keys(DEFAULTS.emails).map(k => [k, z.boolean()])));
 const smtpOut = s => ({ enabled: s.enabled, host: s.host, port: s.port, encryption: s.encryption, user: s.user, hasPassword: !!s.pass, fromName: s.fromName, fromEmail: s.fromEmail, replyTo: s.replyTo,
   lastTestAt: s.lastTestAt, lastTestOk: s.lastTestOk, lastTestError: s.lastTestError, lastSuccessAt: s.lastSuccessAt });
 async function allSettings() {
-  const [business, theme, brand, shipping, invoice, smtp, payments, ordersCfg] = await Promise.all(["business", "theme", "brand", "shipping", "invoice", "smtp"].map(get).concat([getSetting("payments"), getSetting("orders")]));
-  return { business, theme, brand, invoice: { ...invoice, prefix: invoice.prefix || ordersCfg?.invoicePrefix || "" }, payments, orders: ordersCfg, smtp: smtpOut(smtp),
+  const [business, theme, brand, shipping, invoice, smtp, emails, payments, ordersCfg] = await Promise.all(["business", "theme", "brand", "shipping", "invoice", "smtp", "emails"].map(get).concat([getSetting("payments"), getSetting("orders")]));
+  return { business, theme, brand, invoice: { ...invoice, prefix: invoice.prefix || ordersCfg?.invoicePrefix || "" }, payments, orders: ordersCfg, smtp: smtpOut(smtp), emails,
     shipping: { ...shipping, fixed: shipping.fixedPaise / 100, freeAbove: shipping.freeAbovePaise / 100, manualAbove: shipping.manualAbovePaise / 100, note: shipping.note || ordersCfg?.shippingNote || "" } };
 }
 admin.get("/settings", requireAdmin("settings:read"), h(async (_req, res) => {
@@ -174,6 +176,21 @@ admin.post("/settings-smtp/test-email", requireAdmin("settings:smtp"), testLimit
   await logActivity(req, "settings.smtp_test_email", "setting", "smtp", { to: b.to, status: r.status });
   if (r.status !== "SENT") return res.status(502).json({ error: `Not sent: ${r.error || "the mail server did not accept the message"}`, settings: await allSettings() });
   res.json({ ok: true, message: `Test email accepted by the mail server for ${b.to}.`, settings: await allSettings() });
+}));
+
+/* order email templates: preview with made-up details, and a test copy to any address */
+const template = req => { const t = req.params.type; if (!Object.hasOwn(TEMPLATES, t)) throw notFound("Unknown email template"); return t; };
+admin.get("/settings-emails/:type/preview", requireAdmin("settings:read"), h(async (req, res) => {
+  const { subject, html } = await orderMail(template(req), await sampleOrder(), { inline: true });
+  res.json({ subject, html });
+}));
+admin.post("/settings-emails/:type/test", requireAdmin("settings:smtp"), testLimit, h(async (req, res) => {
+  const t = template(req), b = parse(z.object({ to: z.string().trim().toLowerCase().email("Please enter a valid email address.") }), req.body);
+  if (!smtpConfigured()) throw bad("Save and switch on the SMTP settings first.");
+  const m = await orderMail(t, await sampleOrder()), r = await sendMail({ ...m, to: b.to, kind: "template_test", subject: `[TEST] ${m.subject}` });
+  await logActivity(req, "settings.email_test", "setting", t, { to: b.to, status: r.status });
+  if (r.status !== "SENT") return res.status(502).json({ error: `Not sent: ${r.error || "the mail server did not accept the message"}` });
+  res.json({ ok: true, message: `Test email accepted by the mail server for ${b.to}.` });
 }));
 
 // ---------- logs ----------
