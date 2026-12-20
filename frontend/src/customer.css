@@ -518,7 +518,7 @@ div.ac-l{cursor:default}
   .tk-inv{position:relative;right:auto;top:auto;translate:none;width:auto;min-height:44px;padding:0 24px;border-radius:999px}
   .tk-inv span{position:static;width:auto;height:auto;clip-path:none}
   .tk-cancel{border:0;padding:30px 24px}
-  .tk-steps{grid-template-columns:repeat(4,minmax(0,1fr));padding:34px 12px 26px}
+  .tk-steps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:34px 12px 26px}
   .tk-steps li{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:0 8px}
   .tk-steps li:not(:last-child)::after{left:50%;right:-50%;top:30px;bottom:auto;width:auto;height:3px}
   .tk-dot{width:62px;height:62px}.tk-dot svg{width:30px;height:30px}
