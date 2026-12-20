@@ -717,9 +717,9 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
 .ad-hubc .ad-pill { margin-top: 6px; }
 @media (min-width: 700px) { .ad-hub { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
 @media (min-width: 1200px) { .ad-hub { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ad-hubc { padding: 22px; } }
-.ad-hubback { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 10px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--g); font-weight: 650; text-decoration: none; }
+.ad-page > .ad-hubback { display: flex; width: fit-content; justify-self: start; align-self: flex-start; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 10px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--g); font-weight: 650; text-decoration: none; }
 .ad-hubback:hover { background: var(--sage); }
-.ad-mailh { margin: 18px 0 4px; font: 650 13px/1.3 var(--sans); color: var(--ink2); }
+.ad-card h3.ad-mailh { margin: 22px 0 4px; font: 700 14px/1.3 var(--sans); color: var(--sb); }
 .ad-mails { list-style: none; margin: 0; padding: 0; }
 .ad-mails li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 0; border-bottom: 1px solid var(--line2); }
 .ad-mails li:last-child { border: 0; }

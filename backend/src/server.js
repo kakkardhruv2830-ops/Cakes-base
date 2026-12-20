@@ -3,7 +3,7 @@ import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import path from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { db, HttpError, isProd, PUBLIC_URL } from "./core.js";
 import { shop } from "./routes/shop.js";
 import { admin, UPLOAD_DIR } from "./routes/admin.js";
@@ -53,7 +53,8 @@ const dist = path.resolve(import.meta.dirname, "../../frontend/dist");
 if (existsSync(dist)) {
   app.use(express.static(dist, { index: "index.html" }));
   app.use("/admin", express.static(dist, { index: false }));
-  app.get(/^\/admin(\/.*)?$/, (_req, res) => res.sendFile(path.join(dist, "index.html")));
+  /* the page's own files have relative addresses ("./static/…"): point them at the site root, or /admin/settings/email would look in /admin/settings/static/ */
+  app.get(/^\/admin(\/.*)?$/, (_req, res) => res.type("html").set("Cache-Control", "no-cache").send(readFileSync(path.join(dist, "index.html"), "utf8").replace(/(src|href)="(?:\.\/)?(static|assets)\//g, '$1="/$2/')));
 }
 
 // errors → JSON with a readable message

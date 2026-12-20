@@ -40,6 +40,7 @@ Read this file before starting any development task in this folder. These rules 
 - Confirmed by the owner (19 Dec 2026): HAWK delivers all over India ("Pan India Delivery" may be shown).
 - Phone numbers (owner, 19 Dec 2026): the profile shows the number saved with the customer's Home address; each order, its admin page and its invoice show the number of the address it was delivered to.
 - Never show a per-piece price on the customer site, in customer emails or on invoices; show the total for the chosen quantity (owner, 19 Dec 2026).
+- Order emails (owner, 19 Dec 2026): the four customer templates (confirmed, in progress, out for delivery, delivered) use the owner's wording and live in `backend/src/orderMails.js`. Each type has an on/off switch in Admin → Settings → Email & SMTP, enforced in `backend/src/mail.js`; login codes are always sent. Admin Settings shows one card per setting.
 - Prices are sample data and must stay marked SAMPLE until the owner supplies real ones.
 - The top "Prototype" bar was removed at the owner's request (Dec 2026). Keep the SAMPLE labels on prices and the cart's "no real orders or payments" note. No real payments or ordering without explicit authorisation.
 
