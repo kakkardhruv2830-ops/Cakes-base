@@ -14,11 +14,12 @@ const day = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short", day
 const short = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
 const full = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
 
-const RANK = { PENDING: 0, CONFIRMED: 1, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 2, DELIVERED: 3 };
+const RANK = { PENDING: 1, CONFIRMED: 1, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 3, DELIVERED: 4 };
 const STAGES = [
-  ["Order Confirmed", PackageIco, ["PENDING"], () => "We've received your order.", ""],
-  ["In Progress", PackageIco, ["CONFIRMED", "PROCESSING", "PACKED"], s => (s === "PACKED" ? "Your order is packed and ready to leave." : "Your order is being prepared and packed."), "Preparation has not started yet"],
-  ["Dispatched", Truck, ["SHIPPED", "IN_TRANSIT"], s => (s === "IN_TRANSIT" ? "In transit. Your parcel is on its way to you." : "Your order has left our factory."), "Yet to be dispatched"],
+  ["Order Placed", PackageIco, ["PENDING"], () => "We've received your order.", ""],
+  ["In Progress", PackageIco, ["CONFIRMED", "PROCESSING", "PACKED"], s => (s === "PACKED" ? "Your order is packed and ready to leave." : s === "PENDING" ? "Waiting for our team to start preparing your order." : "Your order is being prepared and packed."), "Preparation has not started yet"],
+  ["Dispatched", Truck, ["SHIPPED"], () => "Your order has left our factory.", "Yet to be dispatched"],
+  ["In Transit", Truck, ["IN_TRANSIT"], () => "Your parcel is on its way to you.", "Yet to be in transit"],
   ["Delivered", CheckCircle, ["DELIVERED"], () => "Your order has been delivered.", "Yet to be delivered"],
 ];
 
@@ -53,7 +54,7 @@ export function Track({ number }) {
   const pay = `${PAY_L[o.paymentStatus] || o.paymentStatus} (${inr2(o.total)})`;
   const eta = o.status === "DELIVERED" ? null : t.expectedDeliveryAt ? day(t.expectedDeliveryAt) : o.deliveryEstimate || "Confirmed after order processing";
   const deliveredAt = firstAt(["DELIVERED"]);
-  const copy = async () => { try { await navigator.clipboard.writeText(t.number); toast(t.number, "Tracking number copied"); } catch { toast("Select the number and copy it.", "Couldn't copy", "err"); } };
+  const copy = async () => { try { await navigator.clipboard.writeText(t.number); toast(t.number, "Tracking ID copied"); } catch { toast("Select the number and copy it.", "Couldn't copy", "err"); } };
 
   return (
     <div className="tk">
@@ -107,7 +108,7 @@ export function Track({ number }) {
           {!cancelled && <section className="tk-card tk-info"><Truck size={30} /><div><h2>Courier Details</h2>
             {t.carrier || t.number ? <>
               {t.carrier && <b>{t.carrier}</b>}
-              {t.number && <p className="tk-no">Tracking No.:<span>{t.number}</span><button className="icon-btn" type="button" aria-label="Copy tracking number" onClick={copy}><CopyIco size={20} /></button></p>}
+              {t.number && <p className="tk-no">Tracking ID:<span>{t.number}</span><button className="icon-btn" type="button" aria-label="Copy tracking ID" onClick={copy}><CopyIco size={20} /></button></p>}
               {url && <a className="tk-link" href={url} target="_blank" rel="noopener noreferrer">Track on Courier Website <ArrowR size={18} /></a>}
             </> : <p>Shown here once your order is dispatched.</p>}</div></section>}
           <section className="tk-card tk-info tk-addr"><PinIco size={30} /><div><h2>Shipping Address</h2>
