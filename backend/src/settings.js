@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { db, getSetting, isProd, setSetting } from "./core.js";
+import { DEFAULT_NCR_CITIES } from "./zones.js";
 
 /* ---------- secret box (AES-256-GCM, key from SETTINGS_KEY) ---------- */
 function keyBytes() {
@@ -45,7 +46,7 @@ export const DEFAULTS = {
     whatsapp: "", supportEmail: "", supportPhone: "", supportHours: "", social: { instagram: "", facebook: "", youtube: "", linkedin: "", x: "" } },
   theme: DEFAULT_THEME,
   brand: { logoUrl: "", faviconUrl: "" },
-  shipping: { mode: "MANUAL", fixedPaise: 0, freeAbovePaise: 0, manualAbovePaise: 0, locations: [], couriers: [], estimate: "", note: "" },
+  shipping: { mode: "MANUAL", fixedPaise: 0, freeAbovePaise: 0, manualAbovePaise: 0, locations: [], ncrCities: DEFAULT_NCR_CITIES, couriers: [], estimate: "", note: "" },
   invoice: { logoUrl: "", legalName: "", address: "", gstin: "", prefix: "", terms: "", bankDetails: "", footer: "", signatureUrl: "" },
   smtp: { enabled: false, host: "", port: 587, encryption: "STARTTLS", user: "", pass: "", fromName: "", fromEmail: "", replyTo: "",
     lastTestAt: null, lastTestOk: null, lastTestError: "", lastSuccessAt: null },

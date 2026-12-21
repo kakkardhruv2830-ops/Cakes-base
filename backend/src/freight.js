@@ -1,19 +1,27 @@
 // Freight (delivery) charges, kept separate from product prices.
 // Modes (Admin → Settings → Shipping & Freight):
+//   ZONE        per-piece freight add-on by delivery zone, from each product's price list (see zones.js);
+//               if any line has no add-on for the zone, the whole freight is quoted by HAWK instead
 //   FIXED       one charge per order (fixedPaise)
 //   FREE        no charge
 //   FREE_ABOVE  fixedPaise, free once the product subtotal reaches freeAbovePaise
 //   MANUAL      quoted by HAWK for each order after it is placed (freight "to be confirmed")
 // With manualAbovePaise set, orders whose subtotal reaches it are always quoted manually (bulk orders).
 import { shippingSettings } from "./settings.js";
+import { ZONES } from "./zones.js";
+import { zoneForAddress } from "./pincode.js";
 
-export async function freightFor(subtotalPaise, state) {
+/* q: a quote from quoteItems (lines still carry _p); addr: an address {pincode, state, city}, or {zone} when
+   the zone is already known (the pincode the customer gave on the website), or null */
+export async function freightFor(q, addr) {
+  const subtotalPaise = q.subtotalPaise, state = addr?.state;
   const s = await shippingSettings();
   const locs = (s.locations || []).map(x => x.trim().toLowerCase()).filter(Boolean);
   if (state && locs.length && !locs.includes(String(state).trim().toLowerCase()))
     return { ok: false, error: `We don't deliver to ${state} online yet. Please call us for a quote.`, pending: false, paise: 0, label: "Not available" };
   if (s.manualAbovePaise > 0 && subtotalPaise >= s.manualAbovePaise) return { ok: true, pending: true, paise: 0, label: "To be confirmed (bulk order)", mode: "MANUAL" };
   switch (s.mode) {
+    case "ZONE": return zoneFreight(q, addr);
     case "FREE": return { ok: true, pending: false, paise: 0, label: "Free", mode: s.mode };
     case "FIXED": return { ok: true, pending: false, paise: s.fixedPaise, label: "Freight", mode: s.mode };
     case "FREE_ABOVE": return subtotalPaise >= s.freeAbovePaise
@@ -21,4 +29,32 @@ export async function freightFor(subtotalPaise, state) {
       : { ok: true, pending: false, paise: s.fixedPaise, label: "Freight", mode: s.mode, freeAbovePaise: s.freeAbovePaise };
     default: return { ok: true, pending: true, paise: 0, label: "To be confirmed", mode: "MANUAL" };
   }
+}
+
+async function zoneFreight(q, addr) {
+  const zone = ZONES[addr?.zone] ? addr.zone : addr?.state ? await zoneForAddress(addr) : null;
+  if (!zone) return { ok: true, pending: true, paise: 0, label: "Calculated after address selection", mode: "ZONE" };
+  const { name } = ZONES[zone];
+  const perLine = q.lines.map(l => l.error ? 0 : lineFreight(l._p, l.size, l.qty, zone));
+  if (perLine.some(x => x == null)) return { ok: true, pending: true, paise: 0, label: "To be confirmed", mode: "ZONE", zone, zoneName: name };
+  return { ok: true, pending: false, paise: perLine.reduce((a, b) => a + b, 0), perLine, label: `Freight · ${name}`, mode: "ZONE", zone, zoneName: name };
+}
+
+/* freight in paise for one product line in a zone, or null when the price list has no add-on for it */
+export function lineFreight(p, size, qty, zone) {
+  const t = p?.priceMode === "TIERED" ? p.tiers.find(x => x.sizeLabel === size && x.qty === qty) : null;
+  const rate = t?.[ZONES[zone]?.field];
+  return rate == null ? null : rate * qty;
+}
+
+/* the quote as the customer sees it: when the freight is known, each line's share of it is folded into
+   the line's price (owner, 21 Dec 2026: prices include delivery). Admin views keep the two apart. */
+export function withFreight(q, fr) {
+  const inc = !!(fr && fr.ok && !fr.pending && fr.perLine);
+  const lines = q.lines.map((l, i) => {
+    const f = inc ? fr.perLine[i] || 0 : 0;
+    if (l.error || !f) return { ...l, freightPaise: 0 };
+    return { ...l, freightPaise: f, unitPaise: Math.round((l.lineTotalPaise + f) / l.qty), lineTotalPaise: l.lineTotalPaise + f };
+  });
+  return { ...q, lines, subtotalPaise: q.subtotalPaise + (inc ? fr.paise : 0), deliveryIncluded: inc };
 }

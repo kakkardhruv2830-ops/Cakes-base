@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { byId } from "./data.js";
 import { BackBar, BuyBar, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
 import { AddressManager } from "./components/Address.jsx";
+import { PinGate } from "./components/PinGate.jsx";
 import { CartView } from "./pages/Cart.jsx";
 import "./customer.css";
 import { AuthView } from "./pages/Auth.jsx";
@@ -68,6 +69,7 @@ export default function App() {
       </main>
       {!noFooter && <Footer />}
       <AddressManager />
+      <PinGate route={route} />
       <BuyBar on={v === "product"} />
       <Toast />
       <Dialog />

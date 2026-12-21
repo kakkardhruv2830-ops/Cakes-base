@@ -3,6 +3,7 @@ import { ROOT } from "../../api.js";
 import { useAdmin, rs, num, dd, imgUrl, cname, withColour, go } from "../ctx.js";
 import { Btn, Empty, ErrorBox, Field, Ico, L, Menu, PageHead, Pill, Search, Skel, Thumb, Toggle, useDebounced, useLoad } from "../ui.jsx";
 
+const FR_ZONES = [["ncr", "Delhi NCR"], ["north", "HR / PB / RJ / UP / HP / J&K"], ["rest", "Rest of India"]];
 const STATUS = { PUBLISHED: ["Published", "green"], DRAFT: ["Draft", "amber"], ARCHIVED: ["Archived", "grey"] };
 
 /* ---------- product list ---------- */
@@ -258,7 +259,14 @@ function Variants({ f, set, inp, errs, colours, variantRows, setVar }) {
   const qtys = [...new Set(f.tiers.map(t => t.qty))].sort((a, b) => a - b);
   const [newQty, setNewQty] = useState(""), [extraQ, setExtraQ] = useState([]);
   const tierVal = (s, q) => f.tiers.find(t => t.size === s && t.qty === q)?.price ?? "";
-  const setTier = (s, q, v) => set("tiers", [...f.tiers.filter(t => !(t.size === s && t.qty === q)), ...(v === "" ? [] : [{ size: s, qty: q, price: v }])]);
+  const setTier = (s, q, v) => { const old = f.tiers.find(t => t.size === s && t.qty === q); set("tiers", [...f.tiers.filter(t => t !== old), ...(v === "" ? [] : [{ ...old, size: s, qty: q, price: v }])]); };
+  /* freight add-on per piece for one delivery zone (only where the size and quantity has a price) */
+  const [zone, setZone] = useState("ncr");
+  const frVal = (s, q) => f.tiers.find(t => t.size === s && t.qty === q)?.[zone] ?? "";
+  const setFr = (s, q, v) => set("tiers", f.tiers.map(t => t.size === s && t.qty === q ? { ...t, [zone]: v === "" ? null : v } : t));
+  /* price per piece for logo / text printed orders (owner, 21 Dec 2026); blank = the normal price */
+  const logoVal = (s, q) => f.tiers.find(t => t.size === s && t.qty === q)?.logo ?? "";
+  const setLogo = (s, q, v) => set("tiers", f.tiers.map(t => t.size === s && t.qty === q ? { ...t, logo: v === "" ? null : v } : t));
   const allQ = [...new Set([...qtys, ...extraQ])].sort((a, b) => a - b);
   const addQty = () => { const q = parseInt(newQty, 10); if (!q || allQ.includes(q)) return; setExtraQ(x => [...x, q]); setNewQty(""); };
   const dropQty = q => { setExtraQ(x => x.filter(y => y !== q)); set("tiers", f.tiers.filter(t => t.qty !== q)); };
@@ -297,6 +305,25 @@ function Variants({ f, set, inp, errs, colours, variantRows, setVar }) {
           <tbody>{f.sizes.map(s => <tr key={s.label}><td><b>{s.label}</b></td>{allQ.map(q => <td key={q}><input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`${s.label} at ${q} pcs, ₹ per piece`} value={tierVal(s.label, q)} onChange={e => setTier(s.label, q, e.target.value)} /></td>)}</tr>)}</tbody>
         </table></div>}
         <div style={{ display: "flex", gap: 8, marginTop: 10, maxWidth: 360 }}><input type="number" min="1" inputMode="numeric" placeholder="Add quantity, e.g. 1000" aria-label="New quantity column" value={newQty} onChange={e => setNewQty(e.target.value)} onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addQty())} /><Btn kind="ghost" icon="plus" onClick={addQty}>Add</Btn></div>
+        {!!f.sizes.length && <>
+          <h4 style={{ margin: "22px 0 6px", fontSize: 15 }}>Freight add-on by delivery zone</h4>
+          <p className="ad-muted" style={{ fontSize: 13.5, marginBottom: 10 }}>₹ per piece, added at checkout when Shipping &amp; Freight is set to “Freight by zone”. Leave a cell blank if it isn’t known: orders with it then get the freight quoted by you.</p>
+          <div className="ad-seg" style={{ "--n": 3, marginBottom: 10 }} role="group" aria-label="Delivery zone">{FR_ZONES.map(([k, l]) => <button key={k} type="button" aria-pressed={zone === k} onClick={() => setZone(k)}>{l}</button>)}</div>
+          <div className="ad-tblw"><table className="ad-tbl ad-vtbl">
+            <thead><tr><th>Size</th>{allQ.map(q => <th key={q} className="num">{num(q)} pcs</th>)}</tr></thead>
+            <tbody>{f.sizes.map(s => <tr key={s.label}><td><b>{s.label}</b></td>{allQ.map(q => { const priced = tierVal(s.label, q) !== ""; return <td key={q}><input type="number" min="0" step="0.01" inputMode="decimal" disabled={!priced}
+              aria-label={`Freight for ${s.label} at ${q} pcs, ${FR_ZONES.find(z => z[0] === zone)[1]}, ₹ per piece`} placeholder={priced ? "" : "—"} value={priced ? frVal(s.label, q) : ""} onChange={e => setFr(s.label, q, e.target.value)} /></td>; })}</tr>)}</tbody>
+          </table></div>
+          {f.logoPrint && <>
+            <h4 style={{ margin: "22px 0 6px", fontSize: 15 }}>Price for logo / text printed orders</h4>
+            <p className="ad-muted" style={{ fontSize: 13.5, marginBottom: 10 }}>₹ per piece when the customer adds a logo or custom text. Leave a cell blank to charge the normal price above. Freight is added the same way.</p>
+            <div className="ad-tblw"><table className="ad-tbl ad-vtbl">
+              <thead><tr><th>Size</th>{allQ.map(q => <th key={q} className="num">{num(q)} pcs</th>)}</tr></thead>
+              <tbody>{f.sizes.map(s => <tr key={s.label}><td><b>{s.label}</b></td>{allQ.map(q => { const priced = tierVal(s.label, q) !== ""; return <td key={q}><input type="number" min="0" step="0.01" inputMode="decimal" disabled={!priced}
+                aria-label={`Logo-print price for ${s.label} at ${q} pcs, ₹ per piece`} placeholder={priced ? tierVal(s.label, q) : "—"} value={priced ? logoVal(s.label, q) : ""} onChange={e => setLogo(s.label, q, e.target.value)} /></td>; })}</tr>)}</tbody>
+            </table></div>
+          </>}
+        </>}
       </>}
     </Sec>
     <Sec title="Tax" sub="Enter GST and HSN only as confirmed by your accountant. Leave them blank if unsure — nothing is assumed.">

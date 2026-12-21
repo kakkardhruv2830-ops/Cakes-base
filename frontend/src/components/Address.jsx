@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PinForm } from "./PinGate.jsx";
 import { api } from "../api.js";
 import { useStore } from "../store.jsx";
 import { Field, Msg } from "../pages/Auth.jsx";
@@ -174,9 +175,10 @@ export function AddressManager() {
           <button className="icon-btn" ref={closeRef} type="button" aria-label="Close" onClick={() => setAddrOpen(false)}><Close size={20} w={2} /></button></div>
         <div className="am-b">
           {!user ? (
-            <div className="am-guest"><PinIco size={34} />
-              <p>Log in to save your delivery addresses and see delivery charges for your location.</p>
-              <button className="btn btn-p" type="button" onClick={toLogin}>Log in to add an address</button></div>
+            <div className="am-guest am-pin">
+              <p>Prices include delivery. Enter the pincode you want us to deliver to.</p>
+              <PinForm idp="am" onDone={() => setAddrOpen(false)} />
+              <button className="btn btn-t" type="button" onClick={toLogin}>Log in to use your saved addresses</button></div>
           ) : mode ? (
             <AddressForm init={mode === "new" ? { isDefault: !addrs?.length } : mode} idp="am" onCancel={() => setMode(null)}
               onSaved={async a => { await loadAddrs(); if (mode === "new") setDeliverId(a.id); setMode(null); }} />
@@ -189,6 +191,7 @@ export function AddressManager() {
                 </div>)}
               </div> : <p className="am-empty">You haven't saved an address yet.</p>}
               <button className="ac-add" type="button" onClick={() => setMode("new")}><Plus />Add New Address</button>
+              <div className="am-pin am-pin-o"><p>Or check prices for another pincode</p><PinForm idp="amo" onDone={() => setAddrOpen(false)} /></div>
             </>
           )}
         </div>

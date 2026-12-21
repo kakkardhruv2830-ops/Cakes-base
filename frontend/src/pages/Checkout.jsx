@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "../api.js";
 import { byId, COLOURS, imgOf, inr2 } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
+import { designText, previewUrl } from "../components/CustomLine.jsx";
 import { AddressCard, AddressForm, addrText, placeOf, useAddressActions } from "../components/Address.jsx";
 import { ArrowR, CalIco, ChevLeft, CopyIco, DownloadIco, MailIco, PackageIco, PackageTick, PinIco, Plus, QrIco, ShieldIco, Tick, XCircle } from "../icons.jsx";
 import { pcs } from "./Cart.jsx";
@@ -66,14 +67,14 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
     <aside className="ck-sum" aria-label="Order summary">
       <h2>{title} <small>({cv.lines.length} item{cv.lines.length === 1 ? "" : "s"})</small></h2>
       <ul className="ck-items">{cv.lines.map((l, i) => (
-        <li key={i}><img src={lineImg(l.id, l.colour)} alt="" loading="lazy" />
-          <span><b>{l.name}</b><small>{sizeDot(l.size)}{l.colourName || l.colour}{l.custom ? " · with logo" : ""}</small>
+        <li key={i}><img src={l.customId ? previewUrl(l.customId) : lineImg(l.id, l.colour)} alt="" loading="lazy" />
+          <span><b>{l.name}</b><small>{sizeDot(l.size)}{l.colourName || l.colour}{l.custom ? " · custom printed" : ""}</small>
             <small>{pcs(l.qty)}{l.sample && <> <span className="sample">SAMPLE</span></>}</small>
             {l.error && <small className="ci-err" role="alert">{l.error}</small>}</span>
           <b>{money(l.total)}</b></li>))}</ul>
       <dl className="sum-l">
-        <div><dt>Items ({pcs(cv.pieces)})</dt><dd>{money(sub)}</dd></div>
-        <div><dt>Delivery</dt><dd className={fr == null ? "mut" : undefined}>{fr == null ? (cv.freight?.pending ? "Quoted by our team" : cv.freight?.error ? "Not available" : "Calculated after address selection") : fr === 0 ? (cv.freight?.pending ? "To be confirmed" : "Free") : money(fr)}</dd></div>
+        <div><dt>Items ({pcs(cv.pieces)}){cv.freight?.included && <small className="sum-z"> · incl. delivery</small>}</dt><dd>{money(sub)}</dd></div>
+        <div><dt>Delivery{cv.freight?.zone && <small className="sum-z"> · {cv.freight.zone}</small>}</dt><dd className={fr == null || cv.freight?.included ? "mut" : undefined}>{cv.freight?.included ? "Included in prices" : fr == null ? (cv.freight?.pending ? "Quoted by our team" : cv.freight?.error ? "Not available" : "Calculated after address selection") : fr === 0 ? (cv.freight?.pending ? "To be confirmed" : "Free") : money(fr)}</dd></div>
         {taxAdded > 0 && <div><dt>GST</dt><dd>{money(taxAdded)}</dd></div>}
         {cv.taxIncluded && !(taxAdded > 0) && <div><dt>GST</dt><dd className="mut">Included in prices</dd></div>}
       </dl>
@@ -93,7 +94,7 @@ async function openCheckout(cart) {
     try { const r = await api(`checkout/${encodeURIComponent(id)}`); if (["ADDRESS", "PAYMENT"].includes(r.checkout.stage)) return r.checkout; } catch { /* start a new one */ }
   }
   const buy = ss.get(BUY);
-  const items = buy ? [JSON.parse(buy)] : cart.map(c => ({ id: c.id, size: c.size, colour: c.colour, qty: c.packs, custom: !!c.custom }));
+  const items = buy ? [JSON.parse(buy)] : cart.map(c => ({ id: c.id, size: c.size, colour: c.colour, qty: c.packs, custom: !!c.custom, ...(c.customId ? { customId: c.customId } : {}) }));
   const r = await api("checkout", { method: "POST", body: { source: buy ? "BUY_NOW" : "CART", items } });
   ss.set(CK, r.checkout.id);
   return r.checkout;
@@ -403,8 +404,8 @@ function Confirmation({ number }) {
         {!o.invoice && <p className="cf-note">The invoice can be downloaded here and in My Orders once HAWK issues it.</p>}
         <div className="cf-more">
           <div><h2>Delivery address</h2><p className="addr">{s.name}{s.company ? `, ${s.company}` : ""}<br />{addrText(s)}<br />Mobile {s.phone}</p></div>
-          <div><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />
-            <span><b>{i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · with logo" : ""}</small><small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul></div>
+          <div><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour)} alt="" loading="lazy" />
+            <span><b>{i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}<small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul></div>
         </div>
       </div>
     </>

@@ -1,8 +1,9 @@
 import { dotSize, hasSize, spSize } from "../size.js";
 import { useEffect, useState } from "react";
-import { byId, COLOURS, imgOf, inr2, isReal, src, tiersOf } from "../data.js";
+import { byId, COLOURS, imgOf, inclText, inr2, isReal, LOC, src, tiersOf } from "../data.js";
 import { useCartQuote } from "../components/Chrome.jsx";
-import { useStore } from "../store.jsx";
+import { lineKey, useStore } from "../store.jsx";
+import { CartDesign, CustomThumb } from "../components/CustomLine.jsx";
 import { ArrowR, AwardIco, CartIco, Heart, InfoIco, Layers, LeafLine, LockIco, ShieldTick, SupportIco, Tick, TrashIco, Truck } from "../icons.jsx";
 
 /* Quantity rules the admin set for a product and size: steps (fixed piece counts), or min / max /
@@ -21,9 +22,9 @@ export function snapQty(r, v) {
   if (r.inc > 1) v = r.min + Math.floor((v - r.min) / r.inc) * r.inc;
   return v;
 }
-const key = c => [c.id, c.size, c.colour, !!c.custom].join("|");
+const key = lineKey;
 /* bigger packs have their own rate, so a price is only compared with the same quantity */
-const seenKey = c => `${key(c)}|${c.packs}`;
+const seenKey = c => `${key(c)}|${c.packs}|${LOC?.zone || ""}`;   /* a new delivery zone isn't a price change */
 export const colourName = c => COLOURS[c]?.n || c;
 export const pcs = n => `${Number(n).toLocaleString("en-IN")} pc${n === 1 ? "" : "s"}`;
 /* money from the server's paise, always with two decimals */
@@ -108,13 +109,13 @@ function CartPage() {
               const last = r.steps ? r.steps.filter(x => x <= r.max).pop() : r.max;
               return (
                 <li className={`cx-it${l?.error ? " bad" : ""}${l?.lineTotalPaise >= 1e6 ? " wide" : ""}`} key={key(c)}>
-                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(p, c.colour)} alt="" loading="lazy" /></a>
+                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true">{c.customId ? <CustomThumb id={c.customId} alt="" /> : <img src={imgOf(p, c.colour)} alt="" loading="lazy" />}</a>
                   <div className="cx-b">
                     <a className="cx-n" href={`#/product/${c.id}`}>{p.name}</a>
-                    <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span>{c.custom && <span>With your logo</span>}</span>
+                    <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span></span>{c.custom && (c.customId ? <span className="cx-v"><span className="cx-dsg"><i>Custom print: </i><CartDesign id={c.customId} /></span></span> : <span className="cx-v"><span className="cx-dsg">Custom print: please <a href={`#/design/${c.id}`}>add your design again</a></span></span>)}
                     {l?.sku && <span className="cx-sku">SKU: {l.sku}</span>}
                     {!l?.error && <span className={`cx-st${out ? " no" : ""}`}>{out ? "Not enough stock" : <><Tick size={13} />{r.stock != null ? "In Stock" : "Available"}</>}</span>}
-                    <span className="cx-u">{isReal(p) ? p.gstIncl && <small>Price includes GST</small> : <span className="sample">SAMPLE</span>}</span>
+                    <span className="cx-u">{isReal(p) ? inclText(p, l?.freightPaise ? "incl" : null) && <small className="gst">{inclText(p, l?.freightPaise ? "incl" : null)}</small> : <span className="sample">SAMPLE</span>}</span>
                   </div>
                   <div className="cx-acts">
                     <button type="button" className={`cx-a${saved ? " on" : ""}`} aria-pressed={saved} aria-label={`Save ${p.name} to wishlist`} onClick={() => toggleWish(c.id)}><Heart on={saved} size={21} w={1.7} /></button>
@@ -144,10 +145,10 @@ function CartPage() {
           <h2>Order Summary</h2>
           <dl className="sum-l">
             <div><dt>Items Subtotal <small>({pcs(pieces)})</small></dt><dd>{busy ? "…" : rs(quote.subtotalPaise)}</dd></div>
-            <div><dt>Delivery / Freight</dt><dd className="mut">Calculated after address selection</dd></div>
+            <div><dt>Delivery / Freight</dt><dd className="mut">{busy ? "…" : quote.deliveryIncluded ? "Included in prices" : quote.freight?.pending && LOC ? "Quoted by our team" : "Calculated after address selection"}</dd></div>
             <div><dt>Taxes (GST)</dt><dd className={quote?.taxAdded > 0 ? undefined : "mut"}>{busy ? "…" : quote.taxAdded > 0 ? inr2(quote.taxAdded) : quote.taxKnown === false && !lines.every(l => l.gstIncl) ? "Shown at checkout" : "Included in prices"}</dd></div>
           </dl>
-          <div className="sum-tot"><span>Order Total <small>before delivery</small></span><b>{total}</b></div>
+          <div className="sum-tot"><span>Order Total {!quote?.deliveryIncluded && <small>before delivery</small>}</span><b>{total}</b></div>
           <div className="sum-d cx-est"><Truck size={28} /><span><b>Estimated Delivery</b>{quote?.deliveryEstimate || "Confirmed after your order is processed"}</span>
             <button type="button" aria-label="About the delivery estimate" aria-expanded={info} aria-controls="cx-info" onClick={() => setInfo(x => !x)}><InfoIco size={20} /></button>
             <p id="cx-info" hidden={!info}>The delivery charge and date depend on your address. You will see them before you place the order.</p></div>

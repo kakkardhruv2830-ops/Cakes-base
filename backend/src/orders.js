@@ -18,13 +18,14 @@ import { invoicePdf, issueInvoice } from "./invoice.js";
 
 export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT", "DELIVERED", "CANCELLED"];
 export const PAY_STATUSES = ["UNPAID", "PENDING", "PARTIAL", "PAID", "FAILED", "REFUNDED"];
-/* the four statuses the admin works with; the detailed ones stay underneath */
-export const PRIMARY = { PENDING: "IN_PROGRESS", CONFIRMED: "IN_PROGRESS", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", IN_TRANSIT: "IN_TRANSIT", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
-export const PRIMARY_TO = { IN_PROGRESS: "PROCESSING", DISPATCHED: "SHIPPED", IN_TRANSIT: "IN_TRANSIT", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
-export const GROUP = { IN_PROGRESS: ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED"], IN_TRANSIT: ["IN_TRANSIT"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
+/* the stages the admin works with (owner, 21 Dec 2026): In Progress → Dispatched → Delivered, or Cancelled.
+   The detailed statuses stay underneath; an older order that was In Transit counts as Dispatched. */
+export const PRIMARY = { PENDING: "IN_PROGRESS", CONFIRMED: "IN_PROGRESS", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", IN_TRANSIT: "DISPATCHED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
+export const PRIMARY_TO = { IN_PROGRESS: "PROCESSING", DISPATCHED: "SHIPPED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
+export const GROUP = { IN_PROGRESS: ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED", "IN_TRANSIT"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
 export const ACTIVE = ["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT"];
 const NEXT = {
-  PENDING: ["CONFIRMED", "PROCESSING", "CANCELLED"], CONFIRMED: ["PROCESSING", "PACKED", "SHIPPED", "CANCELLED"], PROCESSING: ["PACKED", "SHIPPED", "CANCELLED"],
+  PENDING: ["CONFIRMED", "PROCESSING", "SHIPPED", "CANCELLED"], CONFIRMED: ["PROCESSING", "PACKED", "SHIPPED", "CANCELLED"], PROCESSING: ["PACKED", "SHIPPED", "CANCELLED"],
   PACKED: ["SHIPPED", "CANCELLED"], SHIPPED: ["IN_TRANSIT", "DELIVERED"], IN_TRANSIT: ["DELIVERED"], DELIVERED: [], CANCELLED: [],
 };
 export const allowedNext = s => NEXT[s] || [];
@@ -47,7 +48,7 @@ export async function placeOrder(user, body) {
   const q = await quoteItems(body.items);
   if (!q.lines.length) throw bad("Your cart is empty.");
   if (!q.ok) throw new HttpError(409, "Some items in your cart need attention.", { lines: q.lines.map(({ _p, _l, ...r }) => r) });
-  const fr = await freightFor(q.subtotalPaise, body.shipping.state);
+  const fr = await freightFor(q, body.shipping);
   if (!fr.ok) throw bad(fr.error);
   if (fr.pending && body.paymentMethod === "RAZORPAY") throw bad("Freight for this order will be quoted by us first. Please choose another payment method; you can pay once the freight is confirmed.");
 
@@ -69,8 +70,8 @@ export async function placeOrder(user, body) {
       taxPaise: q.taxPaise, taxAddedPaise: q.taxAddedPaise, totalPaise: total, containsSample: q.anySample, stockMode: "RESERVED",
       shippingAddress: JSON.stringify(body.shipping), billingAddress: JSON.stringify(body.billing || body.shipping),
       customerGstin: body.gstin || "", customerNote: body.note || "", idempotencyKey: body.idempotencyKey,
-      items: { create: q.lines.map(l => ({ productId: l._p.id, variantId: l._l.variant.id, productName: l._p.name, slug: l._p.slug, sku: l.sku,
-        sizeLabel: l.size, colourName: l.colourName, custom: l.custom, qty: l.qty, unitPricePaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise,
+      items: { create: q.lines.map((l, i) => ({ freightPaise: !fr.pending && fr.perLine ? fr.perLine[i] || 0 : 0, productId: l._p.id, variantId: l._l.variant.id, productName: l._p.name, slug: l._p.slug, sku: l.sku,
+        sizeLabel: l.size, colourName: l.colourName, custom: l.custom, customId: l.custom ? l.customId || null : null, qty: l.qty, unitPricePaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise, logoPaise: l._l.logoPaise || 0,
         priceIsSample: l._p.priceIsSample, pricesIncludeGst: l._p.pricesIncludeGst, gstRatePct: l._p.gstRatePct, hsnCode: l._p.hsnCode })) },
       history: { create: { status: "PENDING", note: "Order placed" } },
     }, include: { items: true } });
@@ -142,14 +143,17 @@ export async function changeStatus(orderId, status, note, adminId, dispatch) {
     await tx.orderStatusHistory.create({ data: { orderId, status, note: note || "", adminId: adminId ?? null } });
     const now = new Date();
     return tx.order.update({ where: { id: orderId }, data: { status,
-      ...(status === "SHIPPED" ? { dispatchedAt: dispatch?.dispatchedAt || now } : {}),
+      /* courier details are optional when dispatching; the customer sees them in Track Order and the email */
+      ...(status === "SHIPPED" ? { dispatchedAt: dispatch?.dispatchedAt || now, ...(dispatch?.carrier ? { trackingCarrier: dispatch.carrier, trackingNumber: dispatch.number || "", trackingUrl: dispatch.url || "",
+        expectedDeliveryAt: dispatch.expectedDeliveryAt || null } : {}) } : {}),
       ...(status === "IN_TRANSIT" ? { trackingCarrier: dispatch.carrier, trackingNumber: dispatch.number || "", trackingUrl: dispatch.url || "",
         expectedDeliveryAt: dispatch.expectedDeliveryAt || null, ...(o.dispatchedAt ? {} : { dispatchedAt: now }) } : {}),
       ...(status === "DELIVERED" ? { deliveredAt: now } : {}), ...(status === "CANCELLED" ? { cancelledAt: now } : {}) } });
   });
-  /* the status is already saved: a problem while building the email must not look like a failed update */
-  const mail = await mailStatus(upd, note).catch(e => { console.error("status mail", e.message); return { status: "FAILED" }; });
-  return { ...upd, emailStatus: mail?.status ?? null };
+  /* the status is already saved. The customer email goes out in the background, so a slow or unreachable mail
+     server never holds up the admin (it is recorded in the email log either way). */
+  mailStatus(upd, note).catch(e => console.error("status mail", e.message));
+  return { ...upd, emailStatus: "SENDING" };
 }
 const label = s => ({ PENDING: "awaiting confirmation", CONFIRMED: "confirmed", PROCESSING: "in progress", PACKED: "packed", SHIPPED: "dispatched", IN_TRANSIT: "in transit", DELIVERED: "delivered", CANCELLED: "cancelled" })[s] || s.toLowerCase();
 
@@ -244,6 +248,20 @@ export async function addCharge(orderId, { amountPaise, note }, adminId) {
   return { order: r, emailStatus: mail.status };
 }
 
+/* a new order moves to In Progress by itself a couple of minutes after it is placed (owner, 21 Dec 2026).
+   Only orders that are ready to be worked on: pay on delivery / bank transfer, or already paid. An online order
+   still waiting for its payment stays as it is. No email: the customer already has the order confirmation. */
+export const AUTO_PROGRESS_MS = 2 * 6e4;
+export async function autoProgress() {
+  const due = await db.order.findMany({ where: { status: { in: ["PENDING", "CONFIRMED"] }, placedAt: { lt: new Date(Date.now() - AUTO_PROGRESS_MS) },
+    OR: [{ paymentMethod: { in: ["COD", "BANK_TRANSFER"] } }, { paymentStatus: "PAID" }] }, select: { id: true } });
+  for (const { id } of due) await db.$transaction(async tx => {
+    const n = await tx.order.updateMany({ where: { id, status: { in: ["PENDING", "CONFIRMED"] } }, data: { status: "PROCESSING" } });
+    if (n.count) await tx.orderStatusHistory.create({ data: { orderId: id, status: "PROCESSING", note: "Moved to In Progress automatically" } });
+  });
+  return due.length;
+}
+
 /* cancel online-payment orders that were never paid (runs every 15 minutes) */
 export async function expireUnpaid() {
   const hrs = (await getSetting("orders"))?.pendingPaymentHoldHours ?? 24;
@@ -275,7 +293,7 @@ export async function notifyAdmins(o, inv = null, pdf = null) {
     text: `New order ${o.number}: ${rupees(o.totalPaise)}`,
     attachments: pdf && inv ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
 }
-const STATUS_MAIL = { PROCESSING: "order_in_progress", IN_TRANSIT: "order_out_for_delivery", DELIVERED: "order_delivered" };
+const STATUS_MAIL = { PROCESSING: "order_in_progress", SHIPPED: "order_out_for_delivery", IN_TRANSIT: "order_out_for_delivery", DELIVERED: "order_delivered" };
 async function mailStatus(o, note) {
   if (STATUS_MAIL[o.status]) return sendOrderMail(STATUS_MAIL[o.status], o, { note });
   const l = label(o.status);
@@ -284,14 +302,23 @@ async function mailStatus(o, note) {
     text: `Order ${o.number} is ${l}.` });
 }
 
+/* a printed line's design for the order pages: the saved snapshot and the preview picture */
+export const designOf = i => { if (!i.custom || !i.customId) return {}; let d = null; try { d = JSON.parse(i.customization || "null"); } catch { /* old line */ }
+  return { customId: i.customId, preview: `api/customizations/${i.customId}/preview.png`, design: d && { method: d.method, ink: d.ink, text1: d.text1, text2: d.text2, font: d.font, bold: d.bold, textCase: d.textCase,
+    printWmm: d.printWmm, printHmm: d.printHmm, position: d.position, artworkName: d.artworkName } }; };
 /* customer-facing view of an order (no internal notes) */
+/* the customer's view of an order. When the zone freight was split over the lines (and not changed since),
+   customers see it inside the line prices (owner, 21 Dec 2026); otherwise it stays a separate delivery row. */
 export function orderView(o) {
+  const items = o.items || [], lineFr = items.reduce((s, i) => s + (i.freightPaise || 0), 0);
+  const inc = o.freightStatus !== "PENDING" && o.shippingPaise > 0 && lineFr === o.shippingPaise;
   return { number: o.number, status: o.status, stage: PRIMARY[o.status], paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, placedAt: o.placedAt,
-    subtotal: o.subtotalPaise / 100, discount: o.discountPaise / 100, shipping: o.shippingPaise / 100, freightPending: o.freightStatus === "PENDING",
+    subtotal: (o.subtotalPaise + (inc ? o.shippingPaise : 0)) / 100, discount: o.discountPaise / 100, shipping: inc ? 0 : o.shippingPaise / 100, deliveryIncluded: inc, freightPending: o.freightStatus === "PENDING",
     tax: o.taxPaise / 100, taxAdded: o.taxAddedPaise / 100, total: o.totalPaise / 100, containsSample: o.containsSample,
     shippingAddress: JSON.parse(o.shippingAddress), billingAddress: JSON.parse(o.billingAddress), gstin: o.customerGstin, note: o.customerNote,
     tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl, dispatchedAt: o.dispatchedAt, expectedDeliveryAt: o.expectedDeliveryAt },
-    items: (o.items || []).map(i => ({ name: i.productName, slug: i.slug, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: i.unitPricePaise / 100, total: i.lineTotalPaise / 100, sample: i.priceIsSample })),
+    items: items.map(i => { const t = i.lineTotalPaise + (inc ? i.freightPaise || 0 : 0);
+      return { id: i.id, name: i.productName, slug: i.slug, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: Math.round(t / i.qty) / 100, total: t / 100, sample: i.priceIsSample, ...designOf(i) }; }),
     history: (o.history || []).map(h => ({ status: h.status, at: h.createdAt, note: h.note })),
     invoice: o.invoice ? { number: o.invoice.number, issuedAt: o.invoice.issuedAt, emailStatus: o.invoice.emailStatus || "", sentAt: o.invoice.sentAt || null } : null,
     paymentReference: o.paymentReference || "", deliveryEstimate: o.deliveryEstimate || "", customerName: o.customerName, email: o.email };

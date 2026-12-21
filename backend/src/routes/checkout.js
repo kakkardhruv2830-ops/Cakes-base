@@ -9,7 +9,7 @@ import { cancelPayment, checkoutView, chooseAddress, createCheckout, handleWebho
 import { activeProvider, providerById } from "../payment/providers.js";
 
 export const checkout = Router();
-const item = z.object({ id: z.string().max(100), size: z.string().max(40), colour: z.string().max(40), qty: z.coerce.number().int().min(1).max(MAX_QTY), custom: z.boolean().optional() });
+const item = z.object({ id: z.string().max(100), size: z.string().max(40), colour: z.string().max(40), qty: z.coerce.number().int().min(1).max(MAX_QTY), custom: z.boolean().optional(), customId: z.string().max(40).optional() });
 const limit = rateLimit({ windowMs: 10 * 6e4, limit: 120, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Please wait a moment." } });
 
 checkout.use("/checkout", loadCustomer, requireCustomer, limit);

@@ -1,5 +1,6 @@
 import { dotSize, hasSize } from "../size.js";
-import { CARD_BG, CAT_L, COLOURS, defOf, entryOf, imgOf, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, deliveryOf, entryOf, imgOf, inclText, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { usePrice } from "../store.jsx";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -52,9 +53,11 @@ export function ProductCard({ p, i = 0, feat, anim }) {
 
 /* card price: the cost of the smallest order, never a per-piece rate (owner, 19 Dec 2026) */
 export function PriceTag({ p }) {
-  const e = entryOf(p);
-  if (e.u == null && p.from == null) return <span className="pr"><b>Ask for price</b></span>;
-  return <span className="pr pr-real"><b>{inr(e.total)}</b><span>{e.n} pcs{dotSize(e.size)}{!isReal(p) && <> <span className="sample">SAMPLE</span></>}</span></span>;
+  const e = entryOf(p), u = usePrice(p, e.size, e.n), d = deliveryOf(p, e.size, e.n), badge = inclText(p, d);
+  if (u == null && e.u == null && p.from == null) return <span className="pr"><b>Ask for price</b></span>;
+  const total = u != null ? Math.round(u * e.n * 100) / 100 : e.total;
+  return <span className="pr pr-real"><b>{inr(total)}</b><span>{e.n} pcs{dotSize(e.size)}{!isReal(p) && <> <span className="sample">SAMPLE</span></>}</span>
+    {badge && <span className="incl-b">{badge}</span>}{d === "quote" && <span className="incl-b q">Delivery quoted separately</span>}</span>;
 }
 
 /* the feature tile goes first when the list is the full, unfiltered range */

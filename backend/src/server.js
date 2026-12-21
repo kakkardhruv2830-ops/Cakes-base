@@ -8,11 +8,12 @@ import { db, HttpError, isProd, PUBLIC_URL } from "./core.js";
 import { shop } from "./routes/shop.js";
 import { admin, UPLOAD_DIR } from "./routes/admin.js";
 import { payments, razorpayWebhook } from "./payments.js";
-import { expireUnpaid } from "./orders.js";
+import { autoProgress, expireUnpaid } from "./orders.js";
 import { purgeOtps } from "./otp.js";
 import { reloadMail } from "./mail.js";
 import { scheduleBackups } from "./backup.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
+import { customize, customizeAdmin } from "./routes/customize.js";
 import { expireCheckouts } from "./checkout.js";
 import { activeProvider } from "./payment/providers.js";
 
@@ -40,8 +41,10 @@ app.use("/api", (req, res, next) => {
 });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.use("/api/admin", customizeAdmin);
 app.use("/api/admin", admin);
 app.use("/api/payments", payments);
+app.use("/api", customize);
 app.use("/api", shop);
 app.use("/api", checkout);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
@@ -75,5 +78,6 @@ app.listen(port, "127.0.0.1", () => {
   const p = activeProvider();
   console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
 });
+setInterval(() => { autoProgress().catch(e => console.error("autoProgress", e.message)); }, 3e4);
 setInterval(() => { expireUnpaid().catch(e => console.error("expireUnpaid", e.message)); purgeOtps().catch(() => {}); expireCheckouts().catch(() => {}); }, 15 * 6e4);
 process.on("SIGINT", async () => { await db.$disconnect(); process.exit(0); });

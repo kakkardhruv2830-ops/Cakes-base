@@ -14,7 +14,7 @@
 import crypto from "node:crypto";
 import { bad, db, getSetting, HttpError, nextNumber, notFound, rupees } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
-import { freightFor } from "./freight.js";
+import { freightFor, withFreight } from "./freight.js";
 import { shippingSettings } from "./settings.js";
 import { smtpConfigured } from "./mail.js";
 import { sendOrderMail } from "./orderMails.js";
@@ -24,8 +24,12 @@ import { activeProvider, providerById } from "./payment/providers.js";
 
 const CHECKOUT_TTL = 6 * 36e5;           // an unpaid checkout lasts 6 hours
 const PAYMENT_TTL = 15 * 6e4;            // one QR / payment request lasts 15 minutes
-const keyOf = i => [i.id, i.size, i.colour, !!i.custom].join("|");
+const keyOf = i => [i.id, i.size, i.colour, !!i.custom, i.custom ? i.customId || "" : ""].join("|");
 const json = s => { try { return JSON.parse(s || "null"); } catch { return null; } };
+/* what was printed, kept with the order line (the design itself stays in the Customization table) */
+export const designSnapshot = c => ({ id: c.id, method: c.method, ink: c.ink, text1: c.text1, text2: c.text2, font: c.font, bold: c.bold, textCase: c.textCase,
+  printWmm: c.printWmm, printHmm: c.printHmm, position: c.position, artworkId: c.artworkId, artworkName: c.artwork?.originalName || "", artworkExt: c.artwork?.ext || "",
+  artworkStatus: c.artwork?.status || "", savedAt: c.createdAt });
 
 /* ---------- delivery estimate (only from the owner's shipping settings; never guessed) ---------- */
 function addWorkingDays(d, n) {
@@ -43,7 +47,7 @@ export async function deliveryEstimate(from = new Date()) {
 }
 
 /* ---------- sessions ---------- */
-const cleanItems = items => Object.values(Object.fromEntries(items.map(i => [keyOf(i), { id: String(i.id), size: String(i.size), colour: String(i.colour), qty: Number(i.qty), custom: !!i.custom }])));
+const cleanItems = items => Object.values(Object.fromEntries(items.map(i => [keyOf(i), { id: String(i.id), size: String(i.size), colour: String(i.colour), qty: Number(i.qty), custom: !!i.custom, ...(i.custom && i.customId ? { customId: String(i.customId) } : {}) }])));
 
 export async function createCheckout(user, source, items) {
   const list = cleanItems(items);
@@ -72,7 +76,7 @@ const publicLines = lines => lines.map(({ _p, _l, ...r }) => r);
 async function priceCheckout(cs, address) {
   const items = json(cs.items) || [];
   const q = await quoteItems(items);
-  const fr = address ? await freightFor(q.subtotalPaise, address.state) : null;
+  const fr = address ? await freightFor(q, address) : null;
   const est = await deliveryEstimate();
   return { q, fr, est, total: q.subtotalPaise + (fr && fr.ok ? fr.paise : 0) + q.taxAddedPaise };
 }
@@ -85,24 +89,26 @@ export function addressSnapshot(a) {
 /* view for the customer's checkout pages */
 export async function checkoutView(user, cs) {
   const addr = cs.addressId ? await db.address.findFirst({ where: { id: cs.addressId, userId: user.id } }) : null;
-  const { q, fr, est, total } = await priceCheckout(cs, addr || json(cs.shipping));
+  const { q: raw, fr, est, total } = await priceCheckout(cs, addr || json(cs.shipping));
+  /* customers see prices with delivery folded in (owner, 21 Dec 2026); the order keeps the two apart */
+  const q = withFreight(raw, fr), inc = q.deliveryIncluded;
   const pay = await db.paymentSession.findFirst({ where: { checkoutId: cs.id }, orderBy: { id: "desc" } });
   const prov = activeProvider();
   return {
     id: cs.publicId, source: cs.source, stage: cs.stage, expiresAt: cs.expiresAt,
     order: cs.order ? { number: cs.order.number } : null,
     addressId: addr?.id ?? null, shipping: json(cs.shipping), billing: json(cs.billing), gstin: cs.gstin,
-    lines: publicLines(q.lines).map(l => ({ id: l.id, size: l.size, colour: l.colour, colourName: l.colourName, custom: l.custom, qty: l.qty, name: l.name, sku: l.sku,
+    lines: publicLines(q.lines).map(l => ({ id: l.id, size: l.size, colour: l.colour, colourName: l.colourName, custom: l.custom, customId: l.customId || undefined, qty: l.qty, name: l.name, sku: l.sku,
       unit: l.unitPaise != null ? l.unitPaise / 100 : null, total: l.lineTotalPaise != null ? l.lineTotalPaise / 100 : null, sample: l.sample, gstIncl: l.gstIncl, error: l.error })),
     ok: q.ok,
     pieces: q.lines.reduce((s, l) => s + (l.qty || 0), 0),
     subtotal: q.subtotalPaise / 100, discount: 0,
-    freight: fr ? { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label } : null,
+    freight: fr ? { ok: fr.ok, error: fr.error, pending: fr.pending, amount: inc ? 0 : fr.paise / 100, included: inc, label: fr.label, zone: fr.zoneName } : null,
     tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, taxIncluded: q.taxPaise > 0 && q.taxAddedPaise === 0,
     total: total / 100, anySample: q.anySample,
     delivery: est.text,
     /* what was fixed when the payment request was made (the amount being collected) */
-    locked: cs.stage === "PAYMENT" ? { subtotal: cs.subtotalPaise / 100, freight: cs.shippingPaise / 100, tax: cs.taxPaise / 100, taxAdded: cs.taxAddedPaise / 100, total: cs.totalPaise / 100 } : null,
+    locked: cs.stage === "PAYMENT" ? { subtotal: (cs.subtotalPaise + (inc ? cs.shippingPaise : 0)) / 100, freight: inc ? 0 : cs.shippingPaise / 100, tax: cs.taxPaise / 100, taxAdded: cs.taxAddedPaise / 100, total: cs.totalPaise / 100 } : null,
     payment: pay ? paymentView(pay) : null,
     provider: prov ? { id: prov.id, label: prov.label, testMode: !!prov.testMode } : null,
   };
@@ -151,8 +157,10 @@ async function lockPrices(cs, allowPendingFreight = false) {
   if (fr.pending && !allowPendingFreight) throw new HttpError(409, "Delivery charges for this order are quoted by our team, so it can't be paid online yet. Please call us or send a bulk enquiry.", { freightPending: true });
   const changed = total !== cs.totalPaise;
   /* the line prices being paid for, kept with the checkout so the order records exactly what was paid */
-  const priced = q.lines.map(l => ({ id: l.id, size: l.size, colour: l.colour, qty: l.qty, custom: l.custom, name: l._p.name, sku: l.sku, colourName: l.colourName,
-    unitPaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise, sample: !!l._p.priceIsSample, productId: l._p.id, variantId: l._l.variant.id, trackStock: !!l._l.variant.trackStock,
+  /* printed lines keep a snapshot of their design with the order */
+  const designs = Object.fromEntries((await db.customization.findMany({ where: { id: { in: q.lines.map(l => l.customId).filter(Boolean) } }, include: { artwork: true } })).map(c => [c.id, designSnapshot(c)]));
+  const priced = q.lines.map((l, i) => ({ customId: l.customId || undefined, design: designs[l.customId] || undefined, freightPaise: !fr.pending && fr.perLine ? fr.perLine[i] || 0 : 0, id: l.id, size: l.size, colour: l.colour, qty: l.qty, custom: l.custom, name: l._p.name, sku: l.sku, colourName: l.colourName,
+    unitPaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise, logoPaise: l._l.logoPaise || 0, sample: !!l._p.priceIsSample, productId: l._p.id, variantId: l._l.variant.id, trackStock: !!l._l.variant.trackStock,
     incl: l._p.pricesIncludeGst, rate: l._p.gstRatePct, hsn: l._p.hsnCode || "" }));
   cs = await db.checkoutSession.update({ where: { id: cs.id }, data: { items: JSON.stringify(priced), subtotalPaise: q.subtotalPaise, shippingPaise: fr.paise,
     taxPaise: q.taxPaise, taxAddedPaise: q.taxAddedPaise, totalPaise: total } });
@@ -213,8 +221,8 @@ async function createCodOrder(user, cs) {
       freightStatus: lk.pending ? "PENDING" : "FINAL", containsSample: items.some(l => l.sample), stockMode: "RESERVED", shippingAddress: JSON.stringify(ship), billingAddress: JSON.stringify(bill),
       customerGstin: cs.gstin || "", idempotencyKey: `cod:${cs.publicId}`, deliveryEstimate: cs.deliveryEstimate || "",
       items: { create: items.map(l => ({ productId: l.productId ?? null, variantId: l.variantId ?? null, productName: l.name || l.id, slug: l.id, sku: l.sku || "",
-        sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0,
-        priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "" })) },
+        sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0, logoPaise: l.logoPaise || 0, freightPaise: l.freightPaise || 0,
+        priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "", customId: l.custom ? l.customId || null : null, customization: l.custom && l.design ? JSON.stringify(l.design) : null })) },
       history: { create: [{ status: "PENDING", note: "Order placed online — pay on delivery" }] },
     } });
     for (const l of items.filter(x => x._reserved)) {
@@ -225,7 +233,7 @@ async function createCodOrder(user, cs) {
     if (cs.source === "CART") {
       const cart = await tx.cart.findUnique({ where: { userId: user.id }, include: { items: true } });
       const bought = new Set(items.map(keyOf));
-      const del = (cart?.items || []).filter(i => bought.has(keyOf({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, custom: i.custom }))).map(i => i.id);
+      const del = (cart?.items || []).filter(i => bought.has(keyOf({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, custom: i.custom, customId: i.customId }))).map(i => i.id);
       if (del.length) await tx.cartItem.deleteMany({ where: { id: { in: del } } });
     }
     return o;
@@ -348,8 +356,8 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
         shippingAddress: JSON.stringify(ship), billingAddress: JSON.stringify(bill), customerGstin: cs.gstin || "", idempotencyKey: `pay:${p.reference}`,
         deliveryEstimate: cs.deliveryEstimate || "",
         items: { create: items.map(l => ({ productId: l.productId ?? null, variantId: l.variantId ?? null, productName: l.name || l.id, slug: l.id, sku: l.sku || "",
-          sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0,
-          priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "" })) },
+          sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0, logoPaise: l.logoPaise || 0, freightPaise: l.freightPaise || 0,
+          priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "", customId: l.custom ? l.customId || null : null, customization: l.custom && l.design ? JSON.stringify(l.design) : null })) },
         history: { create: [
           { status: "PENDING", note: `Order placed online — payment ${p.reference} verified${late}` },
           ...(short.length ? [{ status: "PENDING", note: `Stock check needed: ${short.join(", ")} sold out while the customer was paying. Payment received; contact the customer.` }] : [{ status: "CONFIRMED", note: "Confirmed automatically after verified payment" }]),
@@ -367,7 +375,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
       if (cs.source === "CART") {
         const cart = await tx.cart.findUnique({ where: { userId: user.id }, include: { items: true } });
         const bought = new Set(items.map(keyOf));
-        const del = (cart?.items || []).filter(i => bought.has(keyOf({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, custom: i.custom }))).map(i => i.id);
+        const del = (cart?.items || []).filter(i => bought.has(keyOf({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, custom: i.custom, customId: i.customId }))).map(i => i.id);
         if (del.length) await tx.cartItem.deleteMany({ where: { id: { in: del } } });
       }
       return { order, fresh: true };

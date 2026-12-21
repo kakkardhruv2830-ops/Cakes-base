@@ -4,7 +4,9 @@ import { Router } from "express";
 import { z } from "zod";
 import { bad, db, h, logActivity, notFound, parse, rupees } from "../core.js";
 import { ADMIN_ROLES, dropSessions, requireAdmin } from "../auth.js";
-import { addCharge, allowedNext, changeStatus, GROUP, paidOf, PRIMARY, PRIMARY_TO, primaryNext, recordPayment, recordRefund, setFreight, STATUSES } from "../orders.js";
+import { addCharge, allowedNext, changeStatus, GROUP, paidOf, PRIMARY, PRIMARY_TO, primaryNext, recordPayment, recordRefund, setFreight, STATUSES, designOf } from "../orders.js";
+import { supportView } from "../support.js";
+import { artSummaries } from "./customize.js";
 import { thumbs } from "../catalog.js";
 import { invoicePdf, issueInvoice, previewPdf } from "../invoice.js";
 import { esc, layout, sendMail, smtpConfigured } from "../mail.js";
@@ -18,7 +20,8 @@ function orderWhere(q, { skipTab } = {}) {
   const w = { AND: [] };
   if (!skipTab && q.tab && GROUP[q.tab]) w.AND.push({ status: { in: GROUP[q.tab] } });
   if (q.status && STATUSES.includes(q.status)) w.AND.push({ status: q.status });
-  if (q.payment) w.AND.push({ paymentStatus: String(q.payment) });
+  /* payment filter: by how the customer pays (COD, QR), or by payment status */
+  if (q.payment) w.AND.push(["COD", "UPI", "BANK_TRANSFER", "RAZORPAY"].includes(String(q.payment)) ? { paymentMethod: String(q.payment) } : { paymentStatus: String(q.payment) });
   if (q.freight === "pending") w.AND.push({ freightStatus: "PENDING" });
   if (q.q) {
     const s = String(q.q).trim(), digits = s.replace(/\D/g, "");
@@ -31,6 +34,8 @@ function orderWhere(q, { skipTab } = {}) {
 const row = (o, paid) => ({
   id: o.id, number: o.number, customer: o.customerName || o.user?.name || "", email: o.email, phone: o.customerPhone || o.user?.phone || "", company: o.customerCompany,
   placedAt: o.placedAt, lines: o.items.length, pieces: o.items.reduce((s, i) => s + i.qty, 0), subtotal: money(o.subtotalPaise), discount: money(o.discountPaise),
+  /* the stored subtotal holds the printing charge too: shown apart, so subtotal + logo = the stored subtotal (never counted twice) */
+  logo: money(o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)), productSubtotal: money(o.subtotalPaise - o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)),
   freight: money(o.shippingPaise), freightPending: o.freightStatus === "PENDING", tax: money(o.taxPaise), taxAdded: money(o.taxAddedPaise), total: money(o.totalPaise),
   paid: money(paid ?? 0), paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, status: o.status, stage: PRIMARY[o.status], containsSample: o.containsSample,
   invoice: o.invoice ? { id: o.invoice.id, number: o.invoice.number, issuedAt: o.invoice.issuedAt, sentAt: o.invoice.sentAt, sentTo: o.invoice.sentTo, emailStatus: o.invoice.emailStatus, sendCount: o.invoice.sendCount } : null,
@@ -49,8 +54,13 @@ orders.get("/orders", requireAdmin("orders:read"), h(async (req, res) => {
     db.order.findMany({ where, include: { user: true, items: true, invoice: { select: { id: true, number: true, issuedAt: true, sentAt: true, sentTo: true, emailStatus: true, sendCount: true } } },
       orderBy: { [SORTS[field] || "placedAt"]: dir === "asc" ? "asc" : "desc" }, skip: (page - 1) * size, take: size }),
     db.order.count({ where: base }), ...Object.values(GROUP).map(st => db.order.count({ where: { AND: [...base.AND, { status: { in: st } }] } }))]);
+  /* totals of every order that matches the filters (all pages), from the stored amounts */
+  const [sum, logoSum] = await Promise.all([db.order.aggregate({ where, _sum: { subtotalPaise: true, shippingPaise: true, totalPaise: true } }),
+    db.orderItem.aggregate({ where: { order: where }, _sum: { logoPaise: true } })]);
+  const sub = sum._sum.subtotalPaise || 0, logo = logoSum._sum.logoPaise || 0;
+  const totals = { count: total, subtotal: money(sub - logo), freight: money(sum._sum.shippingPaise || 0), logo: money(logo), total: money(sum._sum.totalPaise || 0) };
   const pm = await paidMap(os.map(o => o.id));
-  res.json({ orders: os.map(o => row(o, pm[o.id])), total, page, size, pages: Math.max(1, Math.ceil(total / size)),
+  res.json({ orders: os.map(o => row(o, pm[o.id])), totals, total, page, size, pages: Math.max(1, Math.ceil(total / size)),
     tabs: { ALL: tabs[0], ...Object.fromEntries(Object.keys(GROUP).map((k, i) => [k, tabs[i + 1]])) } });
 }));
 
@@ -67,19 +77,26 @@ orders.get("/orders/export.csv", requireAdmin("orders:read"), h(async (req, res)
 }));
 
 orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {
-  const o = await db.order.findUnique({ where: { id: id(req) }, include: { user: true, items: true, history: { orderBy: { createdAt: "asc" } }, notes: { orderBy: { createdAt: "desc" } }, payments: { orderBy: { createdAt: "asc" } }, invoice: true, adjustments: { orderBy: { createdAt: "asc" } } } });
+  const o = await db.order.findUnique({ where: { id: id(req) }, include: { user: true, items: true, history: { orderBy: { createdAt: "asc" } }, notes: { orderBy: { createdAt: "desc" } }, supportRequests: { orderBy: { id: "desc" } }, payments: { orderBy: { createdAt: "asc" } }, invoice: true, adjustments: { orderBy: { createdAt: "asc" } } } });
   if (!o) throw notFound("Order not found");
   const admins = Object.fromEntries((await db.user.findMany({ where: { role: { in: ADMIN_ROLES } } })).map(u => [u.id, u.name || u.email]));
   const img = await thumbs(o.items), { paid, refunded, net } = await paidOf(db, o.id);
+  /* product facts for the item rows (shape, material, thickness as the catalogue lists them) and the artwork of printed lines */
+  const prods = Object.fromEntries((await db.product.findMany({ where: { slug: { in: [...new Set(o.items.map(i => i.slug))] } }, select: { slug: true, shape: true, material: true, specs: true } })).map(p => [p.slug, p]));
+  const facts = slug => { const p = prods[slug]; if (!p) return {}; let sp = []; try { sp = JSON.parse(p.specs || "[]"); } catch { /* none */ }
+    const th = Array.isArray(sp) ? sp.find(x => Array.isArray(x) && /thick/i.test(String(x[0]))) : null;
+    return { shape: p.shape || "", material: p.material || "", thickness: th ? String(th[1]) : "" }; };
+  const arts = await artSummaries(o.items.map(i => i.customId).filter(Boolean));
   const { invoice, ...rest } = o;
   res.json({ order: { ...row(rest, net), invoice: invoice ? row({ ...rest, invoice, items: [] }).invoice : null, customerId: o.userId, paidGross: money(paid), refunded: money(refunded), outstanding: money(Math.max(0, o.totalPaise - net)),
     shippingAddress: JSON.parse(o.shippingAddress), billingAddress: JSON.parse(o.billingAddress), gstin: o.customerGstin, note: o.customerNote, freightNote: o.freightNote,
     tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl, dispatchedAt: o.dispatchedAt, expectedDeliveryAt: o.expectedDeliveryAt },
     deliveredAt: o.deliveredAt, cancelledAt: o.cancelledAt, next: allowedNext(o.status), nextStages: primaryNext(o.status),
     freightLocked: !!invoice || (net > 0 && o.freightStatus !== "PENDING"), canIssueInvoice: o.status !== "CANCELLED" && o.freightStatus !== "PENDING",
-    items: o.items.map(i => ({ id: i.id, name: i.productName, slug: i.slug, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: money(i.unitPricePaise), total: money(i.lineTotalPaise), sample: i.priceIsSample, hsn: i.hsnCode, gst: i.gstRatePct, image: img(i) })),
+    items: o.items.map(i => ({ id: i.id, name: i.productName, slug: i.slug, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, ...designOf(i), ...facts(i.slug), art: i.customId ? arts[i.customId] || null : null, logo: money(i.logoPaise || 0), qty: i.qty, unit: money(i.unitPricePaise), total: money(i.lineTotalPaise), freight: money(i.freightPaise), sample: i.priceIsSample, hsn: i.hsnCode, gst: i.gstRatePct, image: img(i) })),
     timeline: o.history.map(x => ({ status: x.status, stage: PRIMARY[x.status], note: x.note, at: x.createdAt, by: x.adminId ? admins[x.adminId] : x.note === "Order placed" ? "Customer" : null })),
     notes: o.notes.map(n => ({ id: n.id, body: n.body, at: n.createdAt, by: admins[n.adminId] })),
+    support: o.supportRequests.map(supportView),
     adjustments: o.adjustments.map(a => ({ type: a.type, amount: money(a.amountPaise), before: money(a.beforePaise), after: money(a.afterPaise), note: a.note, at: a.createdAt, by: admins[a.adminId] })),
     payments: o.payments.map(p => ({ id: p.id, kind: p.kind, method: p.method, provider: p.provider, reference: p.reference || p.providerPaymentId, amount: money(p.amountPaise), status: p.status, note: p.note, at: p.paidAt || p.createdAt, by: admins[p.adminId] })) } });
 }));
@@ -87,14 +104,20 @@ orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {
 const dateish = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a valid date.").optional().or(z.literal("")).transform(v => v ? new Date(v + "T12:00:00+05:30") : undefined);
 const dispatchSchema = z.object({ carrier: z.string().trim().min(2, "Enter the courier company.").max(60), number: z.string().trim().max(80).default(""),
   url: z.string().trim().max(300).refine(v => !v || /^https?:\/\//.test(v), "Tracking link must start with https://").default(""), dispatchedAt: dateish, expectedDeliveryAt: dateish });
-const mailNote = s => s === "SENT" ? "customer emailed" : s === "NOT_CONFIGURED" ? "no email sent (SMTP not set up)" : s === "FAILED" ? "the customer email failed" : s === "OFF" ? "no email sent (this email is switched off in Settings)" : "";
+const mailNote = s => s === "SENDING" ? "the customer email is being sent" : s === "SENT" ? "customer emailed" : s === "NOT_CONFIGURED" ? "no email sent (SMTP not set up)" : s === "FAILED" ? "the customer email failed" : s === "OFF" ? "no email sent (this email is switched off in Settings)" : "";
+
+orders.post("/orders/:id/support/:rid/resolve", requireAdmin("orders:write"), h(async (req, res) => {
+  const r = await db.supportRequest.findFirst({ where: { id: Number(req.params.rid), orderId: id(req) } }); if (!r) throw notFound("Request not found");
+  await db.supportRequest.update({ where: { id: r.id }, data: { status: "RESOLVED", resolvedAt: new Date() } });
+  await logActivity(req, "order.support_resolved", "order", r.orderId, { request: r.id });
+  res.json({ ok: true });
+}));
 
 orders.post("/orders/:id/stage", requireAdmin("orders:write"), h(async (req, res) => {
   const b = parse(z.object({ stage: z.enum(Object.keys(PRIMARY_TO)), note: z.string().trim().max(500).optional(), dispatch: dispatchSchema.optional() }), req.body);
   const o = await db.order.findUnique({ where: { id: id(req) } }); if (!o) throw notFound("Order not found");
   let target = PRIMARY_TO[b.stage];
   if (b.stage === "IN_PROGRESS" && o.status === "PENDING") target = "PROCESSING";
-  if (b.stage === "IN_TRANSIT" && !b.dispatch) throw bad("Enter the courier and tracking ID to mark this order in transit.");
   const r = await changeStatus(o.id, target, b.note, req.user.id, b.dispatch);
   await logActivity(req, "order.status", "order", o.id, { from: o.status, to: target, dispatch: b.dispatch ? { carrier: b.dispatch.carrier, number: b.dispatch.number } : undefined });
   res.json({ ok: true, status: r.status, stage: PRIMARY[r.status], emailStatus: r.emailStatus, message: `Order ${o.number} is now ${b.stage.replace("_", " ").toLowerCase()}${r.emailStatus ? ` — ${mailNote(r.emailStatus)}` : ""}.` });

@@ -3,7 +3,8 @@ import { api, apiUrl } from "../api.js";
 import { byId, inr2 } from "../data.js";
 import { hasSize, sizeDot } from "../size.js";
 import { useStore } from "../store.jsx";
-import { PAY_L } from "./Account.jsx";
+import { designText, previewUrl } from "../components/CustomLine.jsx";
+import { payText } from "./Account.jsx";
 import { pcs } from "./Cart.jsx";
 import { lineImg } from "./Checkout.jsx";
 import { ArrowR, BagIco, CalIco, CheckCircle, ChevRight, CopyIco, DownloadIco, PackageIco, PinIco, SupportIco, TickBig, Truck, XCircle } from "../icons.jsx";
@@ -14,12 +15,11 @@ const day = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short", day
 const short = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
 const full = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
 
-const RANK = { PENDING: 1, CONFIRMED: 1, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 3, DELIVERED: 4 };
+const RANK = { PENDING: 0, CONFIRMED: 1, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 2, DELIVERED: 3 };
 const STAGES = [
   ["Order Placed", PackageIco, ["PENDING"], () => "We've received your order.", ""],
   ["In Progress", PackageIco, ["CONFIRMED", "PROCESSING", "PACKED"], s => (s === "PACKED" ? "Your order is packed and ready to leave." : s === "PENDING" ? "Waiting for our team to start preparing your order." : "Your order is being prepared and packed."), "Preparation has not started yet"],
-  ["Dispatched", Truck, ["SHIPPED"], () => "Your order has left our factory.", "Yet to be dispatched"],
-  ["In Transit", Truck, ["IN_TRANSIT"], () => "Your parcel is on its way to you.", "Yet to be in transit"],
+  ["Dispatched", Truck, ["SHIPPED", "IN_TRANSIT"], () => "Your order has left our factory and is on its way to you.", "Yet to be dispatched"],
   ["Delivered", CheckCircle, ["DELIVERED"], () => "Your order has been delivered.", "Yet to be delivered"],
 ];
 
@@ -51,7 +51,7 @@ export function Track({ number }) {
   const t = o.tracking || {}, url = t.url && /^https?:\/\//.test(t.url) ? t.url : "";
   const stageAt = (i, sts) => (i === 0 && o.placedAt) || (i === 2 && t.dispatchedAt) || firstAt(sts);
   const a = o.shippingAddress, paid = o.paymentStatus === "PAID";
-  const pay = `${PAY_L[o.paymentStatus] || o.paymentStatus} (${inr2(o.total)})`;
+  const pay = `${payText(o)} (${inr2(o.total)})`;
   const eta = o.status === "DELIVERED" ? null : t.expectedDeliveryAt ? day(t.expectedDeliveryAt) : o.deliveryEstimate || "Confirmed after order processing";
   const deliveredAt = firstAt(["DELIVERED"]);
   const copy = async () => { try { await navigator.clipboard.writeText(t.number); toast(t.number, "Tracking ID copied"); } catch { toast("Select the number and copy it.", "Couldn't copy", "err"); } };
@@ -74,7 +74,7 @@ export function Track({ number }) {
             {STAGES.map(([title, Ico, sts, text, wait], i) => {
               const done = i < at || o.status === "DELIVERED", cur = i === at, on = i <= at, ts = on && stageAt(i, sts);
               return (
-                <li key={title} className={[on && "on", i < at && "past", cur && "cur"].filter(Boolean).join(" ") || undefined} aria-current={cur ? "step" : undefined}>
+                <li key={title} className={[on && "on", i < at && "past", cur && "cur", o.status === "DELIVERED" && "fin"].filter(Boolean).join(" ") || undefined} aria-current={cur ? "step" : undefined}>
                   <span className="tk-dot" aria-hidden="true">{done || i === 0 ? <TickBig size={26} /> : <Ico size={28} />}</span>
                   <div><b>{title}</b>{ts && <time dateTime={new Date(ts).toISOString()}>{short(ts)}</time>}<p>{on ? text(i === at ? o.status : "") : wait}</p></div>
                 </li>);
@@ -88,15 +88,15 @@ export function Track({ number }) {
           <h2>Order Details</h2>
           <div className="tk-items"><h3>Ordered Products ({o.items.length})</h3>
             <ul>{o.items.map((i, k) => (
-              <li key={k}><img src={lineImg(i.slug, i.colour) || undefined} alt="" loading="lazy" />
+              <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour) || undefined} alt="" loading="lazy" />
                 <div><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b>
-                  <small>{hasSize(i.size) && <>Size: {i.size}<i> | </i></>}Colour: {i.colour}{i.custom ? " | With logo" : ""}</small>
+                  <small>{hasSize(i.size) && <>Size: {i.size}<i> | </i></>}Colour: {i.colour}{i.custom ? " | Custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
                   {i.sku && <small>SKU: {i.sku}</small>}{i.sample && <span className="sample">SAMPLE</span>}</div>
                 <span className="tk-q">Qty: {pcs(i.qty)}</span><b className="tk-p">{inr2(i.total)}</b></li>))}</ul></div>
           <dl>
             <div><dt>Items Subtotal</dt><dd>{inr2(o.subtotal)}</dd></div>
             {o.discount > 0 && <div><dt>Discount</dt><dd>−{inr2(o.discount)}</dd></div>}
-            <div><dt>Delivery / Freight</dt><dd>{o.freightPending ? "To be confirmed" : o.shipping ? inr2(o.shipping) : "Free"}</dd></div>
+            <div><dt>Delivery / Freight</dt><dd>{o.freightPending ? "To be confirmed" : o.deliveryIncluded ? "Included in prices" : o.shipping ? inr2(o.shipping) : "Free"}</dd></div>
             {o.taxAdded > 0 ? <div><dt>GST</dt><dd>{inr2(o.taxAdded)}</dd></div> : o.tax > 0 ? <div><dt>GST (included in prices)</dt><dd>{inr2(o.tax)}</dd></div> : null}
             <div className="tk-total"><dt>Order Total</dt><dd>{inr2(o.total)}</dd></div>
           </dl>
@@ -120,7 +120,7 @@ export function Track({ number }) {
 
       <section className="tk-help" aria-label="Help with this order">
         <SupportIco size={46} /><div><h2>Need Help?</h2><p>Have a question about this order? Our support team is here to help.</p></div>
-        <a className="btn btn-o tk-sup" href="#/contact"><SupportIco size={22} />Contact Support</a>
+        <a className="btn btn-o tk-sup" href={`#/account/orders/${N}/support`}><SupportIco size={22} />Contact Support</a>
         <a className="btn btn-p tk-view" href={details}>View Order Details <ArrowR size={20} /></a>
       </section>
     </div>

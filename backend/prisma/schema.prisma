@@ -242,12 +242,18 @@ model ProductVariant {
 }
 
 model PriceTier {
-  id             Int     @id @default(autoincrement())
-  productId      Int
-  sizeLabel      String
-  qty            Int
-  unitPricePaise Int
-  product        Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id                Int     @id @default(autoincrement())
+  productId         Int
+  sizeLabel         String
+  qty               Int
+  unitPricePaise    Int
+  // freight add-on per piece by delivery zone (see src/zones.js); null = not given, freight is then quoted by HAWK
+  freightNcrPaise   Int?
+  freightNorthPaise Int?
+  freightRestPaise  Int?
+  // price per piece for orders with logo / text printing (owner, 21 Dec 2026); null = same as unitPricePaise
+  logoPricePaise    Int?
+  product           Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@unique([productId, sizeLabel, qty])
 }
@@ -281,10 +287,11 @@ model CartItem {
   sizeLabel String
   colourKey String
   custom    Boolean @default(false)
+  customId  String  @default("") // the saved Customization (logo / text); each design is its own line
   qty       Int
   cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
 
-  @@unique([cartId, slug, sizeLabel, colourKey, custom])
+  @@unique([cartId, slug, sizeLabel, colourKey, custom, customId])
 }
 
 model WishlistItem {
@@ -340,6 +347,7 @@ model Order {
   items              OrderItem[]
   history            OrderStatusHistory[]
   notes              OrderNote[]
+  supportRequests    SupportRequest[]
   payments           Payment[]
   invoice            Invoice?
   adjustments        OrderAdjustment[]
@@ -362,9 +370,13 @@ model OrderItem {
   sizeLabel        String
   colourName       String
   custom           Boolean  @default(false)
+  customId         String? // the Customization printed on this line
+  customization    String? // JSON snapshot of the customization at the time of the order
   qty              Int
   unitPricePaise   Int
   lineTotalPaise   Int
+  logoPaise        Int      @default(0) // the logo / text printing part of lineTotalPaise (logo price minus base price, × qty)
+  freightPaise     Int      @default(0) // this line's share of the order's zone freight (customers see it inside the line price)
   priceIsSample    Boolean
   pricesIncludeGst Boolean?
   gstRatePct       Float?
@@ -396,6 +408,26 @@ model OrderAdjustment {
   adminId     Int?
   createdAt   DateTime @default(now())
   order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+/**
+ * a customer's report of a problem with an order (Track Order → Contact Support)
+ */
+model SupportRequest {
+  id         Int       @id @default(autoincrement())
+  orderId    Int
+  userId     Int
+  itemId     Int? // the order line it is about; null = the whole order
+  itemLabel  String    @default("")
+  issue      String // DAMAGED | WRONG_ITEM | MISSING | QUALITY | DELIVERY | INVOICE | OTHER
+  message    String
+  phone      String    @default("")
+  status     String    @default("OPEN") // OPEN | RESOLVED
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  order      Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
 }
 
 model OrderNote {
@@ -561,4 +593,57 @@ model PaymentEvent {
   session          PaymentSession? @relation(fields: [paymentSessionId], references: [id])
 
   @@unique([provider, eventId])
+}
+
+/**
+ * a customer's logo file (or the artwork made from their custom text) for printing on a cake base.
+ * Files live in backend/private/artwork/<id>/ and are never served as static files.
+ */
+model Artwork {
+  id             String          @id // random, unguessable
+  userId         Int?
+  source         String // UPLOAD | TEXT
+  originalName   String          @default("")
+  ext            String // png | jpg | webp | svg | pdf | cdr
+  bytes          Int             @default(0)
+  status         String          @default("READY") // READY | MANUAL (no automatic preview) | FAILED
+  statusNote     String          @default("")
+  pages          Int             @default(1)
+  page           Int             @default(1)
+  widthPx        Int             @default(0) // the trimmed print mask
+  heightPx       Int             @default(0)
+  approval       String          @default("AUTO") // AUTO | PENDING | APPROVED | REJECTED
+  approvalNote   String          @default("")
+  approvedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  customizations Customization[]
+
+  @@index([userId])
+}
+
+/**
+ * one customer design for a cake base: what prints, in which ink, where and how big.
+ * Cart lines and order lines point to it; the order line also keeps a JSON snapshot.
+ */
+model Customization {
+  id          String   @id // random, unguessable
+  userId      Int?
+  productSlug String
+  sizeLabel   String
+  colourKey   String
+  method      String // LOGO | TEXT
+  ink         String // BLACK | GOLD
+  artworkId   String?
+  text1       String   @default("")
+  text2       String   @default("")
+  font        String   @default("")
+  bold        Boolean  @default(false)
+  textCase    String   @default("ORIGINAL") // ORIGINAL | UPPER | LOWER
+  printWmm    Float
+  printHmm    Float
+  position    String // e.g. "Bottom centre"
+  createdAt   DateTime @default(now())
+  artwork     Artwork? @relation(fields: [artworkId], references: [id])
+
+  @@index([userId])
 }

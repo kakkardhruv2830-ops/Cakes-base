@@ -1,10 +1,10 @@
 import { sizeDot } from "../size.js";
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, EMAIL, fixQty, imgOf, inr, inr2, isReal, minOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
+import { byId, COLOURS, EMAIL, fixQty, imgOf, inclText, inr, inr2, isReal, LOC, minOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
 import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
 import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
-import { useStore } from "../store.jsx";
+import { lineKey, useLoc, useStore } from "../store.jsx";
 
 const NAV = [["#/", "Home"], ["#/s/range", "Range"], ["#/s/bestsellers", "Best Sellers"], ["#/s/logo", "Logo Printing"], ["#/s/bulk", "Bulk Orders"]];
 const cur = (r, key) => (r && r === key ? { "aria-current": "page" } : {});
@@ -30,6 +30,7 @@ export function BackBar({ cart, track }) {
 
 export function Header({ navKey }) {
   const { wish, cart, menuOpen, setMenuOpen, setShopF, bumpRef, user, authReady, setAddrOpen, deliverTo } = useStore();
+  const loc = useLoc(), locText = loc ? (deliverTo?.pincode === loc.pin ? placeOf(deliverTo) : [loc.place, loc.pin].filter(Boolean).join(" ") || loc.state) : deliverTo ? placeOf(deliverTo) : "";
   /* a guest sent to log in from the address manager comes back to it */
   useEffect(() => {
     if (!user || navKey === "login") return;   /* wait until the login page has sent them back */
@@ -54,9 +55,9 @@ export function Header({ navKey }) {
       <div className="hdr-r">
         {/* 1. delivery location (real saved address, never a made-up place) */}
         <button className="icon-btn loc-btn" type="button" onClick={() => setAddrOpen(true)}
-          aria-label={deliverTo ? `Deliver to ${placeOf(deliverTo)}. Change delivery address` : "Select delivery location"}>
+          aria-label={locText ? `Deliver to ${locText}. Change delivery location` : "Select delivery location"}>
           <PinIco size={22} />
-          <span className="loc-t" aria-hidden="true">{deliverTo ? <><small>Deliver to</small><b>{placeOf(deliverTo)}<ChevDown size={14} /></b></> : <b className="one">Select Location<ChevDown size={14} /></b>}</span>
+          <span className="loc-t" aria-hidden="true">{locText ? <><small>Deliver to</small><b>{locText}<ChevDown size={14} /></b></> : <b className="one">Select Location<ChevDown size={14} /></b>}</span>
         </button>
         {/* 2. saved list: the heart opens the home grid on "Saved" */}
         <a className="icon-btn wish-btn" id="wishBtn" href="#/s/shop" aria-label={`Saved products, ${wish.length}`}
@@ -234,10 +235,10 @@ export function CartSheet() {
           {cart.length ? cart.map((c, i) => {
             const p = byId(c.id), l = lineOf(i);
             return (
-              <div className="ci" key={[c.id, c.size, c.colour, !!c.custom].join("|")}>
+              <div className="ci" key={lineKey(c)}>
                 <div className="im"><img src={imgOf(p, c.colour)} alt="" /></div>
                 <div>
-                  <b>{p.name}</b><small>{sizeDot(c.size)}{COLOURS[c.colour]?.n || c.colour}{c.custom ? " · with logo" : ""} · {c.packs.toLocaleString("en-IN")} {unitOf(p, c.packs)}{isReal(p) && p.gstIncl ? " · incl. GST" : ""}</small>
+                  <b>{p.name}</b><small>{sizeDot(c.size)}{COLOURS[c.colour]?.n || c.colour}{c.custom ? " · custom printed" : ""} · {c.packs.toLocaleString("en-IN")} {unitOf(p, c.packs)}{inclText(p, l?.freightPaise ? "incl" : null) && <> · <span className="incl">{inclText(p, l?.freightPaise ? "incl" : null)}</span></>}</small>
                   {l?.error && <p className="ci-err" role="alert">{l.error}</p>}
                   <div className="row">
                     {tiersOf(p, c.size) ? (
@@ -259,7 +260,7 @@ export function CartSheet() {
         </div>
         <div className="sh-f"><div className="sum"><span>Total {anySample && <span className="sample">SAMPLE</span>}</span><b>{quote && !quote.busy && !quote.err ? inr(quote.subtotalPaise / 100) : "…"}</b></div>
           {quote?.err && <p className="ci-err" role="alert">{quote.err}</p>}
-          <p>{anySample ? "Prices marked SAMPLE are examples — we confirm the final price before dispatch. " : "Cake base prices include GST. "}Delivery cost is confirmed with you before dispatch. No online payment is taken unless you choose it at checkout.</p>
+          <p>{anySample ? "Prices marked SAMPLE are examples — we confirm the final price before dispatch. " : "Prices include 18% GST. "}{quote?.deliveryIncluded ? `Prices include delivery to ${LOC?.place || "your area"} (${LOC?.pin || LOC?.state || ""}). ` : "Delivery cost is confirmed with you before dispatch. "}No online payment is taken unless you choose it at checkout.</p>
           {cart.length > 0 && <a className={`btn btn-p${blocked ? " is-off" : ""}`} href="#/checkout" aria-disabled={blocked || undefined}
             onClick={e => { if (blocked) e.preventDefault(); }}>Checkout <span className="ar" aria-hidden="true">→</span></a>}
           {cart.length > 0 && <a className="btn btn-t" href="#/contact" onClick={() => setCartOpen(false)}>Or ask for a bulk quote</a>}</div>
@@ -270,12 +271,13 @@ export function CartSheet() {
 /* server prices for the cart (re-quoted when it changes, while the drawer or checkout is open) */
 export function useCartQuote(cart, active = true) {
   const [q, setQ] = useState(null);
-  const key = JSON.stringify(cart.map(c => [c.id, c.size, c.colour, c.packs, !!c.custom]));
+  const zone = useLoc()?.zone || "";
+  const key = JSON.stringify([zone, cart.map(c => [c.id, c.size, c.colour, c.packs, !!c.custom, c.customId || ""])]);
   useEffect(() => {
     if (!active) return;
     if (!cart.length) { setQ({ lines: [], subtotalPaise: 0, ok: true }); return; }
     let off = false; setQ(x => ({ ...(x || { lines: [] }), busy: true }));
-    const t = setTimeout(() => api("cart/quote", { method: "POST", body: { items: cart.map(c => ({ id: c.id, size: c.size, colour: c.colour, qty: c.packs, custom: !!c.custom })) } })
+    const t = setTimeout(() => api("cart/quote", { method: "POST", body: { zone: zone || undefined, items: cart.map(c => ({ id: c.id, size: c.size, colour: c.colour, qty: c.packs, custom: !!c.custom, ...(c.customId ? { customId: c.customId } : {}) })) } })
       .then(r => !off && setQ(r)).catch(e => !off && setQ({ lines: [], err: e.message })), 250);
     return () => { off = true; clearTimeout(t); };
   }, [key, active]); // eslint-disable-line react-hooks/exhaustive-deps

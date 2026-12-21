@@ -427,6 +427,11 @@ div.ac-l{cursor:default}
 .pill.st-shipped{background:#E7F0FA;color:#1F4E7A}
 .pill.st-delivered{background:#D9EBE0;color:#11402D}
 .pill.pay-pending,.pill.pay-unpaid,.pill.st-pending{background:#FFF4D6;color:#6b4a07}
+/* order stages and payment by method (21 Dec 2026) */
+.pill.st-progress,.pill.pay-due{background:#FFF4D6;color:#6b4a07}
+.pill.st-dispatched{background:#E7F0FA;color:#1F4E7A}
+.pill.st-delivered,.pill.pay-paid{background:#D9EBE0;color:#11402D}
+.pill.pay-refunded{background:#E7F0FA;color:#1F4E7A}
 .od-b{display:grid;gap:10px}
 .od-th{display:flex;gap:6px;align-items:center}
 .od-th img{width:52px;height:52px;border-radius:10px;background:#F4F1EA;object-fit:contain}
@@ -483,6 +488,12 @@ div.ac-l{cursor:default}
 .tk-steps time{display:block;font-size:13.5px;font-weight:500}
 .tk-steps p{font-size:13.5px;line-height:1.45;color:var(--mut)}
 .tk-steps .cur p{color:var(--ink)}
+/* delivered: the whole tracker turns bright green */
+.tk-steps .fin .tk-dot{background:#1E8A4C;border-color:#1E8A4C}
+.tk-steps li.fin::after{background:#1E8A4C!important}
+.tk-steps .fin.cur .tk-dot{box-shadow:0 0 0 6px #CDEFD8}
+.tk-steps .fin.cur>div{background:#E3F5EA}
+.tk-steps .fin.cur b{color:#14703C}
 .tk-cols,.tk-side{display:grid;gap:12px;min-width:0}
 .tk-det{display:none}
 .tk-info{display:flex;gap:14px;align-items:flex-start;padding:16px;font-size:14.5px;line-height:1.5}
@@ -526,6 +537,9 @@ div.ac-l{cursor:default}
   .tk-steps li>div,.tk-steps .cur>div{background:none;padding:0;margin:0;display:grid;justify-items:center;gap:5px}
   .tk-steps b{font-size:17px;padding:3px 0}
   .tk-steps .cur b{background:#DDF0D3;border-radius:10px;padding:3px 16px}
+  .tk-steps .fin.cur b{background:#CDEFD8}
+  .tk-steps .fin.cur>div{background:none}
+  .tk-steps .fin.cur .tk-dot{box-shadow:0 0 0 8px #CDEFD8}
   .tk-steps p{font-size:14.5px;max-width:23ch}.tk-steps time{font-size:14.5px}
   .tk-cols{gap:20px}
   .tk-side{grid-template-columns:1fr 1fr;gap:12px}
@@ -576,3 +590,47 @@ div.ac-l{cursor:default}
 
 .pf-hint{display:block;margin:6px 0 0;font:500 13px/1.4 var(--sans);color:var(--mut)}
 .pf-form input[readonly]{background:#f3f4f1;color:var(--mut)}
+
+/* delivery pincode (owner, 21 Dec 2026: prices include delivery, so the pincode is asked on the first visit) */
+.pin-scrim{z-index:260}
+.pin-gate{padding:22px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;gap:6px}
+.pin-gate h2{font:700 22px/1.2 var(--sans);color:var(--ink);margin-top:4px}
+.pin-gate p{color:var(--mut);font-size:15px;line-height:1.45;margin:0 auto 10px;max-width:400px}
+.pin-ico{width:56px;height:56px;margin:0 auto;border-radius:50%;display:grid;place-items:center;background:#EAF1EC;color:var(--g)}
+.pin-f{width:100%;max-width:400px;margin:0 auto;text-align:left}
+.pin-f label{display:block;font:700 14px/1.3 var(--sans);color:var(--ink);margin-bottom:6px}
+.pin-row{display:flex;gap:8px}
+.pin-row input,.pin-row select{flex:1;min-width:0;min-height:48px;border:1px solid #D8D4CA;border-radius:12px;background:#fff;font-size:17px;padding:10px 14px;letter-spacing:.04em}
+.pin-row select{letter-spacing:0;font-size:16px}
+.pin-row input:focus,.pin-row select:focus{outline:0;border-color:var(--g);box-shadow:0 0 0 3px rgba(24,71,53,.13)}
+.pin-row .btn,.am-guest .pin-row .btn{flex:none;width:auto;min-height:48px;padding:0 20px}
+.am-guest .pin-f{text-align:left}
+.pin-err{color:#B3261E;font-size:14px;margin-top:8px}
+.am-pin{width:100%}
+.am-pin p{color:var(--ink-2);font-size:14.5px}
+.am-pin-o{margin-top:18px;padding-top:16px;border-top:1px solid #ECE8DE;display:grid;gap:8px}
+.incl{color:var(--g);font-weight:600}
+.pr .incl-b{display:block;width:max-content;max-width:100%;margin-top:4px;font:700 9px/1.15 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#2f5f59;background:#e4efed;border:1px solid #c5dcd8;border-radius:4px;padding:3px 5px}
+.gst.q,.pr .incl-b.q{color:#7A5A12;background:#FBF1DA;border-color:#EBD6A6}
+@media (min-width:768px){.pin-gate{max-width:480px;border-radius:22px;padding:28px 28px 26px}}
+
+/* Contact Support for an order (21 Dec 2026) */
+.sp{max-width:760px;margin:0 auto;display:grid;gap:18px;padding-bottom:40px}
+.sp-back{justify-self:start;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.sp-head{display:flex;gap:14px;align-items:flex-start;color:var(--g)}
+.sp-head svg{flex:none;margin-top:4px}
+.sp-head p{color:var(--mut);margin:6px 0 0;font-size:15px;line-height:1.5}
+.sp-card{background:#fff;border:1px solid var(--line,#e7e2d6);border-radius:18px;padding:20px 18px}
+.sp-card h2{font:700 17px/1.3 var(--sans);margin:0 0 12px}
+.sp-card textarea.co-ta{min-height:130px;resize:vertical;line-height:1.5}
+.sp-e{color:#A1311B;font-size:13px;font-weight:600}
+.fld.bad textarea{border-color:#A1311B;background:#FFFBFA}
+.sp-send{width:100%;min-height:50px;margin-top:4px}
+.sp-call{margin:12px 0 0;text-align:center;font-size:14px;color:var(--mut)}.sp-call a{color:var(--g);font-weight:700}
+.sp-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.sp-list li{border-top:1px solid var(--line,#e7e2d6);padding-top:12px;display:grid;gap:4px}
+.sp-list li:first-child{border-top:0;padding-top:0}
+.sp-list li>div{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.sp-list small{color:var(--mut)}.sp-list p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.5}
+@media (min-width:768px){.sp-card{padding:28px 30px}.sp-send{width:auto;padding-inline:34px}.sp-call{text-align:left}}
+.cx-v>span.cx-dsg{white-space:normal;overflow-wrap:anywhere}

@@ -13,7 +13,7 @@ import { UPLOAD_DIR } from "./invoice.js";
 export const TEMPLATES = {
   order_confirmed: { subject: n => `Order ${n} confirmed — HAWK`, title: "Thank you for your order!" },
   order_in_progress: { subject: n => `Order ${n} is being prepared — HAWK`, title: "Your order is being prepared." },
-  order_out_for_delivery: { subject: n => `Order ${n} is out for delivery — HAWK`, title: "Your order is almost here!" },
+  order_out_for_delivery: { subject: n => `Order ${n} has been dispatched — HAWK`, title: "Your order is on its way!" },
   order_delivered: { subject: n => `Order ${n} has been delivered — HAWK`, title: "Delivered with care." },
 };
 
@@ -57,6 +57,10 @@ function products(o, pics, src) {
 
 /* → { subject, html, text, attachments }. inline = photos as data: links (admin preview) */
 export async function orderMail(type, o, { inv = null, pdf = null, note = "", inline = false } = {}) {
+  /* zone freight split over the lines: customers see it inside the line prices (owner, 21 Dec 2026) */
+  const lineFr = (o.items || []).reduce((s, i) => s + (i.freightPaise || 0), 0);
+  const incl = o.freightStatus !== "PENDING" && o.shippingPaise > 0 && lineFr === o.shippingPaise;
+  if (incl) o = { ...o, items: o.items.map(i => ({ ...i, lineTotalPaise: i.lineTotalPaise + (i.freightPaise || 0) })), subtotalPaise: o.subtotalPaise + o.shippingPaise, shippingPaise: 0 };
   const T = TEMPLATES[type], track = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}/track`, view = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}`;
   const paid = o.paymentStatus === "PAID", quote = o.freightStatus === "PENDING";
   const hi = `Hi ${o.customerName || "there"},`, noteHtml = note ? P(`<b>Note from HAWK:</b> ${esc(note)}`) : "";
@@ -68,7 +72,7 @@ export async function orderMail(type, o, { inv = null, pdf = null, note = "", in
     const lead = paid ? "We've received your payment and your HAWK order has been successfully placed." : "Your HAWK order has been successfully placed.";
     const pay = paid ? "Paid" : o.paymentMethod === "COD" ? "Pay on delivery" : "Awaiting payment";
     const sums = [["Items subtotal", rupees(o.subtotalPaise)], ...(o.discountPaise ? [["Discount", `−${rupees(o.discountPaise)}`]] : []),
-      ["Delivery charges", quote ? "To be confirmed" : o.shippingPaise ? rupees(o.shippingPaise) : "Free"], ["Applicable taxes", o.taxAddedPaise ? rupees(o.taxAddedPaise) : "Included in prices"]];
+      ["Delivery charges", quote ? "To be confirmed" : incl ? "Included in prices" : o.shippingPaise ? rupees(o.shippingPaise) : "Free"], ["Applicable taxes", o.taxAddedPaise ? rupees(o.taxAddedPaise) : "Included in prices"]];
     const total = [paid ? "Total paid" : "Order total", `${rupees(o.totalPaise)}${quote ? " + delivery" : ""}`];
     const invoice = pdf ? "Your PDF invoice is attached to this email and is also available under My Orders." : quote ? "We will confirm the delivery charge with you. Your invoice will be emailed once it is confirmed." : "Your invoice will be available under My Orders once it is issued.";
     const f = [["Order ID", o.number], ["Order date", day(o.placedAt)], ["Payment status", pay], ["Estimated delivery", estimate(o)]];
@@ -81,12 +85,12 @@ export async function orderMail(type, o, { inv = null, pdf = null, note = "", in
     if (pdf && inv) attachments.push({ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf });
   } else if (type === "order_in_progress") {
     const f = [["Order ID", o.number], ["Current status", "In Progress"], ["Estimated delivery", estimate(o)]];
-    const a = ["Great news! Our team has started preparing your HAWK order.", "Your products are being prepared and packed for dispatch."], b = "We'll notify you when your order is out for delivery.", z = "Thank you for choosing HAWK for your packaging needs.";
+    const a = ["Great news! Our team has started preparing your HAWK order.", "Your products are being prepared and packed for dispatch."], b = "We'll let you know as soon as your order is dispatched.", z = "Thank you for choosing HAWK for your packaging needs.";
     body = P(esc(hi)) + a.map(x => P(x)).join("") + facts(f) + noteHtml + P(b); cta = [track, "Track Your Order"]; after = P(z);
     text = [...a, f.map(r => r.join(": ")).join("\n"), note, b, `Track your order: ${track}`, z];
   } else if (type === "order_out_for_delivery") {
     const f = [["Order ID", o.number], ["Courier partner", o.trackingCarrier], ["Tracking number", o.trackingNumber], ["Expected delivery", o.expectedDeliveryAt ? day(o.expectedDeliveryAt) : o.deliveryEstimate]].filter(r => r[1]);
-    const a = "Your HAWK order is out for delivery and is on its way to your address.", b = "Please ensure someone is available to receive your order.", z = "We look forward to delivering your packaging products.", link = o.trackingUrl || track;
+    const a = "Your HAWK order has been dispatched and is on its way to your address.", b = "Please ensure someone is available to receive your order.", z = "We look forward to delivering your packaging products.", link = o.trackingUrl || track;
     body = P(esc(hi)) + P(a) + H("Delivery details") + facts(f) + H("Delivering to") + address(o) + noteHtml + P(b); cta = [link, "Track Your Delivery"]; after = P(z);
     text = [a, f.map(r => r.join(": ")).join("\n"), `Delivering to:\n${addrLines(o).join("\n")}`, note, b, `Track your delivery: ${link}`, z];
   } else {

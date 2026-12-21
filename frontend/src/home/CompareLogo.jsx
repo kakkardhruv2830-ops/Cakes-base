@@ -51,7 +51,7 @@ export function LogoPrint() {
         </div>
         <div className="tilts" data-rv="">
           {TILTS.map(([k, n, img]) => (
-            <a key={k} className="tilt" href="#/design/round-cake-base">
+            <a key={k} className="tilt" href={`#/design/${k === "handle" ? "cake-base-with-thumb" : k.endsWith("-sq") ? "square-cake-base" : "round-cake-base"}`}>
               <span className="b"><img src={`${A}${img}.webp`} alt={n} loading="lazy" /></span>
             </a>
           ))}

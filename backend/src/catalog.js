@@ -24,7 +24,7 @@ export function stepsFor(p, size) {
 }
 
 /* price one line. Throws a readable message when the choice isn't sold. */
-export function priceLine(p, size, colour, qty) {
+export function priceLine(p, size, colour, qty, custom = false) {
   if (!p || p.status !== "PUBLISHED") throw new Error("This product is no longer available.");
   if (!p.available) throw new Error(`${p.name} is temporarily unavailable.`);
   if (!p.sizes.some(s => s.label === size)) throw new Error(`Size ${size} isn't available for ${p.name}.`);
@@ -40,12 +40,15 @@ export function priceLine(p, size, colour, qty) {
   if (!steps && qty < min) throw new Error(`The minimum for ${p.name}${spSize(size)} is ${min} pieces.`);
   if (!steps && inc > 1 && (qty - min) % inc) throw new Error(`${p.name} is sold in steps of ${inc} pieces (from ${min}).`);
   if (max && qty > max) throw new Error(`The most you can order online for ${p.name}${spSize(size)} is ${max} pieces. Please call us for larger orders.`);
-  let unit;
-  if (p.priceMode === "TIERED") unit = p.tiers.find(t => t.sizeLabel === size && t.qty === qty)?.unitPricePaise;
-  else unit = v.pricePaise ?? p.flatPricePaise;
+  let unit, base;
+  /* logo / text printing: the tier's logo-order price when the owner has set one, else the base price (owner, 21 Dec 2026) */
+  if (p.priceMode === "TIERED") { const t = p.tiers.find(x => x.sizeLabel === size && x.qty === qty); base = t?.unitPricePaise; unit = custom ? t?.logoPricePaise ?? base : base; }
+  else unit = base = v.pricePaise ?? p.flatPricePaise;
   if (unit == null) throw new Error(`${p.name}${spSize(size)} has no price yet — please ask us for a quote.`);
   if (v.trackStock && v.stock - v.reserved < qty) throw new Error(v.stock - v.reserved > 0 ? `Only ${v.stock - v.reserved} pieces of ${p.name}${spSize(size)} are in stock.` : `${p.name}${spSize(size)} is out of stock.`);
-  return { variant: v, unitPaise: unit, qty, lineTotalPaise: unit * qty, colourKey };
+  /* the printing charge inside the line: logo price minus the plain price, for the whole quantity */
+  const logoPaise = custom && base != null ? Math.max(0, unit - base) * qty : 0;
+  return { variant: v, unitPaise: unit, qty, lineTotalPaise: unit * qty, logoPaise, colourKey };
 }
 
 /* default choice shown on cards: first size for real price lists, else the 4th size of long ranges (as before) */
@@ -89,12 +92,20 @@ export async function quoteItems(items) {
   const prods = await db.product.findMany({ where: { slug: { in: slugs } }, include: productInclude });
   const by = Object.fromEntries(prods.map(p => [p.slug, p]));
   const colours = Object.fromEntries((await db.colour.findMany()).map(c => [c.key, c]));
+  const cids = [...new Set(items.filter(i => i.custom && i.customId).map(i => String(i.customId)))];
+  const designs = Object.fromEntries((cids.length ? await db.customization.findMany({ where: { id: { in: cids } } }) : []).map(c => [c.id, c]));
   let subtotal = 0, anySample = false, ok = true;
   const lines = items.map(i => {
     const p = by[i.id];
-    const base = { id: String(i.id), size: String(i.size), colour: String(i.colour), qty: Number(i.qty), custom: !!i.custom, name: p?.name || "Unavailable product" };
+    const base = { id: String(i.id), size: String(i.size), colour: String(i.colour), qty: Number(i.qty), custom: !!i.custom, customId: i.custom ? String(i.customId || "") : "", name: p?.name || "Unavailable product" };
     try {
-      const l = priceLine(p, base.size, base.colour, base.qty);
+      /* a printed line needs its saved design, made for this very product, size and colour */
+      if (base.custom) {
+        const c = designs[base.customId];
+        if (!c || c.productSlug !== base.id || c.sizeLabel !== base.size || c.colourKey !== base.colour) throw new Error(`Please add your logo or text to the ${p?.name || "cake base"} again.`);
+        if (!p?.logoPrint) throw new Error(`Printing isn't offered on ${p?.name || "this product"}.`);
+      }
+      const l = priceLine(p, base.size, base.colour, base.qty, base.custom);
       subtotal += l.lineTotalPaise; anySample ||= p.priceIsSample;
       return { ...base, _p: p, _l: l, colourName: colours[l.colourKey]?.name || l.colourKey, sku: l.variant.sku, unitPaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise, sample: p.priceIsSample, gstIncl: p.pricesIncludeGst };
     } catch (e) { ok = false; return { ...base, error: e.message }; }

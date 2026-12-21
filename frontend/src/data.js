@@ -13,7 +13,7 @@ export const CATS=["All"];
 export const FACTS=[["Food-grade board","Made for direct contact with food."],["Strong & rigid","Stays flat under heavy and tiered cakes."],["Custom printing","Your bakery’s logo on bases and boards."],["Bulk supply","Wholesale quantities for trade buyers."]];
 /* home: tabbed families — every line is taken from the product data above */
 export const RANGE=[
- {label:"Cake Bases",meta:"3 PRODUCTS · LOGO PRINT",desc:"MDF bases in gold, white and black — round, square, and round with a thumb, all 5″–16″.",img:"hw-square-pair-foil",bg:"#F5EEDF",thumbs:["hw-round-gold-foil","hw-round-black-flat","hw-handle-gold","hw-square-gold-foil"],href:"#/products/Cake Bases"},
+ {label:"Cake Bases",meta:"3 PRODUCTS · LOGO PRINT",desc:"MDF bases in gold, white and black — round, square, and round with a thumb, all 6″–16″.",img:"hw-square-pair-foil",bg:"#F5EEDF",thumbs:["hw-round-gold-foil","hw-round-black-flat","hw-handle-gold","hw-square-gold-foil"],href:"#/products/Cake Bases"},
  {label:"Pastry Bases",meta:"4 SHAPES",desc:"Small boards for slices, tarts and mini cakes — rectangle, square, round and triangle.",img:"hw-pround-gold-front",bg:"#F6F0D9",thumbs:["hw-prect-white-front","hw-psquare-gold-front","hw-pround-gold-front","hw-ptri-black"],href:"#/products/Pastry Bases"},
  {label:"Drum Boards",meta:"20 – 40 CM · FOIL TOP",desc:"Thick, sturdy boards for heavy, tall and tiered cakes, with a foil top that wraps over the edge. Supplied in mixed colours.",img:"hw-drum-silver",bg:"#F2E6EA",thumbs:["hw-drum-rosegold","hw-drum-gold","hw-drum-silver"],href:"#/products/Drum Boards"},
  {label:"Kraft Containers",meta:"750 · 1250 ML · TRANSPARENT LID",desc:"Kraft paper containers with transparent lids for takeaway and delivery of salads, rice bowls, noodles and curries.",img:"hw-kraft-open",bg:"#F2E7D6",thumbs:["hw-kraft-closed","hw-kraft-large"],href:"#/product/kraft-paper-container"},
@@ -53,6 +53,9 @@ export const REDUCE=()=>RESPECT_REDUCED_MOTION&&!FORCE&&matchMedia("(prefers-red
    full price list is never sent to the browser (owner, Dec 2026). Products the owner has not priced
    yet keep their SAMPLE label (p.sample). */
 export const isReal=p=>!p.sample;
+/* price badge: what the shown price includes. GST only where the owner confirmed it for the product (p.gstIncl);
+   delivery when the server folded the delivery zone's freight into the price ("incl") */
+export const inclText=(p,delivery)=>{const g=isReal(p)&&p.gstIncl;return delivery==="incl"?(g?"Incl. GST & delivery":"Incl. delivery"):g?"Incl. GST":""};
 /* quantity steps for a product and size (null = free piece count, min p.minQty) */
 export const tiersOf=(p,size)=>{const s=p.steps||{};return s[size]??s[defOf(p).size]??null};
 export const unitOf=(p,n=2)=>n===1?"piece":"pieces";
@@ -60,21 +63,30 @@ export const minOf=p=>p.minQty||2;
 export const startQty=(p,size)=>{const t=tiersOf(p,size??defOf(p).size);return t&&t.length?t[0]:minOf(p)};
 /* a valid quantity: an exact step, else the biggest step below it, else the first step */
 export const fixQty=(p,v,size)=>{const t=tiersOf(p,size);if(!t||!t.length)return Math.max(minOf(p),Math.min(100000,Math.round(+v)||minOf(p)));v=+v||0;return t.includes(v)?v:(t.filter(x=>x<=v).pop()||t[0])};
-/* per-piece price cache, filled by /api/price; flat (sample) prices are known straight away */
-const PC=new Map(),PEND=new Map(),SUBS=new Set();
+/* the customer's delivery location (asked on the first visit; owner, 21 Dec 2026): {pin, place, state, zone, zoneName}.
+   Prices then include delivery to that zone (server: /api/price?zone=). Kept in localStorage. */
+export let LOC=(()=>{try{const v=JSON.parse(localStorage.getItem("sb-loc")||"null");return v&&v.zone?v:null}catch{return null}})();
+const LOC_SUBS=new Set();
+export const onLoc=f=>{LOC_SUBS.add(f);return()=>LOC_SUBS.delete(f)};
+export function setLoc(v){if(LOC&&v&&LOC.zone===v.zone&&LOC.pin===v.pin)return;LOC=v&&v.zone?v:null;try{LOC?localStorage.setItem("sb-loc",JSON.stringify(LOC)):localStorage.removeItem("sb-loc")}catch{/* private mode */}
+  PERR.clear();LOC_SUBS.forEach(f=>f());SUBS.forEach(f=>f())}
+/* per-piece price cache, filled by /api/price; flat (sample) prices are known straight away.
+   PD: whether that price includes delivery ("incl"), or delivery is quoted separately ("quote") */
+const PC=new Map(),PEND=new Map(),SUBS=new Set(),PD=new Map();
 /* why the server refused a price (e.g. "Only 25 pieces … are in stock."), shown instead of a price that
    never arrives; asked again after 30 s so a restock or price change shows up */
 const PERR=new Map(),ERR_TTL=30000;
 const fresh=k=>{const e=PERR.get(k);return e&&Date.now()-e.at<ERR_TTL?e:null};
 /* p.vp: some sizes/colours have their own price set in the admin panel, so ask the server like tiered prices */
 const asks=p=>p.tiered||p.vp;
-export const priceKey=(p,size,n,colour)=>`${p.id}|${size}|${n}${p.vp&&colour?"|"+colour:""}`;
+export const priceKey=(p,size,n,colour)=>`${p.id}|${size}|${n}${p.vp&&colour?"|"+colour:""}|${LOC?.zone||""}`;
+export const deliveryOf=(p,size,n,colour)=>p&&asks(p)?PD.get(priceKey(p,size,n,colour)):undefined;
 export const unitPrice=(p,size,n,colour)=>asks(p)?PC.get(priceKey(p,size,n,colour)):p.from;
 export function fetchPrice(p,size,n,colour){const k=priceKey(p,size,n,colour);if(!asks(p)||PC.has(k)||isOffline(p,size,colour)||fresh(k))return Promise.resolve(unitPrice(p,size,n,colour));
   const fail=msg=>{PEND.delete(k);PERR.set(k,{msg,at:Date.now()});SUBS.forEach(f=>f())};
-  if(!PEND.has(k))PEND.set(k,fetch(`api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}${p.vp&&colour?"&colour="+encodeURIComponent(colour):""}`,{credentials:"same-origin"})
+  if(!PEND.has(k))PEND.set(k,fetch(`api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}${p.vp&&colour?"&colour="+encodeURIComponent(colour):""}${LOC?.zone?"&zone="+LOC.zone:""}`,{credentials:"same-origin"})
     .then(r=>r.json().catch(()=>({})).then(j=>{
-      if(r.ok&&j.unit!=null){PEND.delete(k);PERR.delete(k);PC.set(k,j.unit);SUBS.forEach(f=>f());return j.unit}
+      if(r.ok&&j.unit!=null){PEND.delete(k);PERR.delete(k);PC.set(k,j.unit);if(j.delivery)PD.set(k,j.delivery);SUBS.forEach(f=>f());return j.unit}
       fail(j.error||"Price not available for this choice — please ask us for a quote.")}))
     .catch(()=>fail("Couldn’t load the price. Check your connection and try again.")));
   return PEND.get(k)}
@@ -93,7 +105,7 @@ export async function loadCatalog(){
   CATS.splice(0,CATS.length,"All",...j.categories.map(c=>c.name));
   for(const c of j.categories)CAT_L[c.name]=c.label;
   SF.splice(0,SF.length,["All","All"],...j.categories.map(c=>[c.name,c.label]));
-  for(const p of P)if(p.entry&&asks(p))PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
+  if(!LOC)for(const p of P)if(p.entry&&asks(p))PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
   await site;
   return j;
 }

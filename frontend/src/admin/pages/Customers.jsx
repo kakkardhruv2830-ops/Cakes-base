@@ -69,7 +69,7 @@ function History({ id, see, status, onChange }) {
     {c.addresses.length > 0 && <details className="ad-cadr"><summary>Saved addresses ({c.addresses.length})</summary><div>{c.addresses.map(a => <p key={a.id}><b>{a.label || a.name}{a.isDefault ? " · default" : ""}</b><br />{[a.company, a.line1, a.line2, `${a.city}, ${a.state} ${a.pincode}`, a.phone].filter(Boolean).join(", ")}</p>)}</div></details>}
     {!c.orders.length ? <p className="ad-muted">No orders yet.</p> : c.orders.map(o => <section key={o.id} className="ad-cord">
       <header><div>{can("orders:read") ? <L to={`/orders?q=${o.number}&open=${o.id}`} className="ad-strong">{o.number}</L> : <b>{o.number}</b>}<small>{dd(o.placedAt)}, {tm(o.placedAt)}</small></div>
-        <Stage s={o.stage} /><Pay s={o.paymentStatus} />
+        <Stage s={o.stage} /><Pay m={o.paymentMethod} s={o.paymentStatus} />
         {can("invoices:read") && <Btn kind="ghost sm" icon="file" onClick={() => see([o])}>See invoice</Btn>}</header>
       <div className="ad-items">{o.items.map(i => <div className="ad-item" key={i.id}><Thumb src={i.image} size={48} /><div><b>{i.name}</b><small>{[hasSize(i.size) && i.size, i.colour, i.sku].filter(Boolean).join(" · ")}{i.sample ? " · sample price" : ""}</small></div>
         <div className="r"><b>{rs(i.total)}</b><small>{num(i.qty)} × {rs(i.unit)}</small></div></div>)}</div>

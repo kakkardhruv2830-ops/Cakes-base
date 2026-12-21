@@ -9,9 +9,13 @@ import { ADMIN_ROLES, endSession, loadCustomer, publicUser, requireCustomer, sta
 import { checkOtp, requestOtp } from "../otp.js";
 import { smtpConfigured } from "../mail.js";
 import { orderView, placeOrder, changeStatus } from "../orders.js";
+import { createSupport, ISSUES, supportView } from "../support.js";
 import { invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
-import { freightFor } from "../freight.js";
+import { freightFor, lineFreight, withFreight } from "../freight.js";
+import { pincodeZone } from "../pincode.js";
+import { ZONES, zoneOf } from "../zones.js";
+import { shippingSettings } from "../settings.js";
 import { publicSite } from "../settings.js";
 
 export const shop = Router();
@@ -19,7 +23,7 @@ shop.use(loadCustomer);
 
 
 const email = z.string().trim().toLowerCase().email("Please enter a valid email address.").max(200);
-const item = z.object({ id: z.string().max(100), size: z.string().max(40), colour: z.string().max(40), qty: z.coerce.number().int().min(1).max(MAX_QTY), custom: z.boolean().optional() });
+const item = z.object({ id: z.string().max(100), size: z.string().max(40), colour: z.string().max(40), qty: z.coerce.number().int().min(1).max(MAX_QTY), custom: z.boolean().optional(), customId: z.string().max(40).optional() });
 const items = z.array(item).max(100);
 
 // ---------- catalogue ----------
@@ -34,21 +38,45 @@ shop.get("/catalog", h(async (_req, res) => {
 shop.get("/price", h(async (req, res) => {
   const p = await db.product.findUnique({ where: { slug: String(req.query.id || "") }, include: productInclude });
   try {
-    const l = priceLine(p, String(req.query.size || ""), String(req.query.colour || (p?.mixedColours ? "mixed" : p?.colours[0]?.colourKey) || ""), Number(req.query.qty));
-    res.json({ unit: l.unitPaise / 100, total: l.lineTotalPaise / 100, sample: p.priceIsSample, gstIncl: p.pricesIncludeGst });
+    const l = priceLine(p, String(req.query.size || ""), String(req.query.colour || (p?.mixedColours ? "mixed" : p?.colours[0]?.colourKey) || ""), Number(req.query.qty), req.query.custom === "1");
+    /* with the customer's delivery zone (from their pincode) the price includes delivery (owner, 21 Dec 2026) */
+    const zone = String(req.query.zone || ""), byZone = ZONES[zone] && (await shippingSettings()).mode === "ZONE";
+    const f = byZone ? lineFreight(p, l.variant.sizeLabel, l.qty, zone) : null;
+    const total = l.lineTotalPaise + (f || 0);
+    res.json({ unit: Math.round(total / l.qty) / 100, total: total / 100, sample: p.priceIsSample, gstIncl: p.pricesIncludeGst,
+      delivery: !byZone ? undefined : f == null ? "quote" : "incl" });
   } catch (e) { throw bad(e.message); }
+}));
+
+/* pincode → state, place and delivery zone (asked once when a customer first opens the website) */
+const pinLimit = rateLimit({ windowMs: 15 * 6e4, limit: 60, standardHeaders: true, legacyHeaders: false, message: { error: "Too many pincode checks. Please wait a few minutes and try again." } });
+shop.get("/pincode/:pin", pinLimit, h(async (req, res) => {
+  const pin = String(req.params.pin || "").trim();
+  if (!/^[1-9][0-9]{5}$/.test(pin)) throw bad("Please enter a valid 6-digit pincode.");
+  let v;
+  try { v = await pincodeZone(pin); } catch { throw new HttpError(503, "We couldn't check that pincode right now. Please choose your state instead.", { lookupDown: true }); }
+  if (!v) throw bad("We couldn't find that pincode. Please check it and try again.");
+  res.json(v);
+}));
+/* when the pincode service is down: the zone of a state (Delhi NCR cities can't be told apart without a pincode) */
+shop.get("/zone", h(async (req, res) => {
+  const st = String(req.query.state || "");
+  if (!IN_STATES.includes(st)) throw bad("Please choose your state.");
+  const zone = zoneOf({ state: st }, (await shippingSettings()).ncrCities);
+  res.json({ state: st, zone, zoneName: ZONES[zone].name });
 }));
 
 /* public business details, theme and shipping rules (no secrets) */
 shop.get("/site", h(async (_req, res) => { res.set("Cache-Control", "no-store"); res.json(await publicSite()); }));
 
 shop.post("/cart/quote", h(async (req, res) => {
-  const b = parse(z.object({ items, state: z.string().trim().max(80).optional() }), req.body);
+  const b = parse(z.object({ items, zone: z.string().max(10).optional(), state: z.string().trim().max(80).optional(), city: z.string().trim().max(80).optional() }), req.body);
   const q = await quoteItems(b.items);
-  const fr = await freightFor(q.subtotalPaise, b.state);
-  const out = stripPrivate(q);
-  res.json({ ...out, deliveryEstimate: (await deliveryEstimate()).text, freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
-    tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, total: (q.subtotalPaise + fr.paise + q.taxAddedPaise) / 100 });
+  const fr = await freightFor(q, ZONES[b.zone] ? { zone: b.zone } : b.state ? { state: b.state, city: b.city } : null);
+  /* prices include delivery when it is known for the customer's zone */
+  const out = stripPrivate(withFreight(q, fr));
+  res.json({ ...out, deliveryEstimate: (await deliveryEstimate()).text, freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, zone: fr.zoneName, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
+    tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, total: (q.subtotalPaise + fr.paise + q.taxAddedPaise) / 100, deliveryIncluded: out.deliveryIncluded });
 }));
 
 // ---------- auth ----------
@@ -200,13 +228,14 @@ acct.delete("/addresses/:id", h(async (req, res) => {
 shop.use("/account", acct);
 
 // ---------- cart & wishlist (server copy for signed-in customers) ----------
-const cartOut = c => (c?.items || []).map(i => ({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, qty: i.qty, custom: i.custom }));
-const keyOf = i => [i.id, i.size, i.colour, !!i.custom].join("|");
+const cartOut = c => (c?.items || []).map(i => ({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, qty: i.qty, custom: i.custom, ...(i.customId ? { customId: i.customId } : {}) }));
+/* each printed design is its own line, even on the same base */
+const keyOf = i => [i.id, i.size, i.colour, !!i.custom, i.custom ? i.customId || "" : ""].join("|");
 async function saveCart(userId, list) {
   const cart = await db.cart.upsert({ where: { userId }, update: {}, create: { userId } });
   const uniq = Object.values(Object.fromEntries(list.map(i => [keyOf(i), i])));
   await db.$transaction([db.cartItem.deleteMany({ where: { cartId: cart.id } }),
-    ...uniq.map(i => db.cartItem.create({ data: { cartId: cart.id, slug: i.id, sizeLabel: i.size, colourKey: i.colour, custom: !!i.custom, qty: i.qty } }))]);
+    ...uniq.map(i => db.cartItem.create({ data: { cartId: cart.id, slug: i.id, sizeLabel: i.size, colourKey: i.colour, custom: !!i.custom, customId: i.custom ? i.customId || "" : "", qty: i.qty } }))]);
   return db.cart.findUnique({ where: { userId }, include: { items: { orderBy: { id: "asc" } } } });
 }
 shop.get("/cart", requireCustomer, h(async (req, res) => res.json({ items: cartOut(await db.cart.findUnique({ where: { userId: req.user.id }, include: { items: { orderBy: { id: "asc" } } } })) })));
@@ -261,6 +290,21 @@ shop.get("/orders/:number", requireCustomer, h(async (req, res) => {
   const o = await myOrder(req);
   const mail = await db.emailLog.findFirst({ where: { orderId: o.id, kind: "order_confirmed" }, orderBy: { id: "desc" }, select: { status: true, to: true, createdAt: true } });
   res.json({ order: { ...orderView(o), confirmationEmail: mail ? { status: mail.status, to: mail.to, at: mail.createdAt } : null } });
+}));
+/* Contact Support on an order: the customer's own requests, and a new one */
+shop.get("/orders/:number/support", requireCustomer, h(async (req, res) => {
+  const o = await myOrder(req);
+  const rs = await db.supportRequest.findMany({ where: { orderId: o.id, userId: req.user.id }, orderBy: { id: "desc" } });
+  res.json({ issues: ISSUES, requests: rs.map(supportView) });
+}));
+const supportLimit = rateLimit({ windowMs: 15 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Please try again in a few minutes." } });
+shop.post("/orders/:number/support", supportLimit, requireCustomer, h(async (req, res) => {
+  const b = parse(z.object({ issue: z.enum(Object.keys(ISSUES), { message: "Please choose what the problem is." }), itemId: z.coerce.number().int().positive().optional().nullable(),
+    message: z.string().trim().min(10, "Please describe the problem (at least 10 characters).").max(2000),
+    phone: z.string().trim().max(20).regex(/^[0-9+\- ]*$/, "Enter a valid phone number.").optional() }), req.body);
+  const o = await myOrder(req);
+  const r = await createSupport(req.user, o, b);
+  res.status(201).json({ request: supportView(r) });
 }));
 shop.post("/orders/:number/cancel", requireCustomer, h(async (req, res) => {
   const o = await myOrder(req);

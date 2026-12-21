@@ -1,7 +1,7 @@
 import { dotSize, hasSize } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, src, startQty, TEL, unitOf } from "../data.js";
+import { byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, src, startQty, TEL, unitOf, deliveryOf, inclText } from "../data.js";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -61,7 +61,6 @@ function ZoomImg({ src, alt, fill }) {
   );
 }
 
-const TABS = [["d", "Details"], ["l", "Logo printing"], ["s", "Delivery"]];
 
 /* product detail — sizes sit in one swipeable row on phones and tablets, a grid of four on desktop */
 export function Product({ p }) {
@@ -69,12 +68,10 @@ export function Product({ p }) {
   const photos = Object.keys(p.img);
   const [st, setSt] = useState(() => { const d = defOf(p); return { ...d, view: p.mixed ? photos[0] : d.colour }; });
   const [qty, setQty] = useState(() => startQty(p));
-  const [tab, setTab] = useState(0);
-  const tabs = TABS.filter(([k]) => k !== "l" || p.logo);
-  const szRefs = useRef({}), tabRefs = useRef([]), sizePicked = useRef(false);
+  const szRefs = useRef({}), sizePicked = useRef(false);
 
   const n = fixQty(p, qty, st.size);
-  const unit = usePrice(p, st.size, n, st.colour), real = isReal(p);
+  const unit = usePrice(p, st.size, n, st.colour), real = isReal(p), dlv = deliveryOf(p, st.size, n, st.colour), badge = inclText(p, dlv);
   const why = unit == null ? priceErr(p, st.size, n, st.colour) : "";   /* the server's reason there is no price */
   const cost = unit == null ? (why ? "—" : "…") : inr(unit * n);
   const more = p.more || [];
@@ -104,10 +101,6 @@ export function Product({ p }) {
   const pickSize = s => { sizePicked.current = true; setSt({ ...st, size: s }); setQty(q => fixQty(p, q, s)); };
   const pickColour = c => setSt({ ...st, colour: c, view: c });
   const pickPhoto = c => setSt({ ...st, view: c, ...(!p.mixed && p.colours.includes(c) ? { colour: c } : {}) });
-  const tabKeys = (e, i) => {
-    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
-    e.preventDefault(); const j = (i + d + tabs.length) % tabs.length; setTab(j); tabRefs.current[j].focus();
-  };
 
   /* related: same family first, then the rest (catalogue products only) */
   const rel = [...P.filter(x => x.cat === p.cat && x.id !== p.id), ...P.filter(x => x.cat !== p.cat)].slice(0, 4);
@@ -135,7 +128,7 @@ export function Product({ p }) {
         <div className="pp-r">
           <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
           {/* cost of the chosen quantity, right under the description (no box); the per-piece rate is never shown (owner) */}
-          <div className="pp-cost"><small>Cost {real ? (p.gstIncl ? <span className="gst">incl. GST</span> : null) : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}</b>
+          <div className="pp-cost"><small>Cost {real ? <>{badge && <span className="gst">{badge}</span>}{dlv === "quote" && <span className="gst q">Delivery quoted separately</span>}</> : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}</b>
             {why ? <span className="pp-why" role="status">{why}</span>
               : <span>{n.toLocaleString("en-IN")} {unitOf(p, n)}</span>}
             <a href="#/contact">Request bulk rates →</a></div>
@@ -167,16 +160,10 @@ export function Product({ p }) {
           </div>
           <div className="pp-trust">{trust.map(([ic, [t, d]]) => <div key={t}><span>{ic}</span><p><b>{t}</b>{d}</p></div>)}</div>
           <div className="pp-tabs">
-            <div className="pp-tl" role="tablist" aria-label="Product information">
-              {tabs.map(([k, l], i) => <button key={k} ref={el => { tabRefs.current[i] = el; }} type="button" role="tab" id={`ppt-${k}`} aria-controls={`ppp-${k}`}
-                aria-selected={i === tab} tabIndex={i === tab ? 0 : -1} onClick={() => setTab(i)} onKeyDown={e => tabKeys(e, i)}>{l}</button>)}
-            </div>
-            <div className="pp-panel pp-specs" role="tabpanel" id="ppp-d" aria-labelledby="ppt-d" hidden={tabs[tab][0] !== "d"}>
+            <h2 className="pp-dh" id="ppDetH">Details</h2>
+            <div className="pp-panel pp-specs" aria-labelledby="ppDetH">
               <div><span>Category</span><b>{p.cat}</b></div>{p.material && <div><span>Material</span><b>{p.material}</b></div>}
               {p.range && <div><span>Sizes</span><b>{p.range}</b></div>}<div><span>Colours</span><b>{p.colours.map(c => COLOURS[c].n).join(", ")}{p.mixed ? " (mixed)" : ""}</b></div></div>
-            {p.logo && <p className="pp-panel" role="tabpanel" id="ppp-l" aria-labelledby="ppt-l" hidden={tabs[tab][0] !== "l"}>
-              Send us your logo and we print it on this product for bulk orders. Use <b>Customize with logo</b> to preview it, then send an enquiry for the carton rate.</p>}
-            <p className="pp-panel" role="tabpanel" id="ppp-s" aria-labelledby="ppt-s" hidden={tabs[tab][0] !== "s"}>We make these at HSIDC Food Park, Rai, Sonipat, Haryana. Delivery time and cost depend on your city and order size — ask us when you send a bulk enquiry.</p>
           </div>
         </div>
       </div>

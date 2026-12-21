@@ -605,10 +605,6 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 .ad-otbl th:last-child, .ad-otbl td:last-child { padding-right: 10px; }
 .ad-otbl th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
 .ad-otbl th button { text-align: inherit; }
-/* Orders: the 12-column table needs ~1070px. Below 1360px the expandable order cards are used instead;
-   1360-1439px hides Subtotal and Tax (the expanded Order Summary shows them); 1440px+ shows every column. */
-@media (min-width: 900px) and (max-width: 1359px) { .ad-ocards.ad-only-m { display: grid !important; } .ad-tblw.ad-otblw { display: none; } }
-@media (max-width: 1439px) { .ad-otbl th:nth-child(5), .ad-otbl td:nth-child(5), .ad-otbl th:nth-child(7), .ad-otbl td:nth-child(7) { display: none; } }
 .ad-otbl { font-size: 13.5px; }
 .ad-otbl td:nth-child(2) { min-width: 120px; max-width: 170px; }
 .ad-rowact { display: flex; gap: 2px; justify-content: flex-end; align-items: center; }
@@ -737,3 +733,85 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
 .ad-mailprev { display: block; width: 100%; height: min(56vh, 620px); border: 1px solid var(--line); border-radius: 12px; background: #f7f4ec; }
 .ad-mailtest { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 14px; }
 .ad-mailtest .ad-fld { flex: 1 1 220px; margin: 0; }
+
+/* customer support requests on the order page */
+.ad-sup{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}
+.ad-sup li{border:1px solid var(--ad-line,#e6e0d2);border-radius:12px;padding:12px 14px;display:grid;gap:6px;background:#fff}
+.ad-sup li.open{border-color:#e9c77a;background:#fffaf0}
+.ad-sup-h{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ad-sup p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
+.ad-sup small{color:#6b7069}
+.ad-sup li>.ad-btn,.ad-sup li>button{justify-self:start}
+
+/* custom print on an order line (pages/Artwork.jsx) */
+.ad-art{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);margin:4px 0 14px;padding:14px;border:1px solid var(--ad-line,#e3e8ec);border-radius:14px;background:#fafcfb}
+.ad-art-pv{display:block;max-width:220px;border-radius:12px;overflow:hidden;background:#f1f5f4}
+.ad-art-pv img{display:block;width:100%;height:auto}
+.ad-art dl{margin:0;display:grid;gap:4px}
+.ad-art dl>div{display:flex;gap:10px;font-size:13.5px}.ad-art dt{min-width:118px;color:#5b6b66}.ad-art dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.ad-art-dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ad-art-dl .ad-btn{min-height:40px;text-decoration:none}
+.ad-art-pv{max-width:240px}
+
+/* ---------- Orders (approved design, 21 Dec 2026): 9 columns on every width (scrolls sideways on phones),
+   a totals row that stays at the bottom of the table area, rows that open their details underneath ---------- */
+.ad-otblw { max-height: max(420px, calc(100vh - 250px)); overflow: auto; overscroll-behavior: contain; }
+.ad-otbl { min-width: 860px; border-collapse: separate; border-spacing: 0; }
+.ad-otbl thead th { position: sticky; top: 0; z-index: 2; background: var(--card); box-shadow: inset 0 -1px 0 var(--line); }
+.ad-otbl tbody tr.ad-orow:hover > td { background: var(--sage); }
+.ad-otbl tbody tr.ad-orow:focus-visible { outline: none; }
+.ad-otbl tbody tr.ad-orow:focus-visible > td { box-shadow: inset 0 2px 0 var(--g), inset 0 -2px 0 var(--g); }
+.ad-otbl .ad-ocust { font-weight: 600; color: var(--ink); }
+.ad-otbl td.num, .ad-otbl th.num { white-space: nowrap; }
+.ad-otbl tfoot .ad-otot > * { position: sticky; bottom: 0; z-index: 2; background: #e9efdf; border-top: 2px solid var(--g); font-weight: 750; color: var(--sb, var(--ink));
+  padding-top: 14px; padding-bottom: 14px; box-shadow: 0 -6px 12px -10px rgba(20, 40, 20, .35); cursor: default; }
+.ad-otbl tfoot .ad-otot th { text-align: left; letter-spacing: .08em; font-size: 12.5px; }
+.ad-otbl tfoot .ad-otot td.num { font-variant-numeric: tabular-nums; }
+.ad-otbl-empty { padding: 0 !important; }
+.ad-otbl .ad-exp td.ad-exp-c { white-space: normal; }
+/* the expanded details sit in a sideways-scrolling table on phones: keep them the width of the screen */
+.ad-otbl .ad-exp-in > div > .ad-odet { position: sticky; left: 0; width: var(--ow, 100%); max-width: 100%; }
+.ad-oitem { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.ad-oitem:last-child { border-bottom: 0; }
+.ad-oitem .ad-item { border: 0; }
+/* the compact artwork row under a printed item */
+.ad-artrow { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 6px 10px; align-items: center; margin: 2px 0 0 0; padding: 8px 10px; border-radius: 12px; background: var(--sage); border: 1px dashed var(--sage-l); }
+.ad-artth { width: 46px; height: 46px; border-radius: 8px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line);
+  background: #fff conic-gradient(#e6e6e6 25%, #fff 0 50%, #e6e6e6 0 75%, #fff 0) 0 0 / 10px 10px; }
+.ad-artth.dark { background: #111; }
+.ad-artth img { max-width: 88%; max-height: 88%; object-fit: contain; }
+.ad-artth b { font-size: 11px; color: var(--ink2); }
+.ad-artrow-t { min-width: 0; }
+.ad-artrow-t b { display: block; font-size: 13px; }
+.ad-artrow-t small { display: block; color: var(--ink2); font-size: 12px; overflow-wrap: anywhere; }
+.ad-warn-t { color: #9a5b00; font-weight: 650; }
+.ad-artrow-a { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-artrow-a .ad-btn { min-height: 40px; }
+.ad-oitem { container-type: inline-size; }
+@container (min-width: 560px) { .ad-artrow { grid-template-columns: 46px minmax(0, 1fr) auto; } .ad-artrow-a { grid-column: auto; } }
+@media (pointer: coarse) { .ad-artrow-a .ad-btn { min-height: 44px; } }
+.ad-updst .ad-menu { width: 100%; }
+.ad-updst .ad-menu > .ad-btn { width: 100%; justify-content: center; }
+/* artwork preview window */
+.ad-artv { display: grid; gap: 14px; }
+@media (min-width: 700px) { .ad-artv { grid-template-columns: 1fr 1fr; } }
+.ad-artv figure { margin: 0; }
+.ad-artv-bg, .ad-artv-pv { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; padding: 14px; }
+.ad-artv-bg { background: #fff conic-gradient(#e4e4e4 25%, #fff 0 50%, #e4e4e4 0 75%, #fff 0) 0 0 / 18px 18px; }
+.ad-artv-bg.dark { background: #0d0d0d; }
+.ad-artv-bg.none { background: var(--sage); }
+.ad-artv-pv { background: var(--sage); }
+.ad-artv img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ad-artv p { text-align: center; color: var(--ink2); font-size: 13px; }
+.ad-artv figcaption { font-size: 12.5px; color: var(--ink2); margin-top: 6px; }
+.ad-artv-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 16px; margin-top: 14px; }
+.ad-artv-dl dt { font-size: 12px; color: var(--ink2); }
+.ad-artv-dl dd { margin: 2px 0 0; font-weight: 600; }
+/* phones: text links in the order details are full-height tap targets */
+@media (max-width: 899px) { .ad-odet .ad-kv a, .ad-odet .ad-link { display: inline-flex; align-items: center; min-height: 44px; } }
+/* small phones: less framing around the opened order, and the line price goes under the product name */
+@media (max-width: 599px) { .ad-otbl .ad-odet { padding: 6px 6px 12px; gap: 10px; } .ad-otbl .ad-odet > section { padding: 12px; } }
+@container (max-width: 340px) {
+  .ad-oitem .ad-item { grid-template-columns: 48px minmax(0, 1fr); }
+  .ad-oitem .ad-item .r { grid-column: 2; text-align: left; }
+}

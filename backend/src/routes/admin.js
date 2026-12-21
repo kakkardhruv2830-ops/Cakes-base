@@ -82,8 +82,8 @@ const SCHEMAS = {
     social: z.object({ instagram: url, facebook: url, youtube: url, linkedin: url, x: url }).default({}) }),
   theme: z.object({ primary: hex, primaryDark: hex, secondary: hex, accent: hex, background: hex, surface: hex, text: hex, buttonText: hex,
     headingFont: z.enum(["serif", "sans"]), buttonStyle: z.enum(["rounded", "soft", "square"]) }),
-  shipping: z.object({ mode: z.enum(["FIXED", "FREE", "FREE_ABOVE", "MANUAL"]), fixed: z.coerce.number().min(0).max(1e6).default(0), freeAbove: z.coerce.number().min(0).max(1e8).default(0),
-    manualAbove: z.coerce.number().min(0).max(1e8).default(0), locations: z.array(z.string().trim().min(2).max(60)).max(40).default([]),
+  shipping: z.object({ mode: z.enum(["ZONE", "FIXED", "FREE", "FREE_ABOVE", "MANUAL"]), fixed: z.coerce.number().min(0).max(1e6).default(0), freeAbove: z.coerce.number().min(0).max(1e8).default(0),
+    manualAbove: z.coerce.number().min(0).max(1e8).default(0), locations: z.array(z.string().trim().min(2).max(60)).max(40).default([]), ncrCities: z.array(z.string().trim().min(2).max(60)).max(60).optional(),
     couriers: z.array(z.object({ name: z.string().trim().min(1).max(60), trackingUrl: url })).max(20).default([]), estimate: z.string().trim().max(200).default(""), note: z.string().trim().max(500).default("") }),
   invoice: z.object({ legalName: z.string().trim().max(120).default(""), address: z.string().trim().max(400).default(""), gstin: z.string().trim().toUpperCase().refine(GSTIN, "That GSTIN doesn't look right.").default(""),
     prefix: z.string().trim().regex(/^([A-Z0-9-]{1,12})?$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default(""), terms: z.string().trim().max(1500).default(""),
@@ -113,7 +113,7 @@ admin.put("/settings/:key", requireAdmin("settings:write"), h(async (req, res) =
   if (k === "shipping") {
     if (v.mode === "FIXED" && !v.fixed) throw bad("Enter the fixed freight charge.");
     if (v.mode === "FREE_ABOVE" && !(v.fixed && v.freeAbove)) throw bad("Enter the freight charge and the order value above which shipping is free.");
-    v = { mode: v.mode, fixedPaise: paise(v.fixed), freeAbovePaise: paise(v.freeAbove), manualAbovePaise: paise(v.manualAbove), locations: v.locations, couriers: v.couriers, estimate: v.estimate, note: v.note };
+    v = { mode: v.mode, fixedPaise: paise(v.fixed), freeAbovePaise: paise(v.freeAbove), manualAbovePaise: paise(v.manualAbove), locations: v.locations, ncrCities: v.ncrCities ?? (await get("shipping")).ncrCities, couriers: v.couriers, estimate: v.estimate, note: v.note };
   }
   if (k === "invoice") v = { ...(await get("invoice")), ...v };   /* keep the uploaded logo / signature */
   if (k === "business") v = { ...(await get("business")), ...v };

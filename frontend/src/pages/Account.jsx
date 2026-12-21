@@ -5,15 +5,28 @@ import { byId, COLOURS, EMAIL, inr2, PHONE, TEL } from "../data.js";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { AddressCard, AddressForm, addrText, useAddressActions } from "../components/Address.jsx";
 import { useStore } from "../store.jsx";
+import { designText, previewUrl } from "../components/CustomLine.jsx";
 import { Field, Msg } from "./Auth.jsx";
 import { Track } from "./Track.jsx";
+import { OrderSupport } from "./Support.jsx";
 import { lineImg } from "./Checkout.jsx";
 import { pcs, qtyRules, snapQty } from "./Cart.jsx";
 import { CalIco, CartIco, ChevLeft, DownloadIco, EditIco, Heart, LogoutIco, OrdersIco, PinIco, Plus, SearchLine, ShieldTick, SupportIco, UserLine } from "../icons.jsx";
 
 /* Customer account: profile, orders (details, tracking, invoices), addresses, saved list.
    Customers sign in with email codes, so there are no password settings here. */
-export const STATUS_L = { PENDING: "Received", CONFIRMED: "Confirmed", PROCESSING: "In progress", PACKED: "Packed", SHIPPED: "Dispatched", IN_TRANSIT: "In transit", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
+/* what the customer sees (owner, 21 Dec 2026): Order placed → In progress → Dispatched → Delivered */
+export const STATUS_L = { PENDING: "Order placed", CONFIRMED: "In progress", PROCESSING: "In progress", PACKED: "In progress", SHIPPED: "Dispatched", IN_TRANSIT: "Dispatched", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
+/* payment shown by how the customer pays: COD, or paid by QR */
+export const payText = o => {
+  const m = o.paymentMethod, s = o.paymentStatus;
+  if (s === "REFUNDED") return "Refunded";
+  if (m === "COD") return s === "PAID" ? "COD · Paid" : "COD (cash on delivery)";
+  if (m === "UPI" || m === "RAZORPAY") return s === "PAID" ? "Paid by QR" : s === "FAILED" ? "QR payment failed" : "QR · Not paid";
+  if (m === "BANK_TRANSFER") return s === "PAID" ? "Paid by bank transfer" : "Bank transfer";
+  return PAY_L[s] || s;
+};
+const payCls = o => o.paymentStatus === "PAID" ? "pay-paid" : o.paymentStatus === "FAILED" ? "pay-failed" : o.paymentStatus === "REFUNDED" ? "pay-refunded" : "pay-due";
 export const PAY_L = { UNPAID: "Not paid", PENDING: "Payment pending", PAID: "Paid", FAILED: "Payment failed", REFUNDED: "Refunded", PARTIALLY_REFUNDED: "Partly refunded", COD: "Pay on delivery", BANK_TRANSFER: "Bank transfer", RAZORPAY: "Online", UPI: "UPI" };
 const GROUP = { PENDING: "progress", CONFIRMED: "progress", PROCESSING: "progress", PACKED: "progress", SHIPPED: "dispatched", IN_TRANSIT: "dispatched", DELIVERED: "delivered", CANCELLED: "cancelled" };
 const FILTERS = [["all", "All Orders"], ["progress", "In Progress"], ["dispatched", "Dispatched"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
@@ -28,11 +41,13 @@ export function AccountView({ on, tab = "", sub, sub2, n }) {
   useEffect(() => { if (on && authReady && !user) location.replace("#/login"); }, [on, authReady, user]);
   const t = ["orders", "addresses", "wishlist"].includes(tab) ? tab : "profile";
   const track = t === "orders" && sub && sub2 === "track";   /* Track Order uses the full width, without the account menu */
+  const support = t === "orders" && sub && sub2 === "support";   /* Contact Support for one order, full width too */
   return (
     <section className={on ? "on" : undefined} id="v-account" aria-label="My account"><div className="page wrap acx">
       {on && !authReady && <p className="ck-load">Loading…</p>}
       {on && user && track && <Track key={`${sub}-${n}`} number={sub} />}
-      {on && user && !track && <div className="acx-grid">
+      {on && user && support && <OrderSupport key={`${sub}-${n}`} number={sub} />}
+      {on && user && !track && !support && <div className="acx-grid">
         <aside className="acx-side" aria-label="Account">
           <div className="acx-me"><span className="pm-av lg" aria-hidden="true">{(user.email || "?").charAt(0).toUpperCase()}</span><span><b>{user.name || "Your account"}</b><small>{user.email}</small></span></div>
           <nav className="acx-nav" aria-label="Account sections">
@@ -177,7 +192,7 @@ function useBuyAgain() {
       if (!p || !ck || p.available === false || !p.sizes.some(z => z[0] === i.size)) { skipped.push(i.name); continue; }
       /* the same quantity, made valid for today's rules; today's price (the server prices it) */
       const qty = snapQty(qtyRules(p, i.size, ck), i.qty);
-      if (await addToCart({ id: p.id, size: i.size, colour: ck, packs: qty, ...(i.custom ? { custom: true } : {}) })) added++; else skipped.push(i.name);
+      if (await addToCart({ id: p.id, size: i.size, colour: ck, packs: qty, ...(i.custom ? { custom: true, ...(i.customId ? { customId: i.customId } : {}) } : {}) })) added++; else skipped.push(i.name);
     }
     if (skipped.length) toast(`${skipped.join(", ")} couldn't be added (no longer available as ordered).`, "Some items skipped", "err");
     if (added) location.hash = "#/cart";
@@ -213,9 +228,9 @@ function Orders() {
           return (
             <li key={o.number} className="od">
               <div className="od-h"><span><b>{o.number}</b><small>Placed {date(o.placedAt)}</small></span>
-                <span className="od-pills"><span className={`pill st-${o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill pay-${o.paymentStatus.toLowerCase()}`}>{PAY_L[o.paymentStatus] || o.paymentStatus}</span></span></div>
+                <span className="od-pills"><span className={`pill st-${GROUP[o.status] || o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill ${payCls(o)}`}>{payText(o)}</span></span></div>
               <div className="od-b">
-                <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
+                <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour)} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
                 <div className="od-names">{o.items.slice(0, 3).map((i, k) => <span key={k}>{i.name} <small>· {sizeDot(i.size)}{pcs(i.qty)}</small></span>)}{o.items.length > 3 && <small>and {o.items.length - 3} more</small>}</div>
                 <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{o.deliveryEstimate || "Delivery date confirmed after processing"}</small></div>
               </div>
@@ -253,16 +268,16 @@ function OrderDetail({ number }) {
   return (
     <>
       <Back />
-      <div className="acx-row"><h1 className="acx-h">Order <em>{o.number}</em></h1><span className="od-pills"><span className={`pill st-${o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill pay-${o.paymentStatus.toLowerCase()}`}>{PAY_L[o.paymentStatus] || o.paymentStatus}</span></span></div>
+      <div className="acx-row"><h1 className="acx-h">Order <em>{o.number}</em></h1><span className="od-pills"><span className={`pill st-${GROUP[o.status] || o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill ${payCls(o)}`}>{payText(o)}</span></span></div>
       <p className="od-meta">Placed {when(o.placedAt)}{o.paymentReference && <> · Payment ref {o.paymentReference}</>}</p>
       <div className="acx-card">
-        <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img src={lineImg(i.slug, i.colour)} alt="" loading="lazy" />
-          <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · with logo" : ""}</small>
+        <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour)} alt="" loading="lazy" />
+          <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
             <small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul>
         <dl className="sum-l">
           <div><dt>Items</dt><dd>{money(o.subtotal)}</dd></div>
           {o.discount > 0 && <div><dt>Discount</dt><dd>−{money(o.discount)}</dd></div>}
-          <div><dt>Freight</dt><dd>{o.freightPending ? "To be confirmed" : o.shipping ? money(o.shipping) : "Free"}</dd></div>
+          <div><dt>Freight</dt><dd>{o.freightPending ? "To be confirmed" : o.deliveryIncluded ? "Included in prices" : o.shipping ? money(o.shipping) : "Free"}</dd></div>
           {o.taxAdded > 0 ? <div><dt>GST</dt><dd>{money(o.taxAdded)}</dd></div> : o.tax > 0 ? <div><dt>GST (included in prices)</dt><dd>{money(o.tax)}</dd></div> : null}
         </dl>
         <div className="sum-tot"><span>Grand Total</span><b>{money(o.total)}</b></div>

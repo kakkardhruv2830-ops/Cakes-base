@@ -56,7 +56,8 @@ export const adminProduct = p => ({
   seoTitle: p.seoTitle, seoDescription: p.seoDescription, weightGrams: p.weightGrams, cartonQty: p.cartonQty, shippingNote: p.shippingNote,
   sizes: p.sizes?.map(s => ({ label: s.label, sub: s.sub })), colours: p.colours?.map(c => c.colourKey),
   images: p.images?.map(i => ({ id: i.id, url: i.url, colourKey: i.colourKey, caption: i.caption, alt: i.alt, fill: i.fill, sortOrder: i.sortOrder })),
-  tiers: p.tiers?.map(t => ({ size: t.sizeLabel, qty: t.qty, price: t.unitPricePaise / 100 })),
+  tiers: p.tiers?.map(t => ({ size: t.sizeLabel, qty: t.qty, price: t.unitPricePaise / 100,
+    logo: money(t.logoPricePaise), ncr: money(t.freightNcrPaise), north: money(t.freightNorthPaise), rest: money(t.freightRestPaise) })),
   variants: p.variants?.map(v => variantOut(v, p)),
 });
 catalog.get("/products", requireAdmin("products:read"), h(async (req, res) => {
@@ -76,6 +77,8 @@ catalog.get("/products/:id", requireAdmin("products:read"), h(async (req, res) =
   res.json({ product: adminProduct(p) });
 }));
 const money0 = z.coerce.number().min(0).max(1e7);
+/* freight add-on per piece for one zone: blank = not given (freight is then quoted) */
+const freight0 = z.preprocess(v => v === "" || v === undefined ? null : v, z.coerce.number().min(0).max(1e5).nullable()).default(null);
 const optInt = z.union([z.coerce.number().int().min(1).max(1e6), z.literal(""), z.null()]).optional().transform(v => v === "" || v == null ? null : v);
 const optMoney = z.union([z.literal(""), z.null(), money0]).optional().transform(v => v === "" || v == null ? null : v); // empty first: z.coerce turns "" and null into 0
 const variantSchema = z.object({ id: z.number().int().optional(), size: z.string().trim().min(1).max(30), colour: z.string().trim().min(1).max(30),
@@ -97,7 +100,7 @@ const productSchema = z.object({
   weightGrams: optInt, cartonQty: optInt, shippingNote: z.string().max(300).default(""),
   sizes: z.array(z.object({ label: z.string().trim().min(1).max(30), sub: z.string().trim().max(40).default("") })).min(1, "Add at least one size or capacity.").max(30),
   colours: z.array(z.string()).min(1, "Pick at least one colour or finish.").max(12),
-  tiers: z.array(z.object({ size: z.string(), qty: z.coerce.number().int().min(1).max(100000), price: money0 })).max(400).default([]),
+  tiers: z.array(z.object({ size: z.string(), qty: z.coerce.number().int().min(1).max(100000), price: money0, logo: freight0, ncr: freight0, north: freight0, rest: freight0 })).max(400).default([]),
   variants: z.array(variantSchema).max(200).optional(),
   publish: z.boolean().optional(),
 });
@@ -115,7 +118,8 @@ async function saveProduct(req, existing) {
     if (b.tiers.some(t => !labels.includes(t.size))) throw bad("The price list has a size that isn't in the size list.");
     if (b.tiers.some(t => t.price <= 0)) throw bad("Prices must be above zero.");
   }
-  if (b.logoPrint && slug !== "round-cake-base") throw bad("Logo customisation is only offered on the round cake base.");
+  /* owner, 21 Dec 2026: printing on round, square and thumb cake bases only */
+  if (b.logoPrint && !["round-cake-base", "square-cake-base", "cake-base-with-thumb"].includes(slug)) throw bad("Logo printing is only offered on round, square and thumb cake bases.");
   const colours = b.mixedColours ? ["mixed"] : b.colours;
   const wanted = b.variants?.length ? b.variants : labels.flatMap(s => colours.map(c => ({ size: s, colour: c, sku: "", price: null, minQty: null, maxQty: null, active: true, imageUrl: "", attrs: {} })));
   for (const v of wanted) {
@@ -143,7 +147,8 @@ async function saveProduct(req, existing) {
     await tx.priceTier.deleteMany({ where: { productId: p.id } });
     if (b.priceMode === "TIERED") {
       const seen = new Map(b.tiers.map(t => [`${t.size}|${t.qty}`, t]));
-      await tx.priceTier.createMany({ data: [...seen.values()].map(t => ({ productId: p.id, sizeLabel: t.size, qty: t.qty, unitPricePaise: paise(t.price) })) });
+      await tx.priceTier.createMany({ data: [...seen.values()].map(t => ({ productId: p.id, sizeLabel: t.size, qty: t.qty, unitPricePaise: paise(t.price),
+        logoPricePaise: t.logo == null ? null : paise(t.logo), freightNcrPaise: t.ncr == null ? null : paise(t.ncr), freightNorthPaise: t.north == null ? null : paise(t.north), freightRestPaise: t.rest == null ? null : paise(t.rest) })) });
     }
     /* variants: existing ones are kept (their stock and order history stay); ones no longer wanted are switched off */
     const vs = await tx.productVariant.findMany({ where: { productId: p.id } });

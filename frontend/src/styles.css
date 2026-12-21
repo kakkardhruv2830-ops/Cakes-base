@@ -616,9 +616,7 @@ input,select,textarea{font:inherit;font-size:16px;color:inherit}
 .pp-trust span{width:40px;height:40px;flex:none;border-radius:12px;background:#fff;display:grid;place-items:center;color:var(--g)}
 .pp-trust p{margin:0;font-size:13px;line-height:1.35;color:var(--mut)}.pp-trust b{display:block;font-size:14px;color:var(--ink)}
 .pp-tabs{display:flex;flex-direction:column;gap:14px}
-.pp-tl{display:flex;flex-wrap:wrap;gap:4px;padding:5px;background:var(--mint);border-radius:999px;align-self:flex-start}
-.pp-tl button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:transparent;font-size:13px;font-weight:700;color:var(--ink);transition:background .2s,color .2s}
-.pp-tl button[aria-selected="true"]{background:var(--g);color:#fff}
+.pp-dh{margin:0;font-size:16px;font-weight:700;color:var(--ink)}
 .pp-panel{margin:0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;font-size:15px;line-height:1.6;color:var(--mut)}
 .pp-panel b{color:var(--ink)}
 .pp-specs{display:grid;gap:12px;padding:0;border:0}

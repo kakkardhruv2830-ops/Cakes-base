@@ -18,8 +18,10 @@ const load = (key, ok) => {
 };
 const persist = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode */ } };
 const valid = c => byId(c.id) && (COLOURS[c.colour] || c.colour === "mixed") && byId(c.id).sizes.some(z => z[0] === c.size);
-const toServer = cart => cart.map(c => ({ id: c.id, size: c.size, colour: c.colour, qty: c.packs, custom: !!c.custom }));
-const fromServer = items => items.map(i => ({ id: i.id, size: i.size, colour: i.colour, packs: i.qty, ...(i.custom ? { custom: true } : {}) })).filter(valid);
+const toServer = cart => cart.map(c => ({ id: c.id, size: c.size, colour: c.colour, qty: c.packs, custom: !!c.custom, ...(c.customId ? { customId: c.customId } : {}) }));
+/* a cart line: product, size, colour and, for printed boards, the saved design (each design is its own line) */
+export const lineKey = c => [c.id, c.size, c.colour, !!c.custom, c.custom ? c.customId || "" : ""].join("|");
+const fromServer = items => items.map(i => ({ id: i.id, size: i.size, colour: i.colour, packs: i.qty, ...(i.custom ? { custom: true, ...(i.customId ? { customId: i.customId } : {}) } : {}) })).filter(valid);
 
 export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => load("sb-cart", valid).map(c => ({ ...c, packs: fixQty(byId(c.id), c.packs, c.size) })));
@@ -104,7 +106,7 @@ export function StoreProvider({ children }) {
      from: the button (or any element) the customer pressed, to find the product photo near it. */
   const cartRef = useRef(cart); cartRef.current = cart;
   const addToCart = useCallback(async (it, from) => {
-    const k = c => [c.id, c.size, c.colour, !!c.custom].join("|");
+    const k = lineKey;
     const p = byId(it.id);
     /* switched off in the admin panel (Inventory › On website) */
     if (isOffline(p, it.size, it.colour)) { toast(`${p?.name || "This product"}${p && p.available !== false ? spSize(it.size) : ""} is unavailable right now.`, "Not added", "err"); return false; }
@@ -113,12 +115,12 @@ export function StoreProvider({ children }) {
     const packs = i < 0 ? it.packs : tiersOf(p, it.size) ? it.packs : fixQty(p, cs[i].packs + it.packs, it.size);
     const line = { ...it, packs };
     try {
-      const q = await api("cart/quote", { method: "POST", body: { items: [{ id: line.id, size: line.size, colour: line.colour, qty: line.packs, custom: !!line.custom }] } });
+      const q = await api("cart/quote", { method: "POST", body: { items: [{ id: line.id, size: line.size, colour: line.colour, qty: line.packs, custom: !!line.custom, ...(line.customId ? { customId: line.customId } : {}) }] } });
       const l = q.lines?.[0];
       if (!l || l.error) { toast(l?.error || "This product can't be added right now.", "Not added", "err"); return false; }
     } catch (e) { toast(e.message, e.status === 0 ? "Network error" : "Not added", "err"); return false; }
     setCart(c0 => { const j = c0.findIndex(c => k(c) === k(line)); if (j < 0) return [...c0, line]; const n = [...c0]; n[j] = line; return n; });
-    toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(p, it.packs)} · ${p.name} · ${sizeDot(it.size)}${COLOURS[it.colour]?.n || it.colour}${it.custom ? " · with logo" : ""}`, "Added to cart");
+    toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(p, it.packs)} · ${p.name} · ${sizeDot(it.size)}${COLOURS[it.colour]?.n || it.colour}${it.custom ? " · custom printed" : ""}`, "Added to cart");
     flyToCart(from, document.querySelector(".cart-btn") || bumpRef.current, REDUCE_UI());
     return true;
   }, [toast]);
@@ -133,6 +135,12 @@ export function StoreProvider({ children }) {
   useEffect(() => { if (user) loadAddrs(); else setAddrs(null); }, [user, loadAddrs]);
   const deliverTo = addrs ? (addrs.find(a => a.id === deliverId) || addrs.find(a => a.isDefault) || addrs[0] || null) : null;
   const [addrOpen, setAddrOpen] = useState(false);
+  /* a chosen saved address sets the delivery location (its pincode decides the delivery zone) */
+  const pinOf = deliverTo?.pincode;
+  useEffect(() => {
+    if (!pinOf || LOC?.pin === pinOf) return;
+    api(`pincode/${pinOf}`).then(v => setLoc(v)).catch(() => {});
+  }, [pinOf]);
 
   /* after an order: the server removed the bought lines, so take its copy (never push the old one back) */
   const reloadCart = useCallback(async () => {
@@ -143,7 +151,7 @@ export function StoreProvider({ children }) {
   const buyNow = useCallback(it => {
     const p = byId(it.id);
     if (isOffline(p, it.size, it.colour)) { toast(`${p?.name || "This product"} is unavailable right now.`, "Not available", "err"); return false; }
-    try { sessionStorage.setItem("sb-buynow", JSON.stringify({ id: it.id, size: it.size, colour: it.colour, qty: it.packs, custom: !!it.custom })); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ }
+    try { sessionStorage.setItem("sb-buynow", JSON.stringify({ id: it.id, size: it.size, colour: it.colour, qty: it.packs, custom: !!it.custom, ...(it.customId ? { customId: it.customId } : {}) })); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ }
     location.hash = userRef.current ? "#/checkout/address" : "#/login/checkout";
   }, [toast]);
 
@@ -198,10 +206,17 @@ export function useHash() {
 }
 
 /* re-render when a price arrives from the API */
-import { fetchPrice, onPrice, unitPrice } from "./data.js";
+import { fetchPrice, LOC, onLoc, onPrice, setLoc, unitPrice } from "./data.js";
+/* the customer's delivery location (pincode → zone), re-rendering when it changes */
+export function useLoc() {
+  const [, bump] = useState(0);
+  useEffect(() => onLoc(() => bump(x => x + 1)), []);
+  return LOC;
+}
 export function usePrice(p, size, n, colour) {
   const [, bump] = useState(0);
   useEffect(() => onPrice(() => bump(x => x + 1)), []);
-  useEffect(() => { if (p && size && n) fetchPrice(p, size, n, colour); }, [p, size, n, colour]);
+  const zone = useLoc()?.zone;     /* a new delivery zone means new prices (they include delivery) */
+  useEffect(() => { if (p && size && n) fetchPrice(p, size, n, colour); }, [p, size, n, colour, zone]);
   return p ? unitPrice(p, size, n, colour) : undefined;
 }

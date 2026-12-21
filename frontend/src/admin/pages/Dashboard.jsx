@@ -53,6 +53,17 @@ export function Dashboard() {
       </Card>
     </div>
 
+    <div style={{ marginTop: 16 }}>
+      <Card title="Products & *Freight*" actions={d && <small className="ad-muted">{d.range.label} · orders placed, cancelled excluded</small>}>
+        {!d ? <Skel rows={2} /> : <div className="ad-mini">
+          <div><small>Product total</small><b>{rs(d.stats.rangeProducts)}</b></div>
+          <div><small>Freight charges</small><b>{rs(d.stats.rangeFreight)}</b></div>
+          <div><small>Products + freight</small><b>{rs(d.stats.rangeCombined)}</b></div>
+          <div><small>Freight still to quote</small><b>{num(d.stats.rangeFreightPending)} order{d.stats.rangeFreightPending === 1 ? "" : "s"}</b></div>
+        </div>}
+      </Card>
+    </div>
+
     <div className="ad-dgrid" style={{ marginTop: 16 }}>
       <Card title="Recent *Orders*" pad={false} actions={<L to="/orders" className="ad-btn ghost sm">View all orders</L>}>
         {!d ? <div style={{ padding: 18 }}><Skel rows={5} /></div> : !d.recent.length
@@ -62,7 +73,7 @@ export function Dashboard() {
             <tbody>{d.recent.map(o => <tr key={o.id}>
               <td><L to={`/orders?q=${o.number}&open=${o.id}`} className="ad-strong">{o.number}</L></td>
               <td>{o.customer}<small>{o.items} item{o.items > 1 ? "s" : ""}</small></td>
-              <td className="nw">{dd(o.placedAt)}</td><td className="num">{rs(o.total)}</td><td><Pay s={o.paymentStatus} /></td><td><Stage s={o.stage} /></td></tr>)}</tbody>
+              <td className="nw">{dd(o.placedAt)}</td><td className="num">{rs(o.total)}</td><td><Pay m={o.paymentMethod} s={o.paymentStatus} /></td><td><Stage s={o.stage} /></td></tr>)}</tbody>
           </table></div>}
       </Card>
       <Card title="Low Stock *Products*" actions={<L to="/inventory?stock=low" className="ad-btn ghost sm">View inventory</L>}>
@@ -156,7 +167,7 @@ function TrendChart({ trend }) {
 const niceMax = v => { if (v <= 0) return 1000; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
 const short = v => v >= 1e7 ? `₹${+(v / 1e7).toFixed(1)}Cr` : v >= 1e5 ? `₹${+(v / 1e5).toFixed(1)}L` : v >= 1e3 ? `₹${+(v / 1e3).toFixed(1)}k` : `₹${Math.round(v)}`;
 
-const DONUT = [["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["IN_TRANSIT", "In Transit", "#6a5fb8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
+const DONUT = [["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
 function Donut({ status }) {
   const total = DONUT.reduce((s, [k]) => s + (status[k] || 0), 0);
   if (!total) return <Empty icon="orders" title="No orders in this range" />;

@@ -12,11 +12,12 @@ const SECTIONS = [
   ["shipping", "Shipping & Freight", "truck", "settings:read", "Freight rules, delivery estimate and couriers"],
   ["payments", "Payments & Orders", "rupee", "settings:read", "Payment methods and order rules"],
   ["invoice", "Invoice", "file", "settings:read", "Invoice details, number prefix, logo and signature"],
+  ["printing", "Custom printing", "brand", "settings:read", "Logo and text printing on cake bases: print area, margins, uploads"],
   ["users", "Admin Users", "users", "users:manage", "Who can sign in to admin and what they can do"],
   ["activity", "Activity & Backups", "history", "activity:read", "What admins changed, and database backups"],
 ];
 /* short line on the card: what is set now, or what is missing */
-const FREIGHT = { FIXED: "Fixed charge", FREE: "Free shipping", FREE_ABOVE: "Free above a value", MANUAL: "Quoted per order" };
+const FREIGHT = { ZONE: "Freight by zone", FIXED: "Fixed charge", FREE: "Free shipping", FREE_ABOVE: "Free above a value", MANUAL: "Quoted per order" };
 function statusOf(k, d) {
   const s = d?.settings; if (!s) return null;
   const mail = s.smtp, pays = Object.values(s.payments || {}).filter(p => p?.enabled).length;
@@ -47,13 +48,13 @@ function Hub({ list }) {
 /* each section loads the saved settings afresh, so it never opens with old values */
 function Section({ cur: [k, title, , , about] }) {
   const { can } = useAdmin();
-  const [d, reload, err] = useLoad(!["users", "activity"].includes(k) && can("settings:read") ? "settings" : null);
+  const [d, reload, err] = useLoad(!["users", "activity", "printing"].includes(k) && can("settings:read") ? "settings" : null);
   const p = { s: d && { ...d.settings, env: d.env }, all: d, reload };
   return <div className="ad-page">
     <L to="/settings" className="ad-hubback"><Ico n="chevL" s={18} />All settings</L>
     <PageHead title={title} sub={`${about}.`} />
     {err && <ErrorBox e={err} retry={reload} />}
-    {k === "users" ? <Users /> : k === "activity" ? <Activity /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
+    {k === "users" ? <Users /> : k === "activity" ? <Activity /> : k === "printing" ? <Printing /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
       general: <General {...p} />, brand: <Brand {...p} />, appearance: <Appearance {...p} />, email: <Email {...p} />, shipping: <Shipping {...p} />, payments: <div className="ad-sgrid"><Checkout {...p} /></div>, invoice: <Invoice {...p} />,
     }[k]}
   </div>;
@@ -204,7 +205,7 @@ function Appearance({ s, all }) {
           <p>Food-grade cake bases and paper containers for bakeries.</p>
           <div style={{ background: f.surface, borderRadius: 14, padding: 14, display: "flex", gap: 12, alignItems: "center", border: `1px solid ${f.secondary}` }}>
             <img src={ROOT + "assets/auth/round-gold-flat.webp"} alt="" width="64" height="64" style={{ objectFit: "contain" }} />
-            <div style={{ flex: 1 }}><b>Round Cake Base</b><p style={{ fontSize: 13, opacity: .75 }}>Sizes 5″ – 14″</p></div>
+            <div style={{ flex: 1 }}><b>Round Cake Base</b><p style={{ fontSize: 13, opacity: .75 }}>Sizes 6″ – 16″</p></div>
             <span style={{ background: f.accent, color: "#1b1b1b", borderRadius: 99, padding: "3px 10px", fontSize: 12, fontWeight: 700 }}>New</span>
           </div>
           <div className="bt"><span style={{ background: f.primary, color: f.buttonText, borderRadius: radius }}>Add to cart</span><span style={{ background: f.secondary, color: f.primaryDark, borderRadius: radius }}>Bulk Orders</span></div>
@@ -293,8 +294,8 @@ function Email({ s, reload }) {
 /* ---------- email templates: a switch and a preview for each type ---------- */
 const MAILS = [
   ["order_confirmed", "Order Confirmed", "orders", "When an order is placed. The PDF invoice is attached once it is issued."],
-  ["order_in_progress", "Order In Progress", "loader", "When you mark the order In Progress."],
-  ["order_out_for_delivery", "Out for Delivery", "truck", "When you mark the order In Transit and enter the courier."],
+  ["order_in_progress", "Order In Progress", "loader", "Not sent automatically: new orders move to In Progress on their own."],
+  ["order_out_for_delivery", "Order Dispatched", "truck", "When you mark the order Dispatched."],
   ["order_delivered", "Order Delivered", "ok", "When you mark the order Delivered."],
 ];
 const OTHER_MAILS = [
@@ -360,28 +361,29 @@ function EmailLog() {
 }
 
 /* ---------- Shipping & freight, checkout and payments ---------- */
-const MODES = [["FIXED", "Fixed charge", "Same freight on every order."], ["FREE", "Free shipping", "No freight charge."], ["FREE_ABOVE", "Free above a value", "Fixed charge, free above an order value."], ["MANUAL", "Quoted per order", "You enter the freight after the order; the customer pays once it’s set."]];
+const MODES = [["ZONE", "Freight by zone", "Each product’s freight add-on per piece for the customer’s delivery zone (Products → Pricing). Items without one get the freight quoted by you."], ["FIXED", "Fixed charge", "Same freight on every order."], ["FREE", "Free shipping", "No freight charge."], ["FREE_ABOVE", "Free above a value", "Fixed charge, free above an order value."], ["MANUAL", "Quoted per order", "You enter the freight after the order; the customer pays once it’s set."]];
 function Shipping({ s }) {
-  const form = useForm({ mode: s.shipping.mode, fixed: s.shipping.fixed || "", freeAbove: s.shipping.freeAbove || "", manualAbove: s.shipping.manualAbove || "", locations: (s.shipping.locations || []).join(", "), couriers: s.shipping.couriers || [], estimate: s.shipping.estimate || "", note: s.shipping.note || "" });
+  const form = useForm({ mode: s.shipping.mode, fixed: s.shipping.fixed || "", freeAbove: s.shipping.freeAbove || "", manualAbove: s.shipping.manualAbove || "", locations: (s.shipping.locations || []).join(", "), ncr: (s.shipping.ncrCities || []).join(", "), couriers: s.shipping.couriers || [], estimate: s.shipping.estimate || "", note: s.shipping.note || "" });
   const { f, set, inp, dirty, reset, commit } = form;
-  const { save, busy, err, ro } = useSaver("shipping", form, x => ({ ...x, fixed: +x.fixed || 0, freeAbove: +x.freeAbove || 0, manualAbove: +x.manualAbove || 0, locations: x.locations.split(",").map(t => t.trim()).filter(Boolean), couriers: x.couriers.filter(c => c.name.trim()) }));
-  const fr = (amt) => f.mode === "FREE" ? 0 : f.mode === "MANUAL" ? null : f.mode === "FREE_ABOVE" && +f.freeAbove && amt >= +f.freeAbove ? 0 : +f.fixed || 0;
+  const { save, busy, err, ro } = useSaver("shipping", form, x => ({ ...x, fixed: +x.fixed || 0, freeAbove: +x.freeAbove || 0, manualAbove: +x.manualAbove || 0, locations: x.locations.split(",").map(t => t.trim()).filter(Boolean), ncrCities: x.ncr.split(",").map(t => t.trim()).filter(Boolean), ncr: undefined, couriers: x.couriers.filter(c => c.name.trim()) }));
+  const fr = (amt) => f.mode === "FREE" ? 0 : f.mode === "MANUAL" || f.mode === "ZONE" ? null : f.mode === "FREE_ABOVE" && +f.freeAbove && amt >= +f.freeAbove ? 0 : +f.fixed || 0;
   return <div className="ad-sgrid">
     <Card title="Freight *rules*">
       {err && <p className="ad-err" role="alert">{err}</p>}
       <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
-        <div className="ad-seg" style={{ "--n": 2 }} role="radiogroup" aria-label="Freight mode">{MODES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={f.mode === k} aria-pressed={f.mode === k} onClick={() => set("mode", k)}>{l}</button>)}</div>
+        <div className="ad-seg" style={{ "--n": 3 }} role="radiogroup" aria-label="Freight mode">{MODES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={f.mode === k} aria-pressed={f.mode === k} onClick={() => set("mode", k)}>{l}</button>)}</div>
         <p className="ad-muted" style={{ marginBottom: 14 }}>{MODES.find(m => m[0] === f.mode)[2]}</p>
         {(f.mode === "FIXED" || f.mode === "FREE_ABOVE") && <div className="ad-row">
           <Field label="Freight charge (₹)" req><div className="ad-in-pre"><span>₹</span><input type="number" min="0" inputMode="decimal" {...inp("fixed")} /></div></Field>
           {f.mode === "FREE_ABOVE" && <Field label="Free shipping above (₹)" req><div className="ad-in-pre"><span>₹</span><input type="number" min="0" inputMode="decimal" {...inp("freeAbove")} /></div></Field>}
         </div>}
+        {f.mode === "ZONE" && <Field label="Delhi NCR cities" hint="Comma separated. Addresses in Delhi, or in one of these cities, get the Delhi NCR rate. Other addresses in Haryana, Punjab, Rajasthan, UP, Himachal or J&K get that zone’s rate; the rest of India gets the Rest of India rate."><input {...inp("ncr")} /></Field>}
         {f.mode !== "MANUAL" && <Field label="Bulk orders: quote freight manually above (₹)" hint="Optional. Large orders get “freight to be confirmed” instead of the rule above. 0 = off."><div className="ad-in-pre"><span>₹</span><input type="number" min="0" inputMode="decimal" {...inp("manualAbove")} /></div></Field>}
         <Field label="Delivery estimate shown to customers"><input {...inp("estimate")} placeholder="e.g. 3–7 working days" /></Field>
         <Field label="Supported states / locations" hint="Comma separated. Blank = deliver everywhere in India."><input {...inp("locations")} placeholder="e.g. Haryana, Delhi, Punjab" /></Field>
         <Field label="Shipping note at checkout"><textarea rows={2} {...inp("note")} maxLength={500} /></Field>
       </fieldset>
-      {!ro && <SaveRow dirty={dirty} busy={busy} onReset={reset} onSave={async () => { const r = await save(); if (r.settings) { const n = r.settings.shipping; commit({ mode: n.mode, fixed: n.fixed || "", freeAbove: n.freeAbove || "", manualAbove: n.manualAbove || "", locations: (n.locations || []).join(", "), couriers: n.couriers || [], estimate: n.estimate || "", note: n.note || "" }); } }} />}
+      {!ro && <SaveRow dirty={dirty} busy={busy} onReset={reset} onSave={async () => { const r = await save(); if (r.settings) { const n = r.settings.shipping; commit({ mode: n.mode, fixed: n.fixed || "", freeAbove: n.freeAbove || "", manualAbove: n.manualAbove || "", locations: (n.locations || []).join(", "), ncr: (n.ncrCities || []).join(", "), couriers: n.couriers || [], estimate: n.estimate || "", note: n.note || "" }); } }} />}
     </Card>
     <div className="ad-stack">
       <Card title="Couriers">
@@ -393,7 +395,7 @@ function Shipping({ s }) {
         {!ro && <Btn kind="ghost sm" icon="plus" onClick={() => set("couriers", [...f.couriers, { name: "", trackingUrl: "" }])}>Add courier</Btn>}
       </Card>
       <Card title="What customers *see*">
-        <dl className="ad-dl">{[5000, 20000, 60000].map(v => <div key={v} style={{ display: "contents" }}><dt>Order of {rs(v)}</dt><dd>{fr(v) == null || (+f.manualAbove && f.mode !== "MANUAL" && v >= +f.manualAbove) ? "Freight to be confirmed" : fr(v) ? rs(fr(v)) : "Free shipping"}</dd></div>)}</dl>
+        <dl className="ad-dl">{[5000, 20000, 60000].map(v => <div key={v} style={{ display: "contents" }}><dt>Order of {rs(v)}</dt><dd>{f.mode === "ZONE" ? "By zone and quantity" : fr(v) == null || (+f.manualAbove && f.mode !== "MANUAL" && v >= +f.manualAbove) ? "Freight to be confirmed" : fr(v) ? rs(fr(v)) : "Free shipping"}</dd></div>)}</dl>
       </Card>
     </div>
   </div>;
@@ -551,4 +553,42 @@ function Activity() {
       {!bk.backups.length ? <p className="ad-muted">No backups yet.</p> : <ul className="ad-lowlist">{bk.backups.slice(0, 6).map(b => <li key={b.name}><Ico n="save" s={18} style={{ color: "var(--g)" }} /><div><b>{b.name}</b><small>{dt(b.at)} · {(b.size / 1048576).toFixed(1)} MB</small></div></li>)}</ul>}
     </Card>}
   </>;
+}
+
+/* ---------- custom printing on cake bases (owner, 21 Dec 2026) ---------- */
+function Printing() {
+  const { can, call, notify } = useAdmin();
+  const [d, reload, err] = useLoad("customize-settings");
+  const [f, setF] = useState(null), [busy, setBusy] = useState(false), [e, setE] = useState("");
+  useEffect(() => { if (d) setF(Object.fromEntries(Object.entries(d.settings).map(([k, v]) => [k, v == null ? "" : v]))); }, [d]);
+  if (err) return <ErrorBox e={err} retry={reload} />;
+  if (!f) return <Card><Skel rows={6} h={30} /></Card>;
+  const ro = !can("settings:write"), n = k => ({ type: "number", step: "0.01", inputMode: "decimal", value: f[k], onChange: x => setF({ ...f, [k]: x.target.value }) });
+  const save = async () => {
+    setBusy(true); setE("");
+    const opt = k => (f[k] === "" ? null : +f[k]);
+    try { await call("customize-settings", { method: "PUT", body: { maxUploadMb: +f.maxUploadMb, printWmm: +f.printWmm, printHmm: +f.printHmm, edgeMarginMm: +f.edgeMarginMm, minTextMm: +f.minTextMm,
+      thumbMaxWmm: opt("thumbMaxWmm"), thumbMaxHmm: opt("thumbMaxHmm"), manualApproval: !!f.manualApproval } }); notify("Printing settings saved."); reload(); }
+    catch (x) { setE(x.message); } finally { setBusy(false); }
+  };
+  return <div className="ad-sgrid">
+    <Card title="Print *area*">
+      {e && <p className="ad-err" role="alert">{e}</p>}
+      <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
+        <p className="ad-muted" style={{ marginBottom: 12 }}>The same physical size on every cake base size. Logos and text are fitted inside it without stretching.</p>
+        <div className="ad-row"><Field label="Maximum width (mm)" hint="1.75 in = 44.45 mm"><input {...n("printWmm")} /></Field><Field label="Maximum height (mm)" hint="1 in = 25.4 mm"><input {...n("printHmm")} /></Field></div>
+        <Field label="Clear space from the board edge (mm)" hint="Round: from the circular edge. Square: from the right and bottom edges."><input {...n("edgeMarginMm")} /></Field>
+        <div className="ad-row"><Field label="Thumb: maximum width (mm)" hint="Blank = what fits on the thumb as photographed."><input {...n("thumbMaxWmm")} /></Field><Field label="Thumb: maximum height (mm)"><input {...n("thumbMaxHmm")} /></Field></div>
+      </fieldset>
+    </Card>
+    <div className="ad-stack"><Card title="Uploads & *checks*">
+      <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
+        <Field label="Largest upload (MB)"><input {...n("maxUploadMb")} /></Field>
+        <Field label="Smallest printable text (capital height, mm)" hint="Customers are asked to shorten text that would print smaller."><input {...n("minTextMm")} /></Field>
+        <label className="ad-check"><Toggle on={!!f.manualApproval} onChange={v => setF({ ...f, manualApproval: v })} label="Review every design" /> Every new design waits for your artwork approval</label>
+        <p className="ad-muted" style={{ marginTop: 10 }}>CorelDRAW conversion: {d.cdr ? "Inkscape found — CDR files convert automatically." : "Inkscape not found — CDR files are kept for manual review."}</p>
+      </fieldset>
+      {!ro && <div style={{ display: "flex", gap: 8, marginTop: 14 }}><Btn kind="gold" busy={busy} onClick={save}>Save</Btn><Btn kind="ghost" onClick={reload}>Reset</Btn></div>}
+    </Card></div>
+  </div>;
 }

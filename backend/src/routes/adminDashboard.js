@@ -50,7 +50,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
   const trend = days.map(d => ({ ...byDay[d], revenue: money(byDay[d].revenue) }));
 
   /* status distribution, best sellers and categories for orders placed in the range (cancelled orders excluded from sales) */
-  const status = { IN_PROGRESS: 0, DISPATCHED: 0, IN_TRANSIT: 0, DELIVERED: 0, CANCELLED: 0 };
+  const status = { IN_PROGRESS: 0, DISPATCHED: 0, DELIVERED: 0, CANCELLED: 0 };
   for (const o of rangeOrders) status[PRIMARY[o.status]]++;
   const live = rangeOrders.filter(o => o.status !== "CANCELLED");
   const prodIds = [...new Set(live.flatMap(o => o.items.map(i => i.productId)).filter(Boolean))];
@@ -72,11 +72,15 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
       totalProducts: { value: products, newThisMonth: productsNew },
     },
     stats: { lifetimeRevenue: money(revAll), todayOrders, awaitingDispatch, delivered, pending, freightPending, lowStock: low.length, outOfStock: out.length,
-      customers, customersNew, rangeOrders: rangeOrders.length, rangeSales: money(live.reduce((s, o) => s + o.totalPaise, 0)), rangeRevenue: money(trend.reduce((s, d) => s + d.revenue * 100, 0)) },
+      customers, customersNew, rangeOrders: rangeOrders.length, rangeSales: money(live.reduce((s, o) => s + o.totalPaise, 0)), rangeRevenue: money(trend.reduce((s, d) => s + d.revenue * 100, 0)),
+      /* products and freight kept apart (customers see them together; owner, 21 Dec 2026) — orders placed in the range, cancelled excluded */
+      rangeProducts: money(live.reduce((s, o) => s + o.subtotalPaise - o.discountPaise, 0)), rangeFreight: money(live.reduce((s, o) => s + o.shippingPaise, 0)),
+      rangeCombined: money(live.reduce((s, o) => s + o.subtotalPaise - o.discountPaise + o.shippingPaise, 0)),
+      rangeFreightPending: live.filter(o => o.freightStatus === "PENDING").length },
     trend, status,
     best: Object.values(best).map(b => ({ ...b, orders: b.orders.size, sales: money(b.sales) })).sort((a, b) => b.sales - a.sales).slice(0, 6),
     categories: Object.values(byCat).map(c => ({ ...c, sales: money(c.sales) })).sort((a, b) => b.sales - a.sales),
-    recent: recent.map(o => ({ id: o.id, number: o.number, customer: o.customerName || o.user.name || o.email, email: o.email, total: money(o.totalPaise), status: o.status, stage: PRIMARY[o.status], paymentStatus: o.paymentStatus, placedAt: o.placedAt, items: o._count.items })),
+    recent: recent.map(o => ({ id: o.id, number: o.number, customer: o.customerName || o.user.name || o.email, email: o.email, total: money(o.totalPaise), status: o.status, stage: PRIMARY[o.status], paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, placedAt: o.placedAt, items: o._count.items })),
     lowStock: [...out, ...low].sort((a, b) => avail(a) - avail(b)).slice(0, 6).map(v => ({ id: v.id, productId: v.product.id, name: v.product.name, size: v.sizeLabel, colour: v.colourKey, sku: v.sku, available: avail(v), stock: v.stock, reserved: v.reserved, lowStockAt: v.lowStockAt, image: v.imageUrl || v.product.images[0]?.url || "" })),
     trackedVariants: variants.length,
     config: { smtp: smtpConfigured(), razorpay: razorpayConfigured(), gstin: !!business?.gstin },

@@ -27,6 +27,8 @@ export function istRange(q, fallback = "30d") {
   const r = String(q.range || (q.from || q.to ? "custom" : fallback)), today = todayKey();
   let from, to, label;
   if (r === "today") { from = today; to = today; label = "Today"; }
+  else if (r === "yesterday") { from = addDays(today, -1); to = from; label = "Yesterday"; }
+  else if (r === "week") { const dow = (new Date(istDayStart(today).getTime() + 330 * 6e4).getUTCDay() + 6) % 7; from = addDays(today, -dow); to = today; label = "This week"; } /* Monday to today, IST */
   else if (r === "7d") { from = addDays(today, -6); to = today; label = "Last 7 days"; }
   else if (r === "month") { from = istKey(istMonthStart()); to = today; label = "This month"; }
   else if (r === "lastmonth") { from = istKey(istMonthStart(new Date(), -1)); to = istKey(new Date(istMonthStart().getTime() - 1)); label = "Last month"; }

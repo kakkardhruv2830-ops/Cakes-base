@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BASE, useAdmin, imgUrl } from "./ctx.js";
 
 /* ---------- line icons (24px grid, stroke) ---------- */
@@ -63,10 +64,18 @@ export const Card = ({ title, actions, children, className = "", pad = true, ...
 );
 
 /* ---------- status pills ---------- */
-export const STAGE = { IN_PROGRESS: ["In Progress", "amber", "loader"], DISPATCHED: ["Dispatched", "blue", "truck"], IN_TRANSIT: ["In Transit", "blue", "truck"], DELIVERED: ["Delivered", "green", "ok"], CANCELLED: ["Cancelled", "red", "ban"] };
-export const Stage = ({ s, raw }) => { const [l, c, i] = STAGE[s] || [s, "grey", "info"]; return <span className={`ad-pill ${c}`}><Ico n={i} s={14} w={2} />{l}{raw && raw !== "SHIPPED" && raw !== "DELIVERED" && raw !== "CANCELLED" && s === "IN_PROGRESS" ? <small> · {raw.toLowerCase()}</small> : null}</span>; };
-export const PAY = { PAID: ["Paid", "green"], PARTIAL: ["Partly paid", "amber"], PENDING: ["Pending", "amber"], UNPAID: ["Unpaid", "grey"], FAILED: ["Failed", "red"], REFUNDED: ["Refunded", "blue"] };
-export const Pay = ({ s }) => { const [l, c] = PAY[s] || [s, "grey"]; return <span className={`ad-pill dot ${c}`}>{l}</span>; };
+/* order stages (owner, 21 Dec 2026): In Progress → Dispatched → Delivered, or Cancelled */
+export const STAGE = { IN_PROGRESS: ["In Progress", "amber", "loader"], DISPATCHED: ["Dispatched", "blue", "truck"], DELIVERED: ["Delivered", "green", "ok"], CANCELLED: ["Cancelled", "red", "ban"] };
+export const Stage = ({ s }) => { const [l, c, i] = STAGE[s] || [s, "grey", "info"]; return <span className={`ad-pill ${c}`}><Ico n={i} s={14} w={2} />{l}</span>; };
+/* payment badge shows how the customer pays: COD, or paid by QR (UPI) */
+export const payBadge = (m, s) => {
+  if (s === "REFUNDED") return ["Refunded", "blue"];
+  if (m === "COD") return s === "PAID" ? ["COD · Paid", "green"] : s === "PARTIAL" ? ["COD · Part paid", "amber"] : ["COD", "amber"];
+  if (m === "UPI" || m === "RAZORPAY") return s === "PAID" ? ["Paid by QR", "green"] : s === "FAILED" ? ["QR payment failed", "red"] : ["QR · Not paid", "grey"];
+  if (m === "BANK_TRANSFER") return s === "PAID" ? ["Paid by bank transfer", "green"] : ["Bank transfer", "amber"];
+  return [{ PAID: "Paid", PARTIAL: "Partly paid", UNPAID: "Unpaid", PENDING: "Pending", FAILED: "Failed" }[s] || s, s === "PAID" ? "green" : "grey"];
+};
+export const Pay = ({ m, s }) => { const [l, c] = payBadge(m, s); return <span className={`ad-pill dot ${c}`}>{l}</span>; };
 export const Pill = ({ c = "grey", children, dot }) => <span className={`ad-pill ${c}${dot ? " dot" : ""}`}>{children}</span>;
 export const Change = ({ v, label = "vs last month" }) => v == null ? <span className="ad-chg flat">— {label}</span>
   : <span className={`ad-chg ${v >= 0 ? "up" : "down"}`}><b>{v >= 0 ? "↑" : "↓"} {v >= 0 ? "+" : ""}{v}%</b> {label}</span>;
@@ -111,13 +120,14 @@ export function Modal({ title, sub, onClose, children, foot, side, wide }) {
     document.documentElement.classList.add("ad-lock");
     return () => { removeEventListener("keydown", k); document.documentElement.classList.remove("ad-lock"); prev?.focus?.(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className={`ad-scrim${side ? " side" : ""}`} onMouseDown={e => e.target === e.currentTarget && onClose()}>
+  /* drawn at the top of the admin page, never inside a table or a scrolling box (whose sticky header would cover it) */
+  return createPortal(<div className={`ad-scrim${side ? " side" : ""}`} onMouseDown={e => e.target === e.currentTarget && onClose()}>
     <div className={`ad-dlg${side ? " drawer" : ""}${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined} ref={ref}>
       <header><div><h2>{title}</h2>{sub && <p>{sub}</p>}</div><button type="button" className="ad-ibtn ad-x" aria-label="Close" onClick={onClose}><Ico n="x" s={20} /></button></header>
       <div className="ad-dlg-b">{children}</div>
       {foot && <footer>{foot}</footer>}
     </div>
-  </div>;
+  </div>, document.querySelector(".ad") || document.body);
 }
 
 /* ---------- loading / empty / errors / paging ---------- */
@@ -156,11 +166,11 @@ export function useLoad(path, deps = []) {
 export const useDebounced = (v, ms = 300) => { const [x, setX] = useState(v); useEffect(() => { const t = setTimeout(() => setX(v), ms); return () => clearTimeout(t); }, [v, ms]); return x; };
 /* date range picker used by the dashboard and the orders list */
 export const RANGES = [["today", "Today"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["month", "This month"], ["lastmonth", "Last month"], ["custom", "Custom"]];
-export function RangePick({ value, from, to, onChange, allowAll }) {
+export function RangePick({ value, from, to, onChange, allowAll, ranges }) {
   return <div className="ad-range">
     <Ico n="cal" s={18} />
     <select aria-label="Date range" value={value} onChange={e => onChange({ range: e.target.value, from, to })}>
-      {allowAll && <option value="">All dates</option>}{RANGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      {ranges ? ranges.map(([k, l]) => <option key={k} value={k}>{l}</option>) : <>{allowAll && <option value="">All dates</option>}{RANGES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</>}
     </select>
     {value === "custom" && <span className="ad-range-c">
       <input type="date" aria-label="From date" value={from || ""} onChange={e => onChange({ range: "custom", from: e.target.value, to })} />

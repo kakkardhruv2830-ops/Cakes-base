@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { byId, inr } from "../data.js";
+import { byId, deliveryOf, inclText, inr, isReal, startQty } from "../data.js";
 import { CartIco } from "../icons.jsx";
-import { useStore } from "../store.jsx";
+import { usePrice, useStore } from "../store.jsx";
 import { startCineTrack } from "./cinematic/cineTrack.js";
 import "./heroShowcase.css";
 
@@ -58,6 +58,8 @@ function ShowCard({ item }) {
   const start = Math.max(0, p.sizes.findIndex(([s]) => s === "750 ml"));
   const [ci, setCi] = useState(start);
   const size = p.sizes[ci][0];
+  /* real price for the size's first pack (owner's price list, 21 Dec 2026), with delivery to the customer's zone where known */
+  const n = startQty(p, size), u = usePrice(p, size, n, item.colour), d = deliveryOf(p, size, n, item.colour), badge = inclText(p, d);
   return (
     <article className={`sx-card sx-${item.key}`} aria-labelledby={`sx-t-${item.key}`}>
       <div className="sx-info">
@@ -71,9 +73,10 @@ function ShowCard({ item }) {
             <button key={z} type="button" aria-pressed={i === ci} onClick={() => setCi(i)}>{z.replace(" ", "")}</button>
           ))}
         </div>
-        <p className="sx-price"><b>{inr(p.from * 2)}</b> for 2 pieces <span className="sample">SAMPLE</span></p>
+        <p className="sx-price"><b>{u == null ? "…" : inr(Math.round(u * n * 100) / 100)}</b> for {n.toLocaleString("en-IN")} pieces{!isReal(p) && <> <span className="sample">SAMPLE</span></>}
+          {(badge || d === "quote") && <span className="sx-incl">{badge}{d === "quote" && <>{badge && " · "}Delivery quoted separately</>}</span>}</p>
         <div className="sx-btns">
-          <button className="btn btn-p sx-add" type="button" onClick={e => addToCart({ id: p.id, size, colour: item.colour, packs: 2 }, e.currentTarget)}>
+          <button className="btn btn-p sx-add" type="button" onClick={e => addToCart({ id: p.id, size, colour: item.colour, packs: n }, e.currentTarget)}>
             <CartIco size={18} w={2} /> Add to Cart
           </button>
           <a className="btn btn-o sx-quote" href="#/s/bulk" onClick={() => setQuoteMsg(`Quote request: ${p.name} — ${size}`)}>Bulk Orders</a>
