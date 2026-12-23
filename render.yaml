@@ -15,7 +15,7 @@ databases:
 
 services:
   - type: web
-    name: hawk-shop
+    name: shreebalajiagroinds   # also the public link: https://shreebalajiagroinds.onrender.com
     runtime: node
     plan: free
     region: singapore
