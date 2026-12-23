@@ -8,9 +8,9 @@ import { addCharge, allowedNext, changeStatus, GROUP, paidOf, PRIMARY, PRIMARY_T
 import { supportView } from "../support.js";
 import { artSummaries } from "./customize.js";
 import { thumbs } from "../catalog.js";
-import { invoicePdf, issueInvoice, previewPdf } from "../invoice.js";
+import { invoiceLink, invoicePdf, issueInvoice, previewPdf } from "../invoice.js";
 import { esc, layout, sendMail, smtpConfigured } from "../mail.js";
-import { id, istKey, istRange, paise, sendCsv } from "./adminUtil.js";
+import { id, istKey, istRange, paise, sendRows } from "./adminUtil.js";
 
 export const orders = Router();
 const money = p => p / 100;
@@ -64,16 +64,16 @@ orders.get("/orders", requireAdmin("orders:read"), h(async (req, res) => {
     tabs: { ALL: tabs[0], ...Object.fromEntries(Object.keys(GROUP).map((k, i) => [k, tabs[i + 1]])) } });
 }));
 
-orders.get("/orders/export.csv", requireAdmin("orders:read"), h(async (req, res) => {
+orders.get(["/orders/export.csv", "/orders/export.xlsx"], requireAdmin("orders:read"), h(async (req, res) => {
   const os = await db.order.findMany({ where: orderWhere(req.query), include: { user: true, items: true, invoice: true }, orderBy: { placedAt: "desc" } });
   const pm = await paidMap(os.map(o => o.id));
   await logActivity(req, "orders.export", "order", "", `${os.length} orders`);
   const r2 = p => (p / 100).toFixed(2);
-  sendCsv(res, `hawk-orders-${istKey(new Date())}.csv`, [["order", "placed_at_ist", "customer", "company", "email", "phone", "status", "stage", "payment_method", "payment_status", "lines", "pieces",
-    "products_inr", "discount_inr", "freight_inr", "freight_pending", "gst_inr", "total_inr", "paid_inr", "outstanding_inr", "sample_prices", "invoice", "courier", "tracking", "ship_city", "ship_state", "ship_pincode"],
+  await sendRows(req, res, `hawk-orders-${istKey(new Date())}`, [["order", "placed_at_ist", "customer", "company", "email", "phone", "status", "stage", "payment_method", "payment_status", "lines", "pieces",
+    "products_inr", "discount_inr", "freight_inr", "freight_pending", "gst_inr", "total_inr", "paid_inr", "outstanding_inr", "sample_prices", "invoice", "courier", "tracking", "ship_city", "ship_state", "ship_pincode", "invoice_link"],
     ...os.map(o => { const a = JSON.parse(o.shippingAddress), paid = pm[o.id] || 0; return [o.number, new Date(o.placedAt.getTime() + 330 * 6e4).toISOString().replace("T", " ").slice(0, 16), o.customerName || o.user.name, o.customerCompany, o.email, o.customerPhone,
       o.status, PRIMARY[o.status], o.paymentMethod, o.paymentStatus, o.items.length, o.items.reduce((s, i) => s + i.qty, 0), r2(o.subtotalPaise), r2(o.discountPaise), r2(o.shippingPaise), o.freightStatus === "PENDING" ? 1 : 0,
-      r2(o.taxPaise), r2(o.totalPaise), r2(paid), r2(Math.max(0, o.totalPaise - paid)), o.containsSample ? 1 : 0, o.invoice?.number || "", o.trackingCarrier, o.trackingNumber, a.city, a.state, a.pincode]; })]);
+      r2(o.taxPaise), r2(o.totalPaise), r2(paid), r2(Math.max(0, o.totalPaise - paid)), o.containsSample ? 1 : 0, o.invoice?.number || "", o.trackingCarrier, o.trackingNumber, a.city, a.state, a.pincode, invoiceLink(o.invoice)]; })]);
 }));
 
 orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {

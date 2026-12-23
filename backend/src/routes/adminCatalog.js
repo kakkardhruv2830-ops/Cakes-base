@@ -7,7 +7,7 @@ import { z } from "zod";
 import { bad, db, h, logActivity, notFound, parse } from "../core.js";
 import { requireAdmin } from "../auth.js";
 import { productInclude, stepsFor } from "../catalog.js";
-import { id, memUpload, paise, removeUpload, saveImage, sendCsv } from "./adminUtil.js";
+import { id, memUpload, paise, removeUpload, saveImage, sendCsv, sendRows } from "./adminUtil.js";
 
 export const catalog = Router();
 const slugify = s => s.toLowerCase().replace(/[″"]/g, "in").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -346,10 +346,10 @@ catalog.get("/inventory/:id/history", requireAdmin("inventory:read"), h(async (r
   const orders = Object.fromEntries((await db.order.findMany({ where: { id: { in: [...new Set(rows.map(r => r.orderId).filter(Boolean))] } }, select: { id: true, number: true } })).map(o => [o.id, o.number]));
   res.json({ history: rows.map(r => ({ ...r, by: r.adminId ? admins[r.adminId] : r.orderId ? "Order" : "System", order: orders[r.orderId] || null })) });
 }));
-catalog.get("/inventory/export.csv", requireAdmin("inventory:read"), h(async (req, res) => {
+catalog.get(["/inventory/export.csv", "/inventory/export.xlsx"], requireAdmin("inventory:read"), h(async (req, res) => {
   const vs = await db.productVariant.findMany({ include: { product: { include: { category: true } } }, orderBy: [{ productId: "asc" }, { id: "asc" }] });
   await logActivity(req, "inventory.export", "variant");
-  sendCsv(res, "hawk-inventory.csv", [["sku", "product", "category", "size", "colour", "offered", "product_available", "track_stock", "stock", "reserved", "available", "low_stock_at", "price_per_piece_inr", "min_qty", "max_qty"],
+  await sendRows(req, res, "hawk-inventory", [["sku", "product", "category", "size", "colour", "offered", "product_available", "track_stock", "stock", "reserved", "available", "low_stock_at", "price_per_piece_inr", "min_qty", "max_qty"],
     ...vs.map(v => [v.sku, v.product.name, v.product.category.name, v.sizeLabel, v.colourKey, v.active ? 1 : 0, v.product.available ? 1 : 0, v.trackStock ? 1 : 0, v.stock, v.reserved, v.stock - v.reserved, v.lowStockAt,
       v.product.priceMode === "TIERED" ? "price list" : ((v.pricePaise ?? v.product.flatPricePaise ?? 0) / 100).toFixed(2), v.minQty ?? v.product.minQty, v.maxQty ?? v.product.maxQty ?? ""])]);
 }));

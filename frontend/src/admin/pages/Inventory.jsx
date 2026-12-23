@@ -62,7 +62,8 @@ function Stock() {
 
   return <>
     <PageHead title="Inventory *Management*" sub="How many pieces you have of every size and colour. Customer orders come off automatically.">
-      <a className="ad-btn ghost" href={fileUrl("inventory/export.csv")} download><Ico n="down" s={18} />Export</a>
+      <a className="ad-btn ghost" href={fileUrl("inventory/export.xlsx")} download><Ico n="down" s={18} />Export Excel</a>
+      <a className="ad-btn ghost" href={fileUrl("inventory/export.csv")} download><Ico n="down" s={18} />Export CSV</a>
       {can("products:write") && <L to="/inventory/products/new" className="ad-btn"><Ico n="plus" s={18} />Add Product</L>}
     </PageHead>
     <div className="ad-isum">

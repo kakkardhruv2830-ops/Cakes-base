@@ -157,3 +157,11 @@ export function renderPdf(invoice, preview = false) {
   doc.end();
   return done;
 }
+
+/* Public invoice link: the invoice id plus an HMAC signature, so only the exact link opens that one PDF (nothing to guess, nothing stored) */
+import crypto from "node:crypto";
+import { PUBLIC_URL } from "./core.js";
+const linkKey = () => process.env.OTP_SECRET || process.env.SETTINGS_KEY || "";
+const linkSig = id => crypto.createHmac("sha256", linkKey()).update(`invoice:${id}`).digest("hex").slice(0, 32);
+export const invoiceLink = invoice => invoice && linkKey() ? `${PUBLIC_URL}/api/invoices/${invoice.id}/${linkSig(invoice.id)}/invoice.pdf` : "";
+export const invoiceLinkOk = (id, sig) => { const k = linkSig(id), a = Buffer.from(String(sig)), b = Buffer.from(k); return linkKey() && a.length === b.length && crypto.timingSafeEqual(a, b); };
