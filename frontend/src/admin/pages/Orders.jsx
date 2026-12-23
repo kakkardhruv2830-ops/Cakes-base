@@ -65,6 +65,7 @@ function Orders() {
 
   return <>
     <PageHead title="Orders *Management*" sub="Track, update and invoice every order.">
+      <a className="ad-btn ghost" href={fileUrl("orders/export.xlsx" + (exportQs ? "?" + exportQs : ""))} download><Ico n="down" s={18} />Export Excel</a>
       <a className="ad-btn ghost" href={fileUrl("orders/export.csv" + (exportQs ? "?" + exportQs : ""))} download><Ico n="down" s={18} />Export CSV</a>
     </PageHead>
     <div className="ad-tools">

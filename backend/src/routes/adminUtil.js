@@ -2,6 +2,7 @@
 import multer from "multer";
 import sharp from "sharp";
 import crypto from "node:crypto";
+import ExcelJS from "exceljs";
 import path from "node:path";
 import { mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { bad, notFound } from "../core.js";
@@ -12,6 +13,17 @@ mkdirSync(UPLOAD_DIR, { recursive: true });
 const csvCell = v => { const s = v == null ? "" : String(v); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? "'" : "") + s.replace(/"/g, '""')}"` : s; };
 export const csv = rows => rows.map(r => r.map(csvCell).join(",")).join("\r\n");
 export const sendCsv = (res, name, rows) => res.type("text/csv").set("Content-Disposition", `attachment; filename="${name}"`).send("﻿" + csv(rows));
+/* sends the rows as Excel (.xlsx) when the request path ends in .xlsx, otherwise as CSV; "_inr" columns become real numbers */
+export const sendRows = async (req, res, name, rows) => {
+  if (!req.path.endsWith(".xlsx")) return sendCsv(res, name + ".csv", rows);
+  const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Export"), [head, ...body] = rows;
+  ws.addRow(head).font = { bold: true }; ws.views = [{ state: "frozen", ySplit: 1 }];
+  const money = head.map(x => /_inr$/.test(x));
+  const link = head.map(x => /_link$/.test(x));
+  for (const r of body) ws.addRow(r.map((v, i) => money[i] && v !== "" && v != null && !isNaN(v) ? Number(v) : link[i] && /^https?:\/\//.test(v) ? { text: "Open invoice", hyperlink: v } : v));
+  head.forEach((x, i) => { const c = ws.getColumn(i + 1); if (money[i]) c.numFmt = "#,##0.00"; c.width = Math.min(40, Math.max(12, String(x).length + 3)); if (/_link$/.test(x)) c.font = { color: { argb: "FF0563C1" }, underline: true }; });
+  res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").set("Content-Disposition", `attachment; filename="${name}.xlsx"`).send(Buffer.from(await wb.xlsx.writeBuffer()));
+};
 export const id = req => { const n = Number(req.params.id); if (!Number.isInteger(n)) throw notFound(); return n; };
 export const paise = r => Math.round(Number(r) * 100);
 

@@ -10,7 +10,7 @@ import { checkOtp, requestOtp } from "../otp.js";
 import { smtpConfigured } from "../mail.js";
 import { orderView, placeOrder, changeStatus } from "../orders.js";
 import { createSupport, ISSUES, supportView } from "../support.js";
-import { invoicePdf } from "../invoice.js";
+import { invoiceLinkOk, invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
 import { freightFor, lineFreight, withFreight } from "../freight.js";
 import { pincodeZone } from "../pincode.js";
@@ -311,6 +311,14 @@ shop.post("/orders/:number/cancel", requireCustomer, h(async (req, res) => {
   if (o.status !== "PENDING" || o.paymentStatus === "PAID") throw bad("This order can no longer be cancelled online. Please call us.");
   await changeStatus(o.id, "CANCELLED", "Cancelled by the customer", null);
   res.json({ order: orderView(await myOrder(req)) });
+}));
+/* public invoice link (used in the admin Excel/CSV export): the signature in the link is the only check */
+shop.get("/invoices/:id/:sig/invoice.pdf", h(async (req, res) => {
+  const iid = Number(req.params.id);
+  if (!Number.isInteger(iid) || !invoiceLinkOk(iid, req.params.sig)) throw notFound("Invoice not found.");
+  const inv = await db.invoice.findUnique({ where: { id: iid } });
+  if (!inv) throw notFound("Invoice not found.");
+  res.type("application/pdf").set("Content-Disposition", `inline; filename="${inv.number.replace(/\//g, "-")}.pdf"`).send(await invoicePdf(inv));
 }));
 shop.get("/orders/:number/invoice.pdf", requireCustomer, h(async (req, res) => {
   const o = await myOrder(req);
