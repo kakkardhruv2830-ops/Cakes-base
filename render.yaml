@@ -19,7 +19,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: dev
+    branch: main           # each push to main updates the online site (owner, 23 Dec 2026)
     buildCommand: npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --include=dev --prefix backend && cd backend && npx prisma generate
     startCommand: cd backend && npx prisma migrate deploy && node scripts/load-catalogue.js && node src/server.js
     healthCheckPath: /api/health
