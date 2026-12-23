@@ -22,7 +22,7 @@ export function OrdersArea({ rest }) {
   </div>;
 }
 
-const TABS = [["", "All Orders"], ["IN_PROGRESS", "In Progress"], ["DISPATCHED", "Dispatched"], ["DELIVERED", "Delivered"], ["CANCELLED", "Cancelled"]];
+const TABS = [["", "All Orders"], ["NEW", "New"], ["IN_PROGRESS", "In Progress"], ["DISPATCHED", "Dispatched"], ["DELIVERED", "Delivered"], ["CANCELLED", "Cancelled"]];
 const SORTS = [["date:desc", "Newest first"], ["date:asc", "Oldest first"], ["total:desc", "Highest total"], ["total:asc", "Lowest total"], ["freight:desc", "Highest freight"], ["customer:asc", "Customer A–Z"]];
 const PAYS = [["", "All payments"], ["COD", "COD"], ["UPI", "Paid by QR"], ["PAID", "Paid"], ["UNPAID", "Not paid yet"], ["REFUNDED", "Refunded"]];
 

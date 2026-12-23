@@ -90,7 +90,7 @@ export function Dashboard() {
         {!d ? <Skel rows={3} /> : <div className="ad-mini">
           <L to="/orders?range=today"><small>Today’s orders</small><b>{num(d.stats.todayOrders)}</b></L>
           <L to="/orders?tab=IN_PROGRESS"><small>Awaiting dispatch</small><b>{num(d.stats.awaitingDispatch)}</b></L>
-          <L to="/orders?tab=IN_PROGRESS"><small>New, unconfirmed</small><b>{num(d.stats.pending)}</b></L>
+          <L to="/orders?tab=NEW"><small>New, unconfirmed</small><b>{num(d.stats.pending)}</b></L>
           <L to="/orders?tab=DELIVERED"><small>Delivered</small><b>{num(d.stats.delivered)}</b></L>
           <L to="/inventory?stock=low"><small>Low-stock variants</small><b>{num(d.stats.lowStock)}</b></L>
           <L to="/inventory?stock=out"><small>Out-of-stock variants</small><b>{num(d.stats.outOfStock)}</b></L>
