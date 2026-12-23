@@ -795,8 +795,6 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
 .ad-oitem { container-type: inline-size; }
 @container (min-width: 560px) { .ad-artrow { grid-template-columns: 46px minmax(0, 1fr) auto; } .ad-artrow-a { grid-column: auto; } }
 @media (pointer: coarse) { .ad-artrow-a .ad-btn { min-height: 44px; } }
-.ad-updst .ad-menu { width: 100%; }
-.ad-updst .ad-menu > .ad-btn { width: 100%; justify-content: center; }
 /* artwork preview window */
 .ad-artv { display: grid; gap: 14px; }
 @media (min-width: 700px) { .ad-artv { grid-template-columns: 1fr 1fr; } }

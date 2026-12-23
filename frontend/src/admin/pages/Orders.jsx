@@ -254,12 +254,6 @@ function OrderDetail({ id, status, onChange }) {
         const repeat = k > 0 && o.timeline[k - 1].status === t.status && note;
         return <li key={k}>{repeat ? <b>{note}</b> : <><b>{label}</b>{note ? ` — ${note}` : ""}</>}<small>{dt(t.at)}{t.by ? ` · ${t.by}` : ""}</small></li>;
       })}</ol>
-      {o.adjustments.length > 0 && <>
-        <h3 style={{ marginTop: 16 }}>Changes to the total</h3>
-        <ol className="ad-timeline">{o.adjustments.map((x, k) => <li key={k}>
-          <b>{{ FREIGHT: "Freight changed", REFUND: "Refund", ADDITIONAL_CHARGE: "Additional charge" }[x.type] || x.type.charAt(0) + x.type.slice(1).toLowerCase()}</b> {x.amount > 0 ? "+" : x.amount < 0 ? "−" : ""}{rs(Math.abs(x.amount))}{x.note ? ` — ${x.note}` : ""}
-          <small>{dt(x.at)}{x.by ? ` · ${x.by}` : ""} · {x.type === "REFUND" ? "received" : "total"} {rs(x.before)} → {rs(x.after)}</small></li>)}</ol>
-      </>}
     </section>
     <section aria-label="Order summary">
       <h3>Order Summary <Stage s={o.stage} /></h3>
@@ -280,26 +274,18 @@ function OrderDetail({ id, status, onChange }) {
       {o.containsSample && <p className="ad-note" style={{ marginTop: 12 }}><Ico n="info" s={18} /><span>This order used SAMPLE prices.</span></p>}
       {o.payments.length > 0 && <ul className="ad-hist" style={{ marginTop: 10 }}>{o.payments.map(p => <li key={p.id}><span className={`d ${p.kind === "REFUND" ? "m" : "p"}`}>{p.kind === "REFUND" ? "−" : "+"}{rs(p.amount)}</span><span>{p.method?.replace("_", " ").toLowerCase()} {p.reference ? `· ${p.reference}` : ""}</span><small>{dt(p.at)}{p.by ? ` · ${p.by}` : ""}</small></li>)}</ul>}
       <InvoiceMenu o={o} done={done} full />
-      {w && <UpdateStatus o={o} pick={setDlg} />}
-      {w && <div className="ad-osum-a" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}>
-        {o.stage !== "CANCELLED" && o.outstanding > 0 && <Btn kind="soft sm" icon="rupee" onClick={() => setDlg("payment")}>Record payment</Btn>}
-        {o.paidGross - o.refunded > 0 && <Btn kind="ghost sm" icon="reset" onClick={() => setDlg("refund")}>Record refund</Btn>}
-        {o.stage !== "CANCELLED" && o.freightLocked && <Btn kind="ghost sm" icon="plus" onClick={() => setDlg("charge")}>Add charge</Btn>}
-      </div>}
+      {w && o.paidGross - o.refunded > 0 && <div className="ad-osum-a"><Btn kind="ghost sm" icon="reset" onClick={() => setDlg("refund")}>Record refund</Btn></div>}
     </section>
-    {["DISPATCHED", "DELIVERED", "CANCELLED"].includes(dlg) && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
     {dlg === "freight" && <MoneyDialog o={o} kind="freight" close={() => setDlg(null)} done={done} />}
-    {dlg === "payment" && <MoneyDialog o={o} kind="payment" close={() => setDlg(null)} done={done} />}
     {dlg === "refund" && <MoneyDialog o={o} kind="refund" close={() => setDlg(null)} done={done} />}
-    {dlg === "charge" && <MoneyDialog o={o} kind="charge" close={() => setDlg(null)} done={done} />}
     {dlg === "tracking" && <TrackingDialog o={o} close={() => setDlg(null)} done={done} />}
   </div>;
 }
 
-/* Update status: the next steps this order can take (In Progress → Dispatched → Delivered, or Cancelled) */
+/* the next steps this order can take (In Progress → Dispatched → Delivered, or Cancelled) */
 const nextOf = s => (["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(s) ? ["DISPATCHED", "CANCELLED"] : ["SHIPPED", "IN_TRANSIT"].includes(s) ? ["DELIVERED"] : []);
 /* status dropdown in the orders list: always In Progress, Dispatched and Delivered (owner, 23 Dec 2026). Steps the order cannot
-   move to now are greyed out; cancelling is in the order details. Every choice is confirmed in StageDialog. */
+   move to now are greyed out. Every choice is confirmed in StageDialog. */
 const PICK = ["IN_PROGRESS", "DISPATCHED", "DELIVERED"];
 function StageSelect({ o, pick }) {
   const { can } = useAdmin();
@@ -309,12 +295,6 @@ function StageSelect({ o, pick }) {
     <select value={o.stage} onChange={e => pick(e.target.value)}>
       {PICK.map(s => <option key={s} value={s} disabled={s !== o.stage && !opts.includes(s)}>{STAGE[s][0]}</option>)}
     </select></label>;
-}
-function UpdateStatus({ o, pick }) {
-  const opts = nextOf(o.status);
-  if (!opts.length) return null;
-  return <div className="ad-osum-a ad-updst"><Menu label={`Update status of ${o.number}`} align="left" items={opts.map(s => ({ label: s === "CANCELLED" ? "Cancel order" : `Mark ${STAGE[s][0].toLowerCase()}`, icon: s === "DISPATCHED" ? "truck" : s === "CANCELLED" ? "ban" : "check", danger: s === "CANCELLED", on: () => pick(s) }))}
-    button={({ open, toggle }) => <button type="button" className="ad-btn" aria-haspopup="menu" aria-expanded={open} onClick={e => { e.stopPropagation(); toggle(); }}><Ico n="reset" s={18} />Update Status<Ico n="chev" s={16} /></button>} /></div>;
 }
 
 /* ---------- a printed line's artwork: one compact row, a preview window and the production downloads ---------- */
