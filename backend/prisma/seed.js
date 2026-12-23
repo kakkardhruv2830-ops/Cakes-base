@@ -47,13 +47,13 @@ async function main() {
   }
 
   const defaults = {
-    business: { legalName: "Shree Balaji Agro Industries", brand: "HAWK Bakery & Food Packaging",
+    business: { legalName: "Shree Balaji Agro Industries", brand: "PAPYRON Bakery & Food Packaging",
       address: "Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)",
       phone: "+91 98118 64847", email: "balajiagroinds@gmail.com", gstin: "", state: "Haryana", stateCode: "" },
     payments: { COD: { enabled: true, label: "Pay on delivery" }, BANK_TRANSFER: { enabled: false, label: "Bank transfer (NEFT / RTGS / IMPS)", details: "" },
       RAZORPAY: { enabled: false, label: "UPI, cards & net banking (Razorpay)" } },
     orders: { requireVerifiedEmail: true, shippingNote: "Delivery cost depends on your city and order size. We confirm it with you before dispatch.",
-      pendingPaymentHoldHours: 24, invoicePrefix: "HAWK" },
+      pendingPaymentHoldHours: 24, invoicePrefix: "PAP" },
   };
   for (const [key, v] of Object.entries(defaults))
     await db.setting.upsert({ where: { key }, update: {}, create: { key, value: JSON.stringify(v) } });

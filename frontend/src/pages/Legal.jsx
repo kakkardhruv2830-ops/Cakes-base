@@ -17,7 +17,7 @@ const Tel = () => <a href={TEL}>{PHONE}</a>;
 const To = ({ id }) => <a href={`#/legal/${id}`}>{LEGAL[id]}</a>;
 
 const Terms = () => <>
-  <p>These terms apply when you use this website or buy from it. The website is run by {NAME}, which sells under the HAWK brand (“HAWK”, “we”, “us”). By creating an account or placing an order you agree to these terms.</p>
+  <p>These terms apply when you use this website or buy from it. The website is run by {NAME}, which sells under the PAPYRON brand (“PAPYRON”, “we”, “us”). By creating an account or placing an order you agree to these terms.</p>
   <h2>1. Your account</h2>
   <ul>
     <li>You sign in with a one-time code sent to your email. Keep your email account secure and do not share the code with anyone.</li>
@@ -47,7 +47,7 @@ const Terms = () => <>
   <h2>7. Delivery, cancellation and refunds</h2>
   <p>See our <To id="shipping" /> and <To id="refunds" />. They are part of these terms.</p>
   <h2>8. Using the website</h2>
-  <p>Do not misuse the website, try to break its security, or place false orders. We may block an account that does. The HAWK name and logo and the photos and text on this website belong to us and may not be copied without our permission.</p>
+  <p>Do not misuse the website, try to break its security, or place false orders. We may block an account that does. The PAPYRON name and logo and the photos and text on this website belong to us and may not be copied without our permission.</p>
   <h2>9. Our responsibility</h2>
   <p>We are responsible for supplying the products you ordered. We are not responsible for delays or losses caused by events outside our reasonable control. Nothing in these terms takes away rights you have under Indian consumer law.</p>
   <h2>10. Law and disputes</h2>
@@ -57,7 +57,7 @@ const Terms = () => <>
 </>;
 
 const Privacy = () => <>
-  <p>This policy explains what personal information {NAME} (HAWK) collects on this website, why, and what choices you have.</p>
+  <p>This policy explains what personal information {NAME} (PAPYRON) collects on this website, why, and what choices you have.</p>
   <h2>1. What we collect</h2>
   <ul>
     <li><b>Account details:</b> your name, email address and phone number.</li>
@@ -100,7 +100,7 @@ const Privacy = () => <>
 </>;
 
 const Refunds = () => <>
-  <p>This policy covers orders placed on this website with {NAME} (HAWK).</p>
+  <p>This policy covers orders placed on this website with {NAME} (PAPYRON).</p>
   <div className="lgl-key">
     <div><b>24 hours</b><span>to cancel, if not yet dispatched (not for logo orders)</span></div>
     <div><b>7 days</b><span>after delivery to report a problem</span></div>
@@ -137,7 +137,7 @@ const Refunds = () => <>
 </>;
 
 const Shipping = () => <>
-  <p>This policy covers orders placed on this website with {NAME} (HAWK).</p>
+  <p>This policy covers orders placed on this website with {NAME} (PAPYRON).</p>
   <div className="lgl-key">
     <div><b>All over India</b><span>where we deliver</span></div>
     <div><b>7–10 working days</b><span>after your order is confirmed</span></div>

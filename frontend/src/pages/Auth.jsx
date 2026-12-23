@@ -223,7 +223,7 @@ function AuthPage({ focus, next }) {
     setMode(m); setLMsg(null); setSMsg(null); setEErr(null); setErr({});
     const h = (m === "signup" ? "#/signup" : "#/login") + (next === "checkout" || next === "return" ? "/" + next : "");
     history.replaceState(history.state, "", h);
-    document.title = (m === "signup" ? "Create account" : "Log in") + " — Hawk";
+    document.title = (m === "signup" ? "Create account" : "Log in") + " — Papyron";
     toCard(m === "signup" ? "su-n" : "li-e");
   };
 
@@ -295,7 +295,7 @@ function AuthPage({ focus, next }) {
             <form className="au-card au-swap" key="login" ref={lRef} noValidate onSubmit={requestLogin} aria-labelledby="li-h">
               <Logo />
               <h1 className="au-h" id="li-h">Welcome Back</h1>
-              <p className="au-lead">{pw ? "Administrator account: enter your password to continue." : next === "checkout" ? "Log in to finish your order — your cart is saved." : "Login to your HAWK account with Email OTP"}</p>
+              <p className="au-lead">{pw ? "Administrator account: enter your password to continue." : next === "checkout" ? "Log in to finish your order — your cart is saved." : "Login to your PAPYRON account with Email OTP"}</p>
               <Msg m={lMsg} />
               <Field id="li-e" label="Email Address" type="email" autoComplete="email" inputMode="email" placeholder="Enter your email address" error={eErr} icon={MailIco}
                 value={email} onChange={e => { setEmail(e.target.value); if (eErr) setEErr(null); if (pw) { setPw(null); setPass(""); setPErr(null); } }} enterKeyHint={pw ? "next" : "send"} />
@@ -305,7 +305,7 @@ function AuthPage({ focus, next }) {
                 {pw ? (pBusy ? <><Spinner />Logging in…</> : <>Login <span className="ar"><ArrowR size={20} /></span></>)
                   : lSending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
               <p className="au-or"><span>or</span></p>
-              <p className="au-alt">New to HAWK? <a href={next === "checkout" || next === "return" ? `#/signup/${next}` : "#/signup"} onClick={goSignup}>Create an Account</a></p>
+              <p className="au-alt">New to PAPYRON? <a href={next === "checkout" || next === "return" ? `#/signup/${next}` : "#/signup"} onClick={goSignup}>Create an Account</a></p>
               <p className="au-alt"><a className="au-back" href="#/products"><ArrowL size={18} /> Continue Shopping</a></p>
             </form>}
           {!otp && mode === "signup" &&

@@ -5,7 +5,7 @@ import { SupportIco } from "../icons.jsx";
 import { PHONE, TEL } from "../data.js";
 
 /* Contact Support for one order (owner, 21 Dec 2026): the customer tells us what is wrong with the order or
-   one of its products. Saved with the order and sent to the HAWK team; not the bulk enquiry form. */
+   one of its products. Saved with the order and sent to the PAPYRON team; not the bulk enquiry form. */
 const when = d => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export function OrderSupport({ number }) {

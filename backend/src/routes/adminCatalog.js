@@ -55,7 +55,7 @@ export const adminProduct = p => ({
   sku: p.sku, colourText: p.colourText, specs: J(p.specs, []), features: J(p.features, []), usage: p.usage, available: p.available, featured: p.featured, bestSeller: p.bestSeller,
   seoTitle: p.seoTitle, seoDescription: p.seoDescription, weightGrams: p.weightGrams, cartonQty: p.cartonQty, shippingNote: p.shippingNote,
   sizes: p.sizes?.map(s => ({ label: s.label, sub: s.sub })), colours: p.colours?.map(c => c.colourKey),
-  images: p.images?.map(i => ({ id: i.id, url: i.url, colourKey: i.colourKey, caption: i.caption, alt: i.alt, fill: i.fill, sortOrder: i.sortOrder })),
+  images: p.images?.map(i => ({ id: i.id, url: i.url, colourKey: i.colourKey, sizeLabel: i.sizeLabel, caption: i.caption, alt: i.alt, fill: i.fill, sortOrder: i.sortOrder })),
   tiers: p.tiers?.map(t => ({ size: t.sizeLabel, qty: t.qty, price: t.unitPricePaise / 100,
     logo: money(t.logoPricePaise), ncr: money(t.freightNcrPaise), north: money(t.freightNorthPaise), rest: money(t.freightRestPaise) })),
   variants: p.variants?.map(v => variantOut(v, p)),
@@ -230,7 +230,7 @@ catalog.post("/products/:id/images", requireAdmin("products:write"), memUpload(1
   res.status(201).json({ images: (await db.productImage.findMany({ where: { productId: p.id }, orderBy: { sortOrder: "asc" } })) });
 }));
 catalog.put("/images/:id", requireAdmin("products:write"), h(async (req, res) => {
-  const b = parse(z.object({ caption: z.string().max(120).optional(), alt: z.string().max(160).optional(), colourKey: z.string().max(30).optional(), fill: z.boolean().optional(), primary: z.boolean().optional() }), req.body);
+  const b = parse(z.object({ caption: z.string().max(120).optional(), alt: z.string().max(160).optional(), colourKey: z.string().max(30).optional(), sizeLabel: z.string().max(40).optional(), fill: z.boolean().optional(), primary: z.boolean().optional() }), req.body);
   const img = await db.productImage.findUnique({ where: { id: id(req) }, include: { product: { include: { colours: { orderBy: { sortOrder: "asc" } } } } } }); if (!img) throw notFound();
   const { primary, ...data } = b;
   if (primary) data.colourKey = img.colourKey || (img.product.mixedColours ? "mixed" : img.product.colours[0]?.colourKey || "");
@@ -349,7 +349,7 @@ catalog.get("/inventory/:id/history", requireAdmin("inventory:read"), h(async (r
 catalog.get(["/inventory/export.csv", "/inventory/export.xlsx"], requireAdmin("inventory:read"), h(async (req, res) => {
   const vs = await db.productVariant.findMany({ include: { product: { include: { category: true } } }, orderBy: [{ productId: "asc" }, { id: "asc" }] });
   await logActivity(req, "inventory.export", "variant");
-  await sendRows(req, res, "hawk-inventory", [["sku", "product", "category", "size", "colour", "offered", "product_available", "track_stock", "stock", "reserved", "available", "low_stock_at", "price_per_piece_inr", "min_qty", "max_qty"],
+  await sendRows(req, res, "papyron-inventory", [["sku", "product", "category", "size", "colour", "offered", "product_available", "track_stock", "stock", "reserved", "available", "low_stock_at", "price_per_piece_inr", "min_qty", "max_qty"],
     ...vs.map(v => [v.sku, v.product.name, v.product.category.name, v.sizeLabel, v.colourKey, v.active ? 1 : 0, v.product.available ? 1 : 0, v.trackStock ? 1 : 0, v.stock, v.reserved, v.stock - v.reserved, v.lowStockAt,
       v.product.priceMode === "TIERED" ? "price list" : ((v.pricePaise ?? v.product.flatPricePaise ?? 0) / 100).toFixed(2), v.minQty ?? v.product.minQty, v.maxQty ?? v.product.maxQty ?? ""])]);
 }));

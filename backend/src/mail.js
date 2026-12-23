@@ -39,7 +39,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 export function layout(title, bodyHtml, cta) {
   return `<!doctype html><html><body style="margin:0;background:#f7f4ec;font-family:Inter,Arial,sans-serif;color:#15241e">
 <div style="max-width:560px;margin:0 auto;background:#fff">
-<div style="background:#184735;color:#fff;padding:18px 24px;font-weight:700;letter-spacing:.08em">HAWK</div>
+<div style="background:#184735;color:#fff;padding:18px 24px;font-weight:700;letter-spacing:.08em">PAPYRON</div>
 <div style="padding:24px"><h1 style="font-size:20px;margin:0 0 12px">${esc(title)}</h1>${bodyHtml}
 ${cta ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="background:#184735;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">${esc(cta.label)}</a></p><p style="font-size:12px;color:#667">Or open: ${esc(cta.url)}</p>` : ""}
 </div><div style="padding:16px 24px;font-size:12px;color:#667;border-top:1px solid #eee">Shree Balaji Agro Industries · HSIDC Food Park, Rai, Sonipat, Haryana</div></div></body></html>`;
@@ -72,22 +72,22 @@ export async function sendMail({ to, subject, html, text, kind = "", attachments
    do not say who sent them and why. The HTML and the text version say the same thing, and there are no links. */
 export const mailOtp = (to, code, purpose, name) => {
   const signup = purpose === "SIGNUP", change = purpose === "EMAIL_CHANGE";
-  const why = signup ? "create your HAWK account" : change ? "change the email address of your HAWK account" : "log in to your HAWK account";
+  const why = signup ? "create your PAPYRON account" : change ? "change the email address of your PAPYRON account" : "log in to your PAPYRON account";
   const hi = name ? `Hi ${name},` : "Hello,";
   const lines = [`Use this code to ${why}:`, "It works once and expires in 5 minutes.",
-    `You are receiving this email because this address was entered on the HAWK website to ${why}. If that was not you, no action is needed.`];
-  const sender = ["Shree Balaji Agro Industries (HAWK)", "Plot No. 452, HSIDC Food Park, Rai, Sonipat, Haryana 131029"];
+    `You are receiving this email because this address was entered on the PAPYRON website to ${why}. If that was not you, no action is needed.`];
+  const sender = ["Shree Balaji Agro Industries (PAPYRON)", "Plot No. 452, HSIDC Food Park, Rai, Sonipat, Haryana 131029"];
   const P = 'style="margin:0 0 16px"';
-  return sendMail({ to, kind: signup ? "otp_signup" : change ? "otp_email_change" : "otp_login", subject: `Your HAWK ${signup || change ? "verification" : "login"} code is ${code}`,
+  return sendMail({ to, kind: signup ? "otp_signup" : change ? "otp_email_change" : "otp_login", subject: `Your PAPYRON ${signup || change ? "verification" : "login"} code is ${code}`,
     headers: { "Auto-Submitted": "auto-generated" },
-    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Your HAWK code</title></head>
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Your PAPYRON code</title></head>
 <body style="margin:0;padding:24px;background:#fff;font:16px/1.5 Arial,sans-serif;color:#15241e"><div style="max-width:520px">
 <p ${P}>${esc(hi)}</p><p ${P}>${lines[0]}</p><p style="margin:0 0 16px;font-size:28px;font-weight:bold">${code}</p><p ${P}>${lines[1]}</p><p ${P}>${lines[2]}</p>
 <p style="margin:24px 0 0;font-size:13px;color:#556">${sender.join("<br>")}</p></div></body></html>`,
     text: [hi, lines[0], code, lines[1], lines[2], sender.join("\n")].join("\n\n") });
 };
 /* someone tried to register an email that already has an account: tell the owner of the address, not the browser */
-export const mailSignupExists = to => sendMail({ to, kind: "signup_exists", subject: "You already have a HAWK account",
-  html: layout("You already have an account", `<p>Someone (hopefully you) tried to create a HAWK account with this email address, but an account already exists.</p><p>Just log in with your email address — we'll send you a one-time code.</p>`, { url: `${PUBLIC_URL}/#/login`, label: "Log in" }),
+export const mailSignupExists = to => sendMail({ to, kind: "signup_exists", subject: "You already have a PAPYRON account",
+  html: layout("You already have an account", `<p>Someone (hopefully you) tried to create a PAPYRON account with this email address, but an account already exists.</p><p>Just log in with your email address — we'll send you a one-time code.</p>`, { url: `${PUBLIC_URL}/#/login`, label: "Log in" }),
   text: `An account already exists for this email address. Log in here: ${PUBLIC_URL}/#/login` });
 export { esc };

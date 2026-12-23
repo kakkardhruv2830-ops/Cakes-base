@@ -49,7 +49,7 @@ export function StoreProvider({ children }) {
     ttRef.current = setTimeout(() => setToastMsg(t => (t ? { ...t, off: true } : t)), kind ? 5000 : 2600);
   }, []);
 
-  /* confirm({ title, body, ok, danger }) → Promise<boolean>, shown as a HAWK-styled modal */
+  /* confirm({ title, body, ok, danger }) → Promise<boolean>, shown as a PAPYRON-styled modal */
   const confirm = useCallback(opts => new Promise(res => setDialog({ ...opts, done: v => { setDialog(null); res(v); } })), []);
 
   /* sign-in: merge the guest cart and saved list into the account's copies */
@@ -174,7 +174,7 @@ export function StoreProvider({ children }) {
 }
 
 /* hash router: "#/product/round-cake-base" → { v:"product", a:"product", b:"round-cake-base" };
-   "#/account/orders/HAWK-2026-00001" → { v:"account", b:"orders", c:"HAWK-2026-00001" } */
+   "#/account/orders/PAP-000001" → { v:"account", b:"orders", c:"PAP-000001" } */
 const VIEWS = { "": "home", s: "home", products: "products", product: "product", design: "design", about: "about", contact: "contact",
   login: "login", signup: "signup", legal: "legal", checkout: "checkout", account: "account", cart: "cart",
   /* old password-era links land on the code login */ verify: "login", forgot: "login", reset: "login" };

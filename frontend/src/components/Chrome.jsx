@@ -47,7 +47,7 @@ export function Header({ navKey }) {
         <MenuIco />
       </button>
       <a className="brand" href="#/" aria-label="Home">
-        <img src="assets/logo-nav.png" alt="Hawk" width="60" height="65" />
+        <img src="assets/logo-nav.svg" alt="Papyron — Bakery &amp; Food Packaging" width="166" height="43" />
       </a>
       <nav className="nav" aria-label="Main">
         {NAV.map(([h, l, r]) => <a key={h} href={h} {...cur(r, navKey)}>{l}</a>)}
@@ -184,7 +184,7 @@ export function Footer() {
         </div>
         <div className="fgrid">
           <div className="fb">
-            <a className="fbrand" href="#/"><img src="assets/logo.png" alt="" width="32" height="35" loading="lazy" /><span><b>HAWK</b><small>BAKERY & FOOD PACKAGING</small></span></a>
+            <a className="fbrand" href="#/"><img src="assets/logo-emblem.png" alt="" width="47" height="52" loading="lazy" /><span><b>PAPYRON</b><small>BAKERY & FOOD PACKAGING</small></span></a>
             <p>Food-grade paper and board products for bakeries and food businesses.</p>
           </div>
           <nav aria-label="Products"><h4>Products</h4><ul>
@@ -203,8 +203,8 @@ export function Footer() {
             {WHATSAPP && <><br /><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">WhatsApp us</a></>}</div>
         </div>
         <svg className="ft-word" viewBox="0 0 1000 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
-          <text x="2" y="118" textLength="996" lengthAdjust="spacing">HAWK</text></svg>
-        <div className="fbot"><span>© 2026 Hawk Bakery & Food Packaging · Product photos from the 2026–27 catalogue</span>
+          <text x="2" y="118" textLength="996" lengthAdjust="spacing">PAPYRON</text></svg>
+        <div className="fbot"><span>© 2026 Papyron Bakery & Food Packaging · Product photos from the 2026–27 catalogue</span>
           <button className="totop" type="button" onClick={() => scrollTo({ top: 0, behavior: REDUCE() ? "auto" : "smooth" })}>Back to top <i aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg></i></button></div>
       </div>
@@ -239,7 +239,7 @@ export function CartSheet() {
             const p = byId(c.id), l = lineOf(i);
             return (
               <div className="ci" key={lineKey(c)}>
-                <div className="im"><img src={imgOf(p, c.colour)} alt="" /></div>
+                <div className="im"><img src={imgOf(p, c.colour, c.size)} alt="" /></div>
                 <div>
                   <b>{p.name}</b><small>{sizeDot(c.size)}{COLOURS[c.colour]?.n || c.colour}{c.custom ? " · custom printed" : ""} · {c.packs.toLocaleString("en-IN")} {unitOf(p, c.packs)}{inclText(p, l?.freightPaise ? "incl" : null) && <> · <span className="incl">{inclText(p, l?.freightPaise ? "incl" : null)}</span></>}</small>
                   {l?.error && <p className="ci-err" role="alert">{l.error}</p>}

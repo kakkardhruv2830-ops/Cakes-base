@@ -17,7 +17,7 @@ import { DesignView } from "./pages/Design.jsx";
 import { LEGAL, LegalView, legalId } from "./pages/Legal.jsx";
 import { useHash, useStore } from "./store.jsx";
 
-const HOME_TITLE = "Hawk — Cake bases, drum boards & paper containers";
+const HOME_TITLE = "Papyron — Cake bases, drum boards & paper containers";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 export default function App() {
@@ -33,7 +33,7 @@ export default function App() {
   /* every route change: title, buy bar, close overlays, then scroll (to a home section or the top) */
   useEffect(() => {
     document.title = v === "home" ? HOME_TITLE
-      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" })[v]} — Hawk`;
+      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" })[v]} — Papyron`;
     document.body.classList.toggle("has-buybar", v === "product");
     setCartOpen(false); setMenuOpen(false); setAddrOpen(false);
     const sec = b === "kraft" ? "containers" : b;   /* old #/s/kraft links land on the combined showcase */

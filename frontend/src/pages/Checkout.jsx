@@ -15,7 +15,7 @@ const CK = "sb-checkout", BUY = "sb-buynow";
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* private */ } }, del: k => { try { sessionStorage.removeItem(k); } catch { /* private */ } } };
 const money = n => (n == null ? "…" : inr2(n));
 const colourOf = name => Object.keys(COLOURS).find(k => COLOURS[k].n === name || k === name);
-export const lineImg = (slug, colour) => { const p = byId(slug); return p ? imgOf(p, colourOf(colour) || colour) : ""; };
+export const lineImg = (slug, colour, size) => { const p = byId(slug); return p ? imgOf(p, colourOf(colour) || colour, size) : ""; };
 
 export function CheckoutView({ on, stage, id, n }) {
   const { user, authReady } = useStore();
@@ -67,7 +67,7 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
     <aside className="ck-sum" aria-label="Order summary">
       <h2>{title} <small>({cv.lines.length} item{cv.lines.length === 1 ? "" : "s"})</small></h2>
       <ul className="ck-items">{cv.lines.map((l, i) => (
-        <li key={i}><img src={l.customId ? previewUrl(l.customId) : lineImg(l.id, l.colour)} alt="" loading="lazy" />
+        <li key={i}><img src={l.customId ? previewUrl(l.customId) : lineImg(l.id, l.colour, l.size)} alt="" loading="lazy" />
           <span><b>{l.name}</b><small>{sizeDot(l.size)}{l.colourName || l.colour}{l.custom ? " · custom printed" : ""}</small>
             <small>{pcs(l.qty)}{l.sample && <> <span className="sample">SAMPLE</span></>}</small>
             {l.error && <small className="ci-err" role="alert">{l.error}</small>}</span>
@@ -81,7 +81,7 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
       <div className="sum-tot"><span>Order Total</span><b>{fr == null && !locked ? money(sub + (taxAdded || 0)) : money(total)}</b></div>
       {((fr == null && !locked) || (locked && cv.freight?.pending)) && <p className="sum-f">Total before delivery charges.</p>}
       <p className="sum-d"><CalIco size={20} /><span><small>Estimated Delivery</small><b>{cv.delivery || "Confirmed after order processing"}</b></span></p>
-      {cv.anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Some prices are sample prices; HAWK confirms the final price before dispatch.</p>}
+      {cv.anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Some prices are sample prices; PAPYRON confirms the final price before dispatch.</p>}
       {children}
     </aside>
   );
@@ -299,7 +299,7 @@ function PaymentStage() {
             <div className="pay-info">
               {cfg === false ? <>
                 <h2>Payment service is not configured yet.</h2>
-                <p>Online UPI payment will be switched on by HAWK soon. Nothing can be paid here and no order has been placed. Please <a href="#/s/bulk">send a bulk enquiry</a> or call us to order.</p>
+                <p>Online UPI payment will be switched on by PAPYRON soon. Nothing can be paid here and no order has been placed. Please <a href="#/s/bulk">send a bulk enquiry</a> or call us to order.</p>
               </> : <>
                 <h2>Scan &amp; Pay with UPI</h2>
                 <p>Scan this QR using any UPI app (GPay, PhonePe, Paytm, BHIM, etc.).</p>
@@ -338,7 +338,7 @@ function PaymentStage() {
 }
 
 /* a visibly labelled, non-payable stand-in (never a real UPI QR made from invented details) */
-function QrPlaceholder({ label, seed = "hawk", dim }) {
+function QrPlaceholder({ label, seed = "papyron", dim }) {
   let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const cells = []; const N = 21;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -376,11 +376,11 @@ function Confirmation({ number }) {
       <Head at={paid || cod ? 3 : 2} back="#/account/orders" />
       <div className="cf">
         {cod ? <>
-          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-nav.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
+          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-emblem.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
           <h1 className="cf-h">Order <em>Placed!</em></h1>
           <p className="cf-p">Thank you for your order. {o.freightPending ? <>Our team will confirm the delivery charge. It will be added to {money(o.total)}, and you pay in cash on delivery.</> : <>Please keep {money(o.total)} ready to pay in cash when it is delivered.</>}</p>
         </> : paid ? <>
-          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-nav.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
+          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-emblem.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
           <h1 className="cf-h">Order <em>Confirmed!</em></h1>
           <p className="cf-p">Thank you for your order. We've received your payment and your order has been placed successfully.</p>
         </> : <>
@@ -398,13 +398,13 @@ function Confirmation({ number }) {
         <div className="cf-acts">
           <a className="btn btn-p" href={`#/account/orders/${encodeURIComponent(o.number)}/track`}>Track Order <ArrowR size={20} /></a>
           {o.invoice ? <a className="btn btn-o" href={apiUrl(`orders/${encodeURIComponent(o.number)}/invoice.pdf`)} target="_blank" rel="noopener" onClick={() => toast(o.invoice.number, "Invoice downloaded")}><DownloadIco size={20} />Download Invoice</a>
-            : <button className="btn btn-o" type="button" disabled title="The invoice is available once HAWK issues it"><DownloadIco size={20} />Download Invoice</button>}
+            : <button className="btn btn-o" type="button" disabled title="The invoice is available once PAPYRON issues it"><DownloadIco size={20} />Download Invoice</button>}
           <a className="btn btn-t" href="#/products">Continue Shopping</a>
         </div>
-        {!o.invoice && <p className="cf-note">The invoice can be downloaded here and in My Orders once HAWK issues it.</p>}
+        {!o.invoice && <p className="cf-note">The invoice can be downloaded here and in My Orders once PAPYRON issues it.</p>}
         <div className="cf-more">
           <div><h2>Delivery address</h2><p className="addr">{s.name}{s.company ? `, ${s.company}` : ""}<br />{addrText(s)}<br />Mobile {s.phone}</p></div>
-          <div><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour)} alt="" loading="lazy" />
+          <div><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size)} alt="" loading="lazy" />
             <span><b>{i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}<small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul></div>
         </div>
       </div>

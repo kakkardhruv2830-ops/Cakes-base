@@ -109,7 +109,7 @@ function CartPage() {
               const last = r.steps ? r.steps.filter(x => x <= r.max).pop() : r.max;
               return (
                 <li className={`cx-it${l?.error ? " bad" : ""}${l?.lineTotalPaise >= 1e6 ? " wide" : ""}`} key={key(c)}>
-                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true">{c.customId ? <CustomThumb id={c.customId} alt="" /> : <img src={imgOf(p, c.colour)} alt="" loading="lazy" />}</a>
+                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true">{c.customId ? <CustomThumb id={c.customId} alt="" /> : <img src={imgOf(p, c.colour, c.size)} alt="" loading="lazy" />}</a>
                   <div className="cx-b">
                     <a className="cx-n" href={`#/product/${c.id}`}>{p.name}</a>
                     <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span></span>{c.custom && (c.customId ? <span className="cx-v"><span className="cx-dsg"><i>Custom print: </i><CartDesign id={c.customId} /></span></span> : <span className="cx-v"><span className="cx-dsg">Custom print: please <a href={`#/design/${c.id}`}>add your design again</a></span></span>)}
@@ -152,7 +152,7 @@ function CartPage() {
           <div className="sum-d cx-est"><Truck size={28} /><span><b>Estimated Delivery</b>{quote?.deliveryEstimate || "Confirmed after your order is processed"}</span>
             <button type="button" aria-label="About the delivery estimate" aria-expanded={info} aria-controls="cx-info" onClick={() => setInfo(x => !x)}><InfoIco size={20} /></button>
             <p id="cx-info" hidden={!info}>The delivery charge and date depend on your address. You will see them before you place the order.</p></div>
-          {anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Prices marked SAMPLE are examples until HAWK confirms its price list.</p>}
+          {anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Prices marked SAMPLE are examples until PAPYRON confirms its price list.</p>}
           {lines.some(l => l.error) && <p className="ci-err" role="alert">Please fix the items marked in red first.</p>}
           <button className="btn btn-p cx-go" type="button" disabled={blocked} onClick={checkout}><LockIco size={22} />Proceed to Checkout<ArrowR size={20} /></button>
           <a className="btn cx-more" href="#/products">Continue Shopping</a>

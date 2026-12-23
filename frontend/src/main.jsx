@@ -27,7 +27,7 @@ if (location.hash === ADMIN_HASH && !/(^|\/)admin(\/|$)/.test(location.pathname)
    background behind a message, and open the shop as soon as the server answers. */
 async function boot() {
   const box = document.getElementById("root"), wait = ms => new Promise(r => setTimeout(r, ms));
-  const say = html => { box.innerHTML = `<div class="boot-err" role="status"><b>HAWK</b>${html}</div>`; };
+  const say = html => { box.innerHTML = `<div class="boot-err" role="status"><b>PAPYRON</b>${html}</div>`; };
   for (let n = 0; ; n++) {
     try { await loadCatalog(); break; } catch { /* try again below */ }
     if (n === 1) say("<p>Loading the shop…</p>");

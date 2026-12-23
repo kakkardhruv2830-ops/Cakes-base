@@ -1,11 +1,11 @@
 // Freight (delivery) charges, kept separate from product prices.
 // Modes (Admin → Settings → Shipping & Freight):
 //   ZONE        per-piece freight add-on by delivery zone, from each product's price list (see zones.js);
-//               if any line has no add-on for the zone, the whole freight is quoted by HAWK instead
+//               if any line has no add-on for the zone, the whole freight is quoted by PAPYRON instead
 //   FIXED       one charge per order (fixedPaise)
 //   FREE        no charge
 //   FREE_ABOVE  fixedPaise, free once the product subtotal reaches freeAbovePaise
-//   MANUAL      quoted by HAWK for each order after it is placed (freight "to be confirmed")
+//   MANUAL      quoted by PAPYRON for each order after it is placed (freight "to be confirmed")
 // With manualAbovePaise set, orders whose subtotal reaches it are always quoted manually (bulk orders).
 import { shippingSettings } from "./settings.js";
 import { ZONES } from "./zones.js";

@@ -1,4 +1,4 @@
-/* HAWK admin — approved design: dark forest-green sidebar, warm ivory workspace, serif headings with
+/* PAPYRON admin — approved design: dark forest-green sidebar, warm ivory workspace, serif headings with
    italic accents, white/cream rounded panels, line icons, restrained gold. Mobile first; everything is
    scoped under .ad so the storefront and the admin login page are untouched. */
 .ad {
@@ -518,7 +518,7 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 .ad-photo .pr { position: absolute; top: 8px; left: 8px; }
 .ad-photo .ctl { display: flex; justify-content: space-between; gap: 2px; padding: 4px; border-top: 1px solid var(--line2); }
 .ad-photo .ctl .ad-ibtn { width: 36px; height: 36px; }
-.ad-photo input { border: 0 !important; border-top: 1px solid var(--line2) !important; border-radius: 0 !important; font-size: 12.5px; min-height: 38px !important; }
+.ad-photo input, .ad-photo select { border: 0 !important; border-top: 1px solid var(--line2) !important; border-radius: 0 !important; font-size: 12.5px; min-height: 38px !important; }
 .ad-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ad-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-weight: 600; font-size: 13.5px; }
 .ad-chip[aria-pressed=true] { border-color: var(--g); background: var(--g-soft); color: var(--g); }

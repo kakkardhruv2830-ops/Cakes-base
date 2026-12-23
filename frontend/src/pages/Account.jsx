@@ -230,7 +230,7 @@ function Orders() {
               <div className="od-h"><span><b>{o.number}</b><small>Placed {date(o.placedAt)}</small></span>
                 <span className="od-pills"><span className={`pill st-${GROUP[o.status] || o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill ${payCls(o)}`}>{payText(o)}</span></span></div>
               <div className="od-b">
-                <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour)} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
+                <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size)} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
                 <div className="od-names">{o.items.slice(0, 3).map((i, k) => <span key={k}>{i.name} <small>· {sizeDot(i.size)}{pcs(i.qty)}</small></span>)}{o.items.length > 3 && <small>and {o.items.length - 3} more</small>}</div>
                 <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{o.deliveryEstimate || "Delivery date confirmed after processing"}</small></div>
               </div>
@@ -271,7 +271,7 @@ function OrderDetail({ number }) {
       <div className="acx-row"><h1 className="acx-h">Order <em>{o.number}</em></h1><span className="od-pills"><span className={`pill st-${GROUP[o.status] || o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill ${payCls(o)}`}>{payText(o)}</span></span></div>
       <p className="od-meta">Placed {when(o.placedAt)}{o.paymentReference && <> · Payment ref {o.paymentReference}</>}</p>
       <div className="acx-card">
-        <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour)} alt="" loading="lazy" />
+        <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size)} alt="" loading="lazy" />
           <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
             <small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul>
         <dl className="sum-l">
@@ -286,7 +286,7 @@ function OrderDetail({ number }) {
       <div className="od-addr"><div className="acx-card"><h2>Shipping address</h2><Addr a={o.shippingAddress} /></div><div className="acx-card"><h2>Billing address</h2><Addr a={o.billingAddress} />{o.gstin && <p>GSTIN for invoice: {o.gstin}</p>}</div></div>
       <div className="od-acts">
         {o.invoice ? <a className="btn btn-o" href={apiUrl(`orders/${N}/invoice.pdf`)} target="_blank" rel="noopener" onClick={() => toast(o.invoice.number, "Invoice downloaded")}><DownloadIco size={19} />Download Invoice</a>
-          : <span className="acx-empty">The invoice appears here once HAWK issues it.</span>}
+          : <span className="acx-empty">The invoice appears here once PAPYRON issues it.</span>}
         {o.status !== "CANCELLED" && <a className="btn btn-p" href={`#/account/orders/${N}/track`}>Track Order</a>}
       </div>
       <Support number={o.number} />

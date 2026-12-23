@@ -197,7 +197,7 @@ function Basic({ f, set, inp, errs, cats, cat, id, pending, setPending, reloadIm
       <label className="ad-check"><Toggle on={f.featured} onChange={v => set("featured", v)} label="Featured" /> Featured product</label>
       <label className="ad-check"><Toggle on={f.bestSeller} onChange={v => set("bestSeller", v)} label="Best seller" /> Best seller badge</label>
       <Field label="Display order" hint="Lower numbers show first."><input type="number" {...inp("sortOrder")} style={{ maxWidth: 160 }} /></Field>
-      <Field label="SEO title" error={errs.seoTitle} hint={`${f.seoTitle.length}/70`}><input {...inp("seoTitle")} maxLength={80} placeholder={f.name ? `${f.name} — HAWK` : ""} /></Field>
+      <Field label="SEO title" error={errs.seoTitle} hint={`${f.seoTitle.length}/70`}><input {...inp("seoTitle")} maxLength={80} placeholder={f.name ? `${f.name} — PAPYRON` : ""} /></Field>
       <Field label="SEO description" error={errs.seoDescription} hint={`${f.seoDescription.length}/170`}><textarea rows={2} {...inp("seoDescription")} maxLength={180} /></Field>
     </Sec>
   </>;
@@ -238,6 +238,7 @@ function Photos({ f, id, pending, setPending, reloadImages, err }) {
         <div className="im"><img src={imgUrl(img.url)} alt={img.alt || ""} loading="lazy" /></div>
         {img === primary && <span className="pr"><Pill c="gold">Primary</Pill></span>}
         <input aria-label="Alt text" placeholder="Alt text" defaultValue={img.alt} maxLength={160} onBlur={e => e.target.value !== img.alt && upd(img, { alt: e.target.value })} />
+        {f.sizes.length > 1 && <select aria-label="Show this photo for" value={img.sizeLabel || ""} onChange={e => upd(img, { sizeLabel: e.target.value })}><option value="">All sizes</option>{f.sizes.map(z => <option key={z.label} value={z.label}>{z.label} only</option>)}</select>}
         <div className="ctl">
           <button type="button" className="ad-ibtn" aria-label="Move earlier" disabled={k === 0} onClick={() => move(k, k - 1)}><Ico n="chevL" s={17} /></button>
           <button type="button" className="ad-ibtn" aria-label="Make primary photo" title="Make primary" disabled={img === primary} onClick={() => upd(img, { primary: true })}><Ico n="star" s={17} /></button>

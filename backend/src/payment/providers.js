@@ -31,11 +31,11 @@ const testProvider = {
   id: "TEST", label: "Test Mode (no real money)", testMode: true,
   async createSession({ reference }) {
     /* visibly labelled, non-payable placeholder: never a real UPI address or amount request */
-    return { providerRef: `test_${reference}`, qrPayload: `HAWK-TEST-MODE NOT-PAYABLE ${reference}`, upiIntent: "" };
+    return { providerRef: `test_${reference}`, qrPayload: `PAPYRON-TEST-MODE NOT-PAYABLE ${reference}`, upiIntent: "" };
   },
   async fetchStatus() { return null; },      /* the test provider only reports through its webhook */
   verifyWebhook(raw, headers) {
-    const sig = String(headers["x-hawk-test-signature"] || "");
+    const sig = String(headers["x-papyron-test-signature"] || "");
     if (!sig || !safeEq(sign(raw), sig)) return { ok: false, events: [] };
     const e = JSON.parse(raw.toString("utf8"));
     return { ok: true, events: [{ eventId: e.id, reference: e.reference, type: e.type, amountPaise: e.amount, currency: e.currency, providerPaymentId: e.paymentId, payload: e }] };
@@ -45,7 +45,7 @@ const testProvider = {
   simulated(session, outcome) {
     const body = Buffer.from(JSON.stringify({ id: `evt_${crypto.randomBytes(9).toString("hex")}`, type: outcome === "fail" ? "FAILED" : "PAID",
       reference: session.reference, amount: session.amountPaise, currency: session.currency, paymentId: `testpay_${crypto.randomBytes(6).toString("hex")}` }));
-    return { body, headers: { "x-hawk-test-signature": sign(body) } };
+    return { body, headers: { "x-papyron-test-signature": sign(body) } };
   },
 };
 

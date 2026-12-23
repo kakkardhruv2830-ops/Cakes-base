@@ -37,7 +37,7 @@ const NEXT = {
 export const allowedNext = s => NEXT[s] || [];
 export const primaryNext = s => [...new Set(allowedNext(s).map(x => PRIMARY[x]))].filter(p => p !== PRIMARY[s]);
 
-export const orderNumber = n => `HWK-${String(n).padStart(6, "0")}`;
+export const orderNumber = n => `PAP-${String(n).padStart(6, "0")}`;
 
 export async function placeOrder(user, body) {
   const ex = await db.order.findUnique({ where: { idempotencyKey: body.idempotencyKey } });
@@ -226,7 +226,7 @@ export async function setFreight(orderId, paise, note, adminId) {
   });
   let inv = null, pdf = null;
   if (r.paymentMethod === "COD") try { inv = await issueInvoice(r.id); pdf = await invoicePdf(inv); } catch (e) { console.error("invoice at freight", e.message); }
-  const mail = await sendMail({ to: r.email, kind: "freight", orderId: r.id, invoiceId: inv?.id, subject: `Freight confirmed for order ${r.number} — HAWK`,
+  const mail = await sendMail({ to: r.email, kind: "freight", orderId: r.id, invoiceId: inv?.id, subject: `Freight confirmed for order ${r.number} — PAPYRON`,
     html: layout(`Freight for order ${r.number}`, `<p>The freight (delivery) charge for your order is <b>${rupees(r.shippingPaise)}</b>.${pdf ? ` Your invoice <b>${esc(inv.number)}</b> is attached.` : ""}</p>${itemsTable(r)}`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
     text: `Freight for order ${r.number}: ${rupees(r.shippingPaise)}. New total ${rupees(r.totalPaise)}.`,
     attachments: pdf ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
@@ -248,7 +248,7 @@ export async function addCharge(orderId, { amountPaise, note }, adminId) {
     const u = await tx.order.update({ where: { id: orderId }, data: { totalPaise: o.totalPaise + amountPaise } });
     return syncPayStatus(tx, u);
   });
-  const mail = await sendMail({ to: r.email, kind: "adjustment", orderId: r.id, subject: `Update to order ${r.number} — HAWK`,
+  const mail = await sendMail({ to: r.email, kind: "adjustment", orderId: r.id, subject: `Update to order ${r.number} — PAPYRON`,
     html: layout(`An additional charge was added to order ${r.number}`, `<p>${esc(note)}: <b>${rupees(amountPaise)}</b>.</p><p>New order total: <b>${rupees(r.totalPaise)}</b>.</p>`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
     text: `Additional charge on order ${r.number}: ${rupees(amountPaise)} (${note}). New total ${rupees(r.totalPaise)}.` });
   return { order: r, emailStatus: mail.status };
@@ -302,7 +302,7 @@ const STATUS_MAIL = { PROCESSING: "order_in_progress", SHIPPED: "order_out_for_d
 async function mailStatus(o, note) {
   if (STATUS_MAIL[o.status]) return sendOrderMail(STATUS_MAIL[o.status], o, { note });
   const l = label(o.status);
-  return sendMail({ to: o.email, kind: "status", orderId: o.id, subject: `Order ${o.number} is ${l} — HAWK`,
+  return sendMail({ to: o.email, kind: "status", orderId: o.id, subject: `Order ${o.number} is ${l} — PAPYRON`,
     html: layout(`Your order is ${l}`, `<p>Order <b>${esc(o.number)}</b> is now ${l}.</p>${note ? `<p>${esc(note)}</p>` : ""}`, { url: `${PUBLIC_URL}/#/account/orders/${o.number}`, label: "View order" }),
     text: `Order ${o.number} is ${l}.` });
 }

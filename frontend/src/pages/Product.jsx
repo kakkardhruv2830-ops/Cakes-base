@@ -75,12 +75,13 @@ export function Product({ p }) {
   const why = unit == null ? priceErr(p, st.size, n, st.colour) : "";   /* the server's reason there is no price */
   const cost = unit == null ? (why ? "—" : "…") : inr(unit * n);
   const more = p.more || [];
-  const extra = typeof st.view === "number" ? more[st.view] : null;   /* a numeric view = one of the extra photos */
+  const sized = p.mixed ? [] : (p.bySize?.[st.size] || []).filter(m => !m[3] || m[3] === st.colour).slice(0, 4);   /* photos of the chosen size come first */
+  const extra = typeof st.view === "number" ? more[st.view] : sized.length ? sized[st.view === "s1" ? 1 : st.view === "s2" ? 2 : st.view === "s3" ? 3 : 0] || sized[0] : null;   /* a numeric view = one of the extra photos */
   const shown = p.img[st.view] ? st.view : photos[0];
   /* the gallery follows the chosen colour: its main photo and its own extra photos, four at most
-     (products sold as mixed colours show one photo of each colour) */
-  const mains = p.mixed ? photos : photos.filter(c => c === (p.img[st.colour] ? st.colour : photos[0]));
-  const extras = more.map((m, i) => [m, i]).filter(([m]) => !m[3] || (!p.mixed && m[3] === st.colour)).slice(0, Math.max(0, 4 - mains.length));
+     (products sold as mixed colours show one photo of each colour, then their shared photos, eight at most) */
+  const mains = sized.length ? [] : p.mixed ? photos : photos.filter(c => c === (p.img[st.colour] ? st.colour : photos[0]));
+  const extras = more.map((m, i) => [m, i]).filter(([m]) => !m[3] || (!p.mixed && m[3] === st.colour)).slice(0, Math.max(0, (p.mixed ? 8 : 4) - mains.length - sized.length));
   const sub = p.sizes.find(z => z[0] === st.size)?.[1];
   /* switched off in the admin panel (whole product, or this size and colour) */
   const off = isOffline(p, st.size, st.colour);
@@ -98,7 +99,7 @@ export function Product({ p }) {
     szRefs.current[st.size]?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: REDUCE() ? "auto" : "smooth" });
   }, [st.size]);
 
-  const pickSize = s => { sizePicked.current = true; setSt({ ...st, size: s }); setQty(q => fixQty(p, q, s)); };
+  const pickSize = s => { sizePicked.current = true; setSt({ ...st, size: s, ...(p.bySize ? { view: st.colour } : {}) }); setQty(q => fixQty(p, q, s)); };
   const pickColour = c => setSt({ ...st, colour: c, view: c });
   const pickPhoto = c => setSt({ ...st, view: c, ...(!p.mixed && p.colours.includes(c) ? { colour: c } : {}) });
 
@@ -114,11 +115,13 @@ export function Product({ p }) {
           <div className="pp-gal"><i className="ring r1" aria-hidden="true" /><i className="ring r2" aria-hidden="true" />
             <ZoomImg src={extra ? src(extra[0]) : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} />
             {p.logo && <span className="pp-badge"><Tick />Logo printing available</span>}
-            <div className="pp-gb">{extra ? extra[1] && !/guide$/i.test(extra[1]) /* a guide has its own text; a label would cover it */ && <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
-              {!extra && hasSize(st.size) && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>
+            <div className="pp-gb">{extra ? extra[1] && !sized.includes(extra) && !/guide$/i.test(extra[1]) /* a guide has its own text; a label would cover it */ && <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
+              {(!extra || sized.includes(extra)) && hasSize(st.size) && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>
           </div>
           <p className="pp-note">{extra ? "" : note}</p>
-          {mains.length + extras.length > 1 && <div className="pp-thumbs" role="group" aria-label={`Photos, ${mains.length + extras.length}`}>
+          {sized.length + mains.length + extras.length > 1 && <div className="pp-thumbs" role="group" aria-label={`Photos, ${sized.length + mains.length + extras.length}`}>
+            {sized.map((m, i) => <button key={m[0]} type="button" aria-pressed={extra === m} aria-label={`Show photo: ${m[1] || p.name}`} onClick={() => setSt({ ...st, view: `s${i}` })}>
+              <img className={m[2] ? "fill" : undefined} src={src(m[0])} alt="" loading="lazy" /></button>)}
             {mains.map(c => <button key={c} type="button" aria-pressed={!extra && c === shown} aria-label={`Show ${COLOURS[c].n.toLowerCase()} photo`} onClick={() => pickPhoto(c)}>
               <img src={src(p.img[c])} alt="" loading="lazy" /></button>)}
             {extras.map(([[f, cap, full], i]) => <button key={f} type="button" aria-pressed={st.view === i} aria-label={`Show photo: ${cap}`} onClick={() => setSt({ ...st, view: i })}>
@@ -127,10 +130,11 @@ export function Product({ p }) {
         </div>
         <div className="pp-r">
           <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
-          {/* cost of the chosen quantity, right under the description (no box); the per-piece rate is never shown (owner) */}
+          {/* cost of the chosen quantity, right under the description (no box); the per-piece rate is a plain line after the quantity (owner, 24 Dec 2026) */}
           <div className="pp-cost"><small>Cost {real ? <>{badge && <span className="gst">{badge}</span>}{dlv === "quote" && <span className="gst q">Delivery quoted separately</span>}</> : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}</b>
             {why ? <span className="pp-why" role="status">{why}</span>
               : <span>{n.toLocaleString("en-IN")} {unitOf(p, n)}</span>}
+            {unit != null && <span className="pp-each">{inr(unit)} per piece</span>}
             <a href="#/contact">Request bulk rates →</a></div>
           {hasSize(st.size) && <div className="pp-opt">
             <div className="pp-oh"><span>Size <em>· {st.size}{sub && !/mm/.test(p.sizes[0][1]) ? ` (${sub})` : ""}</em></span><small>Range {p.range}</small></div>
@@ -173,7 +177,7 @@ export function Product({ p }) {
           const d = defOf(x);
           return (
             <article className="pp-rc" key={x.id}>
-              <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour)} alt="" loading="lazy" /></a>
+              <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour, d.size)} alt="" loading="lazy" /></a>
               <div className="pp-rb"><span className="pp-k">{x.cat}</span><a className="nm" href={`#/product/${x.id}`}>{x.name}</a><span className="rg">{x.range || x.short}</span>
                 <div className="bt"><PriceTag p={x} />
                   {isOffline(x) ? <span className="pp-offt">Unavailable</span> : <button type="button" aria-label={`Add ${x.name} to cart`} onClick={e => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: startQty(x) }, e.currentTarget)}>+ Add</button>}</div></div>

@@ -17,9 +17,9 @@ export const RANGE=[
  {label:"Pastry Bases",meta:"4 SHAPES",desc:"Small boards for slices, tarts and mini cakes — rectangle, square, round and triangle.",img:"hw-pround-gold-front",bg:"#F6F0D9",thumbs:["hw-prect-white-front","hw-psquare-gold-front","hw-pround-gold-front","hw-ptri-black"],href:"#/products/Pastry Bases"},
  {label:"Drum Boards",meta:"20 – 40 CM · FOIL TOP",desc:"Thick, sturdy boards for heavy, tall and tiered cakes, with a foil top that wraps over the edge. Supplied in mixed colours.",img:"hw-drum-silver",bg:"#F2E6EA",thumbs:["hw-drum-rosegold","hw-drum-gold","hw-drum-silver"],href:"#/products/Drum Boards"},
  {label:"Kraft Containers",meta:"750 · 1250 ML · TRANSPARENT LID",desc:"Kraft paper containers with transparent lids for takeaway and delivery of salads, rice bowls, noodles and curries.",img:"hw-kraft-open",bg:"#F2E7D6",thumbs:["hw-kraft-closed","hw-kraft-large"],href:"#/product/kraft-paper-container"},
- {label:"White Containers",meta:"250 – 750 ML · TRANSPARENT LID",desc:"Clean white paper containers with a transparent lid — for dips, sides, dal, raita, curries, biryani and desserts.",img:"hw-white-closed",bg:"#E6EFF4",thumbs:["hw-white-wide","hw-white-set"],href:"#/product/white-paper-container"}];
+ {label:"White Containers",meta:"250 – 750 ML · TRANSPARENT LID",desc:"Clean white paper containers with a transparent lid — for dips, sides, dal, raita, curries, biryani and desserts.",img:"hw-white-low-1",bg:"#E6EFF4",thumbs:["hw-white-tall-lid","hw-white-range"],href:"#/product/white-paper-container"}];
 export const CMP={kraft:{id:"kraft-paper-container",name:"Kraft Paper Container",short:"kraft",img:"hw-kraft-closed",bg:"#F5EFE6",sizes:"750 ml · 1250 ml",lid:"Transparent Lid",use:"Salads, rice & noodle bowls, curries",logo:"No"},
- white:{id:"white-paper-container",name:"White Paper Container",short:"white",img:"hw-white-closed",bg:"#EEF4F7",sizes:"250 · 350 · 500 · 750 ml",lid:"Transparent Lid",use:"Dips, sides, dal, raita, biryani, desserts",logo:"No"}};
+ white:{id:"white-paper-container",name:"White Paper Container",short:"white",img:"hw-white-wide-1",zoom:1.25,bg:"#EEF4F7",sizes:"250 · 350 · 500 · 750 ml",lid:"Transparent Lid",use:"Dips, sides, dal, raita, biryani, desserts",logo:"No"}};
 export const TILTS=[["gold","Gold round","tilt-gold-round"],["black-sq","Black square","tilt-black-square"],["handle","Gold with thumb","tilt-gold-handle"],["gold-sq","Gold square","tilt-gold-square"]];
 export const CARD_BG={"Cake Bases":"#F7F3EA","Pastry Bases":"#F7F3EA","Drum Boards":"#F4F1F3","kraft-paper-container":"#F5EFE6","white-paper-container":"#F3F6F9"};
 
@@ -33,7 +33,8 @@ export const newId=id=>RENAMED[id]||id;
 /* extra genuine catalogue photos per product (angles, stacks, sets, food in the containers): more:[[file, caption, fill?]]; fill=1 for full-frame photos with their own background (owner photos, confirmed 15 Dec 2026) */
 /* a photo reference: bare catalogue name → assets/<name>.webp; uploaded photos come as /uploads/<file> */
 export const src=n=>!n?"":/^(\/|https?:)/.test(n)?n:A+n+".webp";
-export const imgOf=(p,c)=>src(p.img[c]||Object.values(p.img)[0]);
+/* a size with its own photos shows its first one (admin → product → photos) */
+export const imgOf=(p,c,size)=>src(p.bySize?.[size]?.find(m=>!m[3]||m[3]===c)?.[0]||p.img[c]||Object.values(p.img)[0]);
 /* rupees: whole numbers stay whole, anything with paise shows two decimals */
 export const inr=n=>{n=Math.round(n*100)/100;return "₹"+n.toLocaleString("en-IN",Number.isInteger(n)?undefined:{minimumFractionDigits:2,maximumFractionDigits:2})};
 export const inr2=n=>"₹"+(Math.round(n*100)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -93,7 +94,7 @@ export function fetchPrice(p,size,n,colour){const k=priceKey(p,size,n,colour);if
 export const onPrice=f=>{SUBS.add(f);return()=>SUBS.delete(f)};
 /* the reason there is no price for this choice, or "" (price known, still loading, or not asked) */
 export const priceErr=(p,size,n,colour)=>!p?"":isOffline(p,size,colour)?"Unavailable right now":asks(p)&&!PC.has(priceKey(p,size,n,colour))?PERR.get(priceKey(p,size,n,colour))?.msg||"":"";
-/* the cheapest way in: smallest size at the minimum quantity (shown on cards and the landing page) */
+/* the starting choice on cards: the size the server picks (cake bases 8", others the smallest) at the minimum quantity */
 export const entryOf=p=>p.entry||{size:defOf(p).size,n:startQty(p),u:p.from,total:(p.from||0)*startQty(p)};
 /* load the live catalogue from the API into the shared arrays above */
 export async function loadCatalog(){

@@ -29,7 +29,7 @@ payments.post("/razorpay/order", loadCustomer, requireCustomer, h(async (req, re
     if (!r.ok) throw new HttpError(502, "The payment service didn't respond. Please try again.", { detail: j?.error?.description });
     p = await db.payment.create({ data: { orderId: o.id, method: "RAZORPAY", provider: "razorpay", providerOrderId: j.id, amountPaise: o.totalPaise, status: "CREATED", raw: JSON.stringify(j) } });
   }
-  res.json({ key: process.env.RAZORPAY_KEY_ID, razorpayOrderId: p.providerOrderId, amount: p.amountPaise, currency: "INR", name: "HAWK", description: `Order ${o.number}`, email: req.user.email });
+  res.json({ key: process.env.RAZORPAY_KEY_ID, razorpayOrderId: p.providerOrderId, amount: p.amountPaise, currency: "INR", name: "PAPYRON", description: `Order ${o.number}`, email: req.user.email });
 }));
 
 async function markPaid(providerOrderId, paymentId, raw) {

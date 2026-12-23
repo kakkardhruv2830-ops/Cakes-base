@@ -176,9 +176,9 @@ export async function startPayment(user, cs) {
   let p = await db.paymentSession.findFirst({ where: { checkoutId: cs.id, status: "PENDING", provider: prov.id }, orderBy: { id: "desc" } });
   if (p && (p.expiresAt < new Date() || p.amountPaise !== total)) { await cancelOpenPayments(cs.id); p = null; }
   if (!p) {
-    const reference = "HWKP" + crypto.randomBytes(5).toString("hex").toUpperCase();
+    const reference = "PAPP" + crypto.randomBytes(5).toString("hex").toUpperCase();
     const expiresAt = new Date(Date.now() + PAYMENT_TTL);
-    const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "HAWK order", customer: { email: user.email, name: user.name } });
+    const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "PAPYRON order", customer: { email: user.email, name: user.name } });
     p = await db.paymentSession.create({ data: { reference, checkoutId: cs.id, provider: prov.id, amountPaise: total, currency: "INR", providerRef: r.providerRef || "",
       qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", expiresAt } });
   }
