@@ -3521,37 +3521,37 @@
    ],
    "images": [
     {
-     "url": "hw-white-low-1",
+     "url": "hw-white-wide-1",
      "colourKey": "white",
      "sizeLabel": "250 ml",
-     "caption": "White container with its transparent lid",
+     "caption": "Wide white container with its transparent lid",
      "alt": "",
      "fill": false,
      "sortOrder": 0
     },
     {
-     "url": "hw-white-low-2",
+     "url": "hw-white-wide-2",
      "colourKey": "white",
      "sizeLabel": "250 ml",
-     "caption": "Low round white container",
+     "caption": "Wide white container with the lid on",
      "alt": "",
      "fill": false,
      "sortOrder": 1
     },
     {
-     "url": "hw-white-tall-1",
+     "url": "hw-white-low-1",
      "colourKey": "white",
      "sizeLabel": "350 ml",
-     "caption": "Tall white container",
+     "caption": "White container with its transparent lid",
      "alt": "",
      "fill": false,
      "sortOrder": 2
     },
     {
-     "url": "hw-white-tall-2",
+     "url": "hw-white-low-2",
      "colourKey": "white",
      "sizeLabel": "350 ml",
-     "caption": "Tall white container with its transparent lid",
+     "caption": "Low round white container",
      "alt": "",
      "fill": false,
      "sortOrder": 3
@@ -3575,19 +3575,19 @@
      "sortOrder": 5
     },
     {
-     "url": "hw-white-wide-1",
+     "url": "hw-white-tall-1",
      "colourKey": "white",
      "sizeLabel": "750 ml",
-     "caption": "Wide white container with its transparent lid",
+     "caption": "Tall white container",
      "alt": "",
      "fill": false,
      "sortOrder": 6
     },
     {
-     "url": "hw-white-wide-2",
+     "url": "hw-white-tall-2",
      "colourKey": "white",
      "sizeLabel": "750 ml",
-     "caption": "Wide white container with the lid on",
+     "caption": "Tall white container with its transparent lid",
      "alt": "",
      "fill": false,
      "sortOrder": 7
@@ -3598,7 +3598,26 @@
      "caption": "Tall white container with its transparent lid",
      "alt": "",
      "fill": false,
-     "sortOrder": 101
+     "sortOrder": 10,
+     "sizeLabel": "250 ml"
+    },
+    {
+     "url": "hw-white-tall-lid",
+     "colourKey": "white",
+     "caption": "Tall white container with its transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 11,
+     "sizeLabel": "350 ml"
+    },
+    {
+     "url": "hw-white-tall-lid",
+     "colourKey": "white",
+     "caption": "Tall white container with its transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 12,
+     "sizeLabel": "500 ml"
     },
     {
      "url": "hw-white-range",

@@ -1,7 +1,7 @@
 import { dotSize, hasSize } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, src, startQty, TEL, unitOf, deliveryOf, inclText } from "../data.js";
+import { byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, src, startQty, TEL, unitOf, deliveryOf, inclText } from "../data.js";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -11,7 +11,7 @@ import { usePrice, useStore } from "../store.jsx";
    Mouse, one-column layout (narrow window): the photo zooms in place and follows the mouse.
    Touch: tap to zoom in place, drag to look around, tap again to zoom out. */
 const ZK = 2.5;
-function ZoomImg({ src, alt, fill }) {
+function ZoomImg({ src, alt, fill, scale }) {
   const ref = useRef(null);
   const [hz, setHz] = useState(null);     /* side-pane zoom: lens + pane geometry */
   const [tz, setTz] = useState(null);     /* in-place zoom: { x, y, how: "hover" | "tap" } */
@@ -53,7 +53,7 @@ function ZoomImg({ src, alt, fill }) {
   return (
     <>
       <img ref={ref} src={src} alt={alt} className={[fill && "fill", tz && "zin"].filter(Boolean).join(" ") || undefined} draggable={false}
-        style={tz ? { transformOrigin: `${tz.x}% ${tz.y}%` } : undefined} />
+        style={{ ...(tz ? { transformOrigin: `${tz.x}% ${tz.y}%` } : undefined), scale }} />
       {hz && <span className="pp-lens" style={hz.lens} aria-hidden="true" />}
       {hz && createPortal(<span className="pp-zoom" style={hz.pane} aria-hidden="true" />, hz.host)}
       <span className="pp-zhint" aria-hidden="true">{tz?.how === "tap" ? "Tap to zoom out" : hover ? "Hover to zoom" : "Tap to zoom"}</span>
@@ -113,7 +113,7 @@ export function Product({ p }) {
       <div className="pp">
         <div className="pp-l">
           <div className="pp-gal"><i className="ring r1" aria-hidden="true" /><i className="ring r2" aria-hidden="true" />
-            <ZoomImg src={extra ? src(extra[0]) : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} />
+            <ZoomImg src={extra ? src(extra[0]) : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} scale={sized.includes(extra) ? SIZE_SCALE[p.id]?.[st.size] : undefined} />
             {p.logo && <span className="pp-badge"><Tick />Logo printing available</span>}
             <div className="pp-gb">{extra ? extra[1] && !sized.includes(extra) && !/guide$/i.test(extra[1]) /* a guide has its own text; a label would cover it */ && <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
               {(!extra || sized.includes(extra)) && hasSize(st.size) && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>

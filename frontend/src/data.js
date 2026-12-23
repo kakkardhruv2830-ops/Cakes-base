@@ -21,6 +21,8 @@ export const RANGE=[
 export const CMP={kraft:{id:"kraft-paper-container",name:"Kraft Paper Container",short:"kraft",img:"hw-kraft-closed",bg:"#F5EFE6",sizes:"750 ml · 1250 ml",lid:"Transparent Lid",use:"Salads, rice & noodle bowls, curries",logo:"No"},
  white:{id:"white-paper-container",name:"White Paper Container",short:"white",img:"hw-white-wide-1",zoom:1.25,bg:"#EEF4F7",sizes:"250 · 350 · 500 · 750 ml",lid:"Transparent Lid",use:"Dips, sides, dal, raita, biryani, desserts",logo:"No"}};
 export const TILTS=[["gold","Gold round","tilt-gold-round"],["black-sq","Black square","tilt-black-square"],["handle","Gold with thumb","tilt-gold-handle"],["gold-sq","Gold square","tilt-gold-square"]];
+/* how large each size is drawn on the product page, so a bigger container also looks bigger (owner, 24 Dec 2026) */
+export const SIZE_SCALE={"white-paper-container":{"250 ml":.62,"350 ml":.71,"500 ml":.77,"750 ml":1}};
 export const CARD_BG={"Cake Bases":"#F7F3EA","Pastry Bases":"#F7F3EA","Drum Boards":"#F4F1F3","kraft-paper-container":"#F5EFE6","white-paper-container":"#F3F6F9"};
 
 export const CAT_L={};
