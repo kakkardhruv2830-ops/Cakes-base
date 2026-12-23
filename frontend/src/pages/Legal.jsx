@@ -3,7 +3,7 @@ import "../legal.css";
 
 /* Terms, Privacy, Refund & Cancellation, Shipping & Delivery: #/legal/<id>, linked in the footer.
    Owner's rules (23 Dec 2026): damaged, wrong or missing items reported within 7 days of delivery; cancel within
-   24 hours if not dispatched (printed items only before printing starts); delivery in 7–10 working days after
+   24 hours if not dispatched (items with logo or text printing can never be cancelled); delivery in 7–10 working days after
    confirmation; approved refunds sent in 5–7 working days. Change the text only when the owner changes a rule,
    and keep the privacy text true to what the site stores. */
 const UPDATED = "23 December 2026";
@@ -102,15 +102,15 @@ const Privacy = () => <>
 const Refunds = () => <>
   <p>This policy covers orders placed on this website with {NAME} (HAWK).</p>
   <div className="lgl-key">
-    <div><b>24 hours</b><span>to cancel, if not yet dispatched</span></div>
+    <div><b>24 hours</b><span>to cancel, if not yet dispatched (not for logo orders)</span></div>
     <div><b>7 days</b><span>after delivery to report a problem</span></div>
     <div><b>5–7 working days</b><span>to send an approved refund</span></div>
   </div>
   <h2>1. Cancelling an order</h2>
   <ul>
     <li>You can cancel within 24 hours of placing the order, if it has not been dispatched.</li>
-    <li>Items printed with your logo or text can be cancelled only within those 24 hours and before printing starts.</li>
-    <li>To cancel, call <Tel /> or email <Mail /> with your order number. For a short time after ordering you may also see a cancel button in My Orders.</li>
+    <li><b>Items ordered with your logo or text cannot be cancelled</b> once the order is placed, because they are made only for you.</li>
+    <li>To cancel, call <Tel /> or email <Mail /> with your order number.</li>
     <li>If you cancel in time, we refund everything you paid for the order.</li>
     <li>If we have to cancel your order, we refund everything you paid.</li>
   </ul>

@@ -308,6 +308,7 @@ shop.post("/orders/:number/support", supportLimit, requireCustomer, h(async (req
 }));
 shop.post("/orders/:number/cancel", requireCustomer, h(async (req, res) => {
   const o = await myOrder(req);
+  if (await db.orderItem.count({ where: { orderId: o.id, custom: true } })) throw bad("Orders with logo or text printing can't be cancelled.");   // owner, 23 Dec 2026
   if (o.status !== "PENDING" || o.paymentStatus === "PAID") throw bad("This order can no longer be cancelled online. Please call us.");
   await changeStatus(o.id, "CANCELLED", "Cancelled by the customer", null);
   res.json({ order: orderView(await myOrder(req)) });
