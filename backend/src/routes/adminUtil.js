@@ -5,9 +5,9 @@ import crypto from "node:crypto";
 import ExcelJS from "exceljs";
 import path from "node:path";
 import { mkdirSync, writeFileSync, unlinkSync } from "node:fs";
-import { bad, notFound } from "../core.js";
+import { bad, DATA_DIR, notFound } from "../core.js";
 
-export const UPLOAD_DIR = path.resolve(import.meta.dirname, "../../uploads");
+export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const csvCell = v => { const s = v == null ? "" : String(v); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? "'" : "") + s.replace(/"/g, '""')}"` : s; };

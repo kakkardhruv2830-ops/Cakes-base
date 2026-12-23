@@ -1,10 +1,14 @@
 // Shared helpers: database client, errors, settings, counters, activity log.
 import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
+import path from "node:path";
 
 export const db = new PrismaClient();
 export const isProd = process.env.NODE_ENV === "production";
-export const PUBLIC_URL = (process.env.PUBLIC_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
+export const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
+
+/* uploaded photos and customer artwork: DATA_DIR = a permanent disk on the host; default = the backend folder */
+export const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(import.meta.dirname, ".."));
 
 export class HttpError extends Error {
   constructor(status, message, extra) { super(message); this.status = status; this.extra = extra; }

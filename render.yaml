@@ -1,0 +1,44 @@
+# Render Blueprint: the shop (website + API in one service) and its PostgreSQL database, on Render's FREE plans.
+# For showing the site, not for real orders. On the free plans:
+#   - the site sleeps after 15 idle minutes (the next visit takes about a minute)
+#   - uploaded photos and customer logo files are lost at every restart
+#   - the database expires after 30 days
+#   - SMTP email is blocked, so customers cannot receive login codes
+# For real orders: use paid plans for both, add a disk mounted at /var/data and set DATA_DIR=/var/data.
+databases:
+  - name: hawk-shop-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: shop
+    ipAllowList: []          # reachable only from Render, not from the internet
+
+services:
+  - type: web
+    name: hawk-shop
+    runtime: node
+    plan: free
+    region: singapore
+    branch: dev
+    buildCommand: npm ci --include=dev --prefix frontend && npm run build --prefix frontend && npm ci --include=dev --prefix backend && cd backend && npx prisma generate
+    startCommand: cd backend && npx prisma migrate deploy && node scripts/load-catalogue.js && node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "26.13.0"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        fromDatabase:
+          name: hawk-shop-db
+          property: connectionString
+      - key: OTP_SECRET
+        generateValue: true
+      - key: SETTINGS_KEY
+        generateValue: true
+      - key: ADMIN_EMAIL       # Render asks for these two when the Blueprint is created
+        sync: false
+      - key: ADMIN_PASSWORD    # 12+ characters; must be changed at first login
+        sync: false

@@ -5,7 +5,7 @@ import { esc, layout, sendMail, smtpConfigured } from "./mail.js";
 
 export const ISSUES = { DAMAGED: "Damaged product", WRONG_ITEM: "Wrong product received", MISSING: "Missing or short quantity", QUALITY: "Quality problem",
   DELIVERY: "Delivery problem", INVOICE: "Invoice or payment question", OTHER: "Something else" };
-const PUBLIC_URL = process.env.PUBLIC_URL || "http://127.0.0.1:5173";
+const PUBLIC_URL = process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173";
 
 export const supportView = r => ({ id: r.id, issue: r.issue, issueLabel: ISSUES[r.issue] || r.issue, item: r.itemLabel || "Whole order", message: r.message,
   phone: r.phone, status: r.status, at: r.createdAt, resolvedAt: r.resolvedAt });

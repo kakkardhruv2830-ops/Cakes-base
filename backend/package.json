@@ -11,6 +11,7 @@
     "admin:password": "node --env-file=.env scripts/reset-admin-password.js",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "catalogue:export": "node --env-file=.env scripts/export-catalogue.js",
     "db:seed": "node --env-file=.env prisma/seed.js",
     "db:reset": "prisma migrate reset --force"
   },

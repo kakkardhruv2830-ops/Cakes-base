@@ -5,10 +5,10 @@
 import PDFDocument from "pdfkit";
 import path from "node:path";
 import { existsSync } from "node:fs";
-import { db, finYear, getSetting, nextNumber } from "./core.js";
+import { DATA_DIR, db, finYear, getSetting, nextNumber } from "./core.js";
 import { get } from "./settings.js";
 
-export const UPLOAD_DIR = path.resolve(import.meta.dirname, "../uploads");
+export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 const r2 = n => Math.round(n);   // paise
 function taxOf(line, sameState) {
   const gross = line.lineTotalPaise, rate = line.gstRatePct;

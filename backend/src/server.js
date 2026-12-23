@@ -18,7 +18,9 @@ import { expireCheckouts } from "./checkout.js";
 import { activeProvider } from "./payment/providers.js";
 
 const app = express();
-app.set("trust proxy", "loopback");   // the Vite dev proxy / a reverse proxy on the same machine
+/* who may tell us the visitor's address: the Vite dev proxy on this machine; on Render, its private network and Cloudflare in front of it */
+const CLOUDFLARE = "173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32".split(" ");
+app.set("trust proxy", process.env.RENDER ? ["loopback", "linklocal", "uniquelocal", ...CLOUDFLARE] : "loopback");
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
 
@@ -73,8 +75,9 @@ app.use((err, req, res, _next) => {
 await reloadMail();
 scheduleBackups();
 const port = +(process.env.PORT || 4310);
-app.listen(port, "127.0.0.1", () => {
-  console.log(`HAWK API on http://127.0.0.1:${port} (${isProd ? "production" : "development"})`);
+const host = process.env.HOST || "127.0.0.1";   // 0.0.0.0 on a hosting service
+app.listen(port, host, () => {
+  console.log(`HAWK API on http://${host}:${port} (${isProd ? "production" : "development"})`);
   const p = activeProvider();
   console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
 });

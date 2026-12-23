@@ -1,0 +1,3697 @@
+{
+ "categories": [
+  {
+   "slug": "cake-bases",
+   "name": "Cake Bases",
+   "label": "Cake bases",
+   "sortOrder": 0,
+   "active": true,
+   "attributes": ""
+  },
+  {
+   "slug": "pastry-bases",
+   "name": "Pastry Bases",
+   "label": "Pastry bases",
+   "sortOrder": 1,
+   "active": true,
+   "attributes": ""
+  },
+  {
+   "slug": "drum-boards",
+   "name": "Drum Boards",
+   "label": "Drum boards",
+   "sortOrder": 2,
+   "active": true,
+   "attributes": ""
+  },
+  {
+   "slug": "paper-containers",
+   "name": "Paper Containers",
+   "label": "Containers",
+   "sortOrder": 3,
+   "active": true,
+   "attributes": ""
+  }
+ ],
+ "colours": [
+  {
+   "key": "black",
+   "name": "Black",
+   "swatch": "#17171a",
+   "note": ""
+  },
+  {
+   "key": "gold",
+   "name": "Gold",
+   "swatch": "radial-gradient(circle at 30% 30%,#efb93f,#d09112)",
+   "note": "Foil top"
+  },
+  {
+   "key": "kraft",
+   "name": "Kraft",
+   "swatch": "#b8895a",
+   "note": ""
+  },
+  {
+   "key": "mixed",
+   "name": "Mixed colours",
+   "swatch": "conic-gradient(#e2b5b7 0 25%,#c39535 0 50%,#a3a7b0 0 75%,#f3f1ec 0)",
+   "note": ""
+  },
+  {
+   "key": "natural",
+   "name": "Natural",
+   "swatch": "#cdae88",
+   "note": ""
+  },
+  {
+   "key": "rosegold",
+   "name": "Rose gold",
+   "swatch": "radial-gradient(circle at 30% 30%,#e2b5b7,#a66e78)",
+   "note": ""
+  },
+  {
+   "key": "silver",
+   "name": "Silver",
+   "swatch": "radial-gradient(circle at 30% 30%,#f2f3f5,#a3a7b0)",
+   "note": ""
+  },
+  {
+   "key": "white",
+   "name": "White",
+   "swatch": "#f3f1ec",
+   "note": ""
+  }
+ ],
+ "products": [
+  {
+   "slug": "round-cake-base",
+   "name": "Round Cake Base",
+   "short": "Firm MDF round base with a smooth, food-safe top.",
+   "description": "A firm MDF board with a gold, white or black top. Light enough to box, strong enough to carry a full cake. Set the cake on the base and box it straight away.",
+   "rangeText": "6\" – 16\" (15–41 cm)",
+   "material": "MDF board",
+   "shape": "round",
+   "logoPrint": true,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 25,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 0,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "6\"",
+     "sub": "15 cm",
+     "sortOrder": 0
+    },
+    {
+     "label": "7\"",
+     "sub": "18 cm",
+     "sortOrder": 1
+    },
+    {
+     "label": "8\"",
+     "sub": "20 cm",
+     "sortOrder": 2
+    },
+    {
+     "label": "9\"",
+     "sub": "23 cm",
+     "sortOrder": 3
+    },
+    {
+     "label": "10\"",
+     "sub": "25 cm",
+     "sortOrder": 4
+    },
+    {
+     "label": "12\"",
+     "sub": "30 cm",
+     "sortOrder": 5
+    },
+    {
+     "label": "14\"",
+     "sub": "36 cm · 3 mm",
+     "sortOrder": 6
+    },
+    {
+     "label": "16\"",
+     "sub": "41 cm · 3 mm",
+     "sortOrder": 7
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "gold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "black",
+     "sortOrder": 2
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-round-gold-foil",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-round-white",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-round-black-flat",
+     "colourKey": "black",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-round-trio",
+     "colourKey": "",
+     "caption": "Round bases in gold, black and white",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 100
+    },
+    {
+     "url": "hw-round-white-side",
+     "colourKey": "white",
+     "caption": "White round base, side view",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 101
+    },
+    {
+     "url": "hw-round-white-hand",
+     "colourKey": "white",
+     "caption": "White round base in hand",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 102
+    },
+    {
+     "url": "hw-round-black-studio",
+     "colourKey": "black",
+     "caption": "Black round base",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 103
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-6IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-6IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-6IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-7IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-7IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-7IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-8IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-8IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-8IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-9IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-9IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-9IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-10IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 4500,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-10IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-10IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-12IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-12IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-12IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-14IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-14IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-14IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "gold",
+     "sku": "ROUND-CAKE-BASE-16IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "white",
+     "sku": "ROUND-CAKE-BASE-16IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "black",
+     "sku": "ROUND-CAKE-BASE-16IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "6\"",
+     "qty": 50,
+     "unitPricePaise": 400,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "6\"",
+     "qty": 100,
+     "unitPricePaise": 400,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "6\"",
+     "qty": 500,
+     "unitPricePaise": 385,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 50,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 100,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 500,
+     "unitPricePaise": 525,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 50,
+     "unitPricePaise": 700,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 100,
+     "unitPricePaise": 700,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 500,
+     "unitPricePaise": 680,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 50,
+     "unitPricePaise": 950,
+     "freightNcrPaise": 300,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 100,
+     "unitPricePaise": 950,
+     "freightNcrPaise": 300,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 500,
+     "unitPricePaise": 925,
+     "freightNcrPaise": 230,
+     "freightNorthPaise": 460,
+     "freightRestPaise": 650,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 50,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 100,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 500,
+     "unitPricePaise": 1080,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 460,
+     "freightRestPaise": 650,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 50,
+     "unitPricePaise": 1600,
+     "freightNcrPaise": 550,
+     "freightNorthPaise": 1000,
+     "freightRestPaise": 1400,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 100,
+     "unitPricePaise": 1600,
+     "freightNcrPaise": 550,
+     "freightNorthPaise": 1000,
+     "freightRestPaise": 1400,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 250,
+     "unitPricePaise": 1560,
+     "freightNcrPaise": 350,
+     "freightNorthPaise": 700,
+     "freightRestPaise": 1000,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 50,
+     "unitPricePaise": 2750,
+     "freightNcrPaise": 700,
+     "freightNorthPaise": 1270,
+     "freightRestPaise": 1725,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 100,
+     "unitPricePaise": 2750,
+     "freightNcrPaise": 700,
+     "freightNorthPaise": 1270,
+     "freightRestPaise": 1725,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 150,
+     "unitPricePaise": 2650,
+     "freightNcrPaise": 575,
+     "freightNorthPaise": 1150,
+     "freightRestPaise": 1600,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 25,
+     "unitPricePaise": 3100,
+     "freightNcrPaise": 1200,
+     "freightNorthPaise": 2200,
+     "freightRestPaise": 2950,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 50,
+     "unitPricePaise": 3100,
+     "freightNcrPaise": 1200,
+     "freightNorthPaise": 2200,
+     "freightRestPaise": 2950,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 100,
+     "unitPricePaise": 2950,
+     "freightNcrPaise": 1000,
+     "freightNorthPaise": 2000,
+     "freightRestPaise": 2800,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "cake-bases"
+  },
+  {
+   "slug": "square-cake-base",
+   "name": "Square Cake Base",
+   "short": "Square MDF base with softly rounded corners.",
+   "description": "Square MDF base with softly rounded corners.",
+   "rangeText": "6\" – 16\" (15–41 cm)",
+   "material": "MDF board",
+   "shape": "square",
+   "logoPrint": true,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 25,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 1,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "6\"",
+     "sub": "15 cm",
+     "sortOrder": 0
+    },
+    {
+     "label": "7\"",
+     "sub": "18 cm",
+     "sortOrder": 1
+    },
+    {
+     "label": "8\"",
+     "sub": "20 cm",
+     "sortOrder": 2
+    },
+    {
+     "label": "9\"",
+     "sub": "23 cm",
+     "sortOrder": 3
+    },
+    {
+     "label": "10\"",
+     "sub": "25 cm",
+     "sortOrder": 4
+    },
+    {
+     "label": "12\"",
+     "sub": "30 cm",
+     "sortOrder": 5
+    },
+    {
+     "label": "14\"",
+     "sub": "36 cm · 3 mm",
+     "sortOrder": 6
+    },
+    {
+     "label": "16\"",
+     "sub": "41 cm · 3 mm",
+     "sortOrder": 7
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "gold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "black",
+     "sortOrder": 2
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-square-gold-foil",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-square-white",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-square-black",
+     "colourKey": "black",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-square-gold-guide",
+     "colourKey": "gold",
+     "caption": "Size and thickness guide",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 100
+    },
+    {
+     "url": "hw-square-gold-cake",
+     "colourKey": "gold",
+     "caption": "Cake on a gold square base",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 101
+    },
+    {
+     "url": "hw-square-black-photo",
+     "colourKey": "black",
+     "caption": "Black square base, side view",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 102
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-6IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-6IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-6IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-7IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-7IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-7IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-8IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-8IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-8IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-9IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-9IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-9IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-10IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-10IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-10IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-12IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-12IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-12IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-14IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-14IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-14IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "gold",
+     "sku": "SQUARE-CAKE-BASE-16IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "white",
+     "sku": "SQUARE-CAKE-BASE-16IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "black",
+     "sku": "SQUARE-CAKE-BASE-16IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "6\"",
+     "qty": 50,
+     "unitPricePaise": 400,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "6\"",
+     "qty": 100,
+     "unitPricePaise": 400,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "6\"",
+     "qty": 500,
+     "unitPricePaise": 385,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 50,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 100,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 500,
+     "unitPricePaise": 525,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 50,
+     "unitPricePaise": 700,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 100,
+     "unitPricePaise": 700,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 500,
+     "unitPricePaise": 680,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 50,
+     "unitPricePaise": 950,
+     "freightNcrPaise": 300,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 100,
+     "unitPricePaise": 950,
+     "freightNcrPaise": 300,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 500,
+     "unitPricePaise": 925,
+     "freightNcrPaise": 230,
+     "freightNorthPaise": 460,
+     "freightRestPaise": 650,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 50,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 100,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 500,
+     "unitPricePaise": 1080,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 460,
+     "freightRestPaise": 650,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 50,
+     "unitPricePaise": 1600,
+     "freightNcrPaise": 550,
+     "freightNorthPaise": 1000,
+     "freightRestPaise": 1400,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 100,
+     "unitPricePaise": 1600,
+     "freightNcrPaise": 550,
+     "freightNorthPaise": 1000,
+     "freightRestPaise": 1400,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 250,
+     "unitPricePaise": 1560,
+     "freightNcrPaise": 350,
+     "freightNorthPaise": 700,
+     "freightRestPaise": 1000,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 50,
+     "unitPricePaise": 2750,
+     "freightNcrPaise": 700,
+     "freightNorthPaise": 1270,
+     "freightRestPaise": 1725,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 100,
+     "unitPricePaise": 2750,
+     "freightNcrPaise": 700,
+     "freightNorthPaise": 1270,
+     "freightRestPaise": 1725,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 150,
+     "unitPricePaise": 2650,
+     "freightNcrPaise": 575,
+     "freightNorthPaise": 1150,
+     "freightRestPaise": 1600,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 25,
+     "unitPricePaise": 3100,
+     "freightNcrPaise": 1200,
+     "freightNorthPaise": 2200,
+     "freightRestPaise": 2950,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 50,
+     "unitPricePaise": 3100,
+     "freightNcrPaise": 1200,
+     "freightNorthPaise": 2200,
+     "freightRestPaise": 2950,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 100,
+     "unitPricePaise": 2950,
+     "freightNcrPaise": 1000,
+     "freightNorthPaise": 2000,
+     "freightRestPaise": 2800,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "cake-bases"
+  },
+  {
+   "slug": "cake-base-with-thumb",
+   "name": "Cake Base with Thumb",
+   "short": "MDF base with a side thumb to lift and slide the cake.",
+   "description": "MDF base with a side thumb to lift and slide the cake.",
+   "rangeText": "6\" – 16\" (15–41 cm)",
+   "material": "MDF board",
+   "shape": "round",
+   "logoPrint": true,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 25,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 2,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "6\"",
+     "sub": "15 cm",
+     "sortOrder": 0
+    },
+    {
+     "label": "7\"",
+     "sub": "18 cm",
+     "sortOrder": 1
+    },
+    {
+     "label": "8\"",
+     "sub": "20 cm",
+     "sortOrder": 2
+    },
+    {
+     "label": "9\"",
+     "sub": "23 cm",
+     "sortOrder": 3
+    },
+    {
+     "label": "10\"",
+     "sub": "25 cm",
+     "sortOrder": 4
+    },
+    {
+     "label": "12\"",
+     "sub": "30 cm",
+     "sortOrder": 5
+    },
+    {
+     "label": "14\"",
+     "sub": "36 cm · 3 mm",
+     "sortOrder": 6
+    },
+    {
+     "label": "16\"",
+     "sub": "41 cm · 3 mm",
+     "sortOrder": 7
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "gold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "black",
+     "sortOrder": 2
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-handle-gold",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-handle-white",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-handle-black",
+     "colourKey": "black",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-handle-black-studio",
+     "colourKey": "black",
+     "caption": "Black base with thumb",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 100
+    },
+    {
+     "url": "hw-thumb-black-cake",
+     "colourKey": "black",
+     "caption": "Cake on a black base with thumb",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 101
+    },
+    {
+     "url": "hw-thumb-black-guide",
+     "colourKey": "black",
+     "caption": "Size and thickness guide",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 102
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-6IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-6IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "6\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-6IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-7IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-7IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "7\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-7IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-8IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-8IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "8\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-8IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-9IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-9IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "9\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-9IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-10IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-10IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "10\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-10IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-12IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-12IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "12\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-12IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-14IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-14IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "14\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-14IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "gold",
+     "sku": "CAKE-BASE-WITH-HANDLE-16IN-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "white",
+     "sku": "CAKE-BASE-WITH-HANDLE-16IN-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "16\"",
+     "colourKey": "black",
+     "sku": "CAKE-BASE-WITH-HANDLE-16IN-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "6\"",
+     "qty": 50,
+     "unitPricePaise": 400,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "6\"",
+     "qty": 100,
+     "unitPricePaise": 400,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "6\"",
+     "qty": 500,
+     "unitPricePaise": 385,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 50,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 100,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "7\"",
+     "qty": 500,
+     "unitPricePaise": 525,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 50,
+     "unitPricePaise": 700,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 100,
+     "unitPricePaise": 700,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 400,
+     "freightRestPaise": 525,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "8\"",
+     "qty": 500,
+     "unitPricePaise": 680,
+     "freightNcrPaise": 175,
+     "freightNorthPaise": 350,
+     "freightRestPaise": 500,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 50,
+     "unitPricePaise": 950,
+     "freightNcrPaise": 300,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 100,
+     "unitPricePaise": 950,
+     "freightNcrPaise": 300,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "9\"",
+     "qty": 500,
+     "unitPricePaise": 925,
+     "freightNcrPaise": 230,
+     "freightNorthPaise": 460,
+     "freightRestPaise": 650,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 50,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 100,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 500,
+     "freightRestPaise": 700,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "10\"",
+     "qty": 500,
+     "unitPricePaise": 1080,
+     "freightNcrPaise": null,
+     "freightNorthPaise": 460,
+     "freightRestPaise": 650,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 50,
+     "unitPricePaise": 1600,
+     "freightNcrPaise": 550,
+     "freightNorthPaise": 1000,
+     "freightRestPaise": 1400,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 100,
+     "unitPricePaise": 1600,
+     "freightNcrPaise": 550,
+     "freightNorthPaise": 1000,
+     "freightRestPaise": 1400,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "12\"",
+     "qty": 250,
+     "unitPricePaise": 1560,
+     "freightNcrPaise": 350,
+     "freightNorthPaise": 700,
+     "freightRestPaise": 1000,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 50,
+     "unitPricePaise": 2750,
+     "freightNcrPaise": 700,
+     "freightNorthPaise": 1270,
+     "freightRestPaise": 1725,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 100,
+     "unitPricePaise": 2750,
+     "freightNcrPaise": 700,
+     "freightNorthPaise": 1270,
+     "freightRestPaise": 1725,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "14\"",
+     "qty": 150,
+     "unitPricePaise": 2650,
+     "freightNcrPaise": 575,
+     "freightNorthPaise": 1150,
+     "freightRestPaise": 1600,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 25,
+     "unitPricePaise": 3100,
+     "freightNcrPaise": 1200,
+     "freightNorthPaise": 2200,
+     "freightRestPaise": 2950,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 50,
+     "unitPricePaise": 3100,
+     "freightNcrPaise": 1200,
+     "freightNorthPaise": 2200,
+     "freightRestPaise": 2950,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "16\"",
+     "qty": 100,
+     "unitPricePaise": 2950,
+     "freightNcrPaise": 1000,
+     "freightNorthPaise": 2000,
+     "freightRestPaise": 2800,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "cake-bases"
+  },
+  {
+   "slug": "rectangle-pastry-base",
+   "name": "Rectangle Pastry Base",
+   "short": "For slices, bars & éclairs. Short thumb for clean lifting.",
+   "description": "For slices, bars & éclairs. Short thumb for clean lifting.",
+   "rangeText": "",
+   "material": "",
+   "shape": "square",
+   "logoPrint": false,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 2000,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 3,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "One size",
+     "sub": "",
+     "sortOrder": 0
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "gold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "black",
+     "sortOrder": 2
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-prect-gold",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-prect-white-front",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-prect-black",
+     "colourKey": "black",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-prect-white",
+     "colourKey": "white",
+     "caption": "White rectangle pastry base",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 100
+    },
+    {
+     "url": "hw-prect-white-studio",
+     "colourKey": "white",
+     "caption": "White rectangle pastry base",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 101
+    },
+    {
+     "url": "hw-prect-white-photo",
+     "colourKey": "white",
+     "caption": "White rectangle pastry base, studio photo",
+     "alt": "",
+     "fill": true,
+     "sortOrder": 102
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "One size",
+     "colourKey": "gold",
+     "sku": "RECTANGLE-PASTRY-BASE-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "white",
+     "sku": "RECTANGLE-PASTRY-BASE-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "black",
+     "sku": "RECTANGLE-PASTRY-BASE-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "120×60",
+     "colourKey": "gold",
+     "sku": "RECTANGLE-PASTRY-BASE-120-60-GOLD",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "120×60",
+     "colourKey": "white",
+     "sku": "RECTANGLE-PASTRY-BASE-120-60-WHITE",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "120×60",
+     "colourKey": "black",
+     "sku": "RECTANGLE-PASTRY-BASE-120-60-BLACK",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "One size",
+     "qty": 2000,
+     "unitPricePaise": 160,
+     "freightNcrPaise": 50,
+     "freightNorthPaise": 80,
+     "freightRestPaise": 110,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "pastry-bases"
+  },
+  {
+   "slug": "square-pastry-base",
+   "name": "Square Pastry Base",
+   "short": "For mousse cakes & entremets.",
+   "description": "For mousse cakes & entremets.",
+   "rangeText": "",
+   "material": "",
+   "shape": "square",
+   "logoPrint": false,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 2000,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 4,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "One size",
+     "sub": "",
+     "sortOrder": 0
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "gold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "black",
+     "sortOrder": 2
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-psquare-gold-front",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-psquare-white",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-psquare-black",
+     "colourKey": "black",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-psquare-gold",
+     "colourKey": "gold",
+     "caption": "Gold square pastry base",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 100
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "One size",
+     "colourKey": "gold",
+     "sku": "SQUARE-PASTRY-BASE-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "white",
+     "sku": "SQUARE-PASTRY-BASE-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "black",
+     "sku": "SQUARE-PASTRY-BASE-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "100×100",
+     "colourKey": "gold",
+     "sku": "SQUARE-PASTRY-BASE-100-100-GOLD",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "100×100",
+     "colourKey": "white",
+     "sku": "SQUARE-PASTRY-BASE-100-100-WHITE",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "100×100",
+     "colourKey": "black",
+     "sku": "SQUARE-PASTRY-BASE-100-100-BLACK",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "One size",
+     "qty": 2000,
+     "unitPricePaise": 160,
+     "freightNcrPaise": 50,
+     "freightNorthPaise": 80,
+     "freightRestPaise": 110,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "pastry-bases"
+  },
+  {
+   "slug": "round-pastry-base",
+   "name": "Round Pastry Base",
+   "short": "For tarts & mini cakes. Short thumb for clean lifting.",
+   "description": "For tarts & mini cakes. Short thumb for clean lifting.",
+   "rangeText": "",
+   "material": "",
+   "shape": "round",
+   "logoPrint": false,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 1500,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 5,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "One size",
+     "sub": "",
+     "sortOrder": 0
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "gold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "black",
+     "sortOrder": 2
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-pround-gold-front",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-pround-white",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-pround-black",
+     "colourKey": "black",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-pround-gold",
+     "colourKey": "gold",
+     "caption": "Gold round pastry base",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 100
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "One size",
+     "colourKey": "gold",
+     "sku": "ROUND-PASTRY-BASE-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "white",
+     "sku": "ROUND-PASTRY-BASE-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "black",
+     "sku": "ROUND-PASTRY-BASE-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "Ø 100",
+     "colourKey": "gold",
+     "sku": "ROUND-PASTRY-BASE-100-GOLD",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "Ø 100",
+     "colourKey": "white",
+     "sku": "ROUND-PASTRY-BASE-100-WHITE",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "Ø 100",
+     "colourKey": "black",
+     "sku": "ROUND-PASTRY-BASE-100-BLACK",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "One size",
+     "qty": 1500,
+     "unitPricePaise": 175,
+     "freightNcrPaise": 60,
+     "freightNorthPaise": 110,
+     "freightRestPaise": 140,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "pastry-bases"
+  },
+  {
+   "slug": "triangle-pastry-base",
+   "name": "Triangle Pastry Base",
+   "short": "For cake slices & cheesecake. Short thumb for clean lifting.",
+   "description": "For cake slices & cheesecake. Short thumb for clean lifting.",
+   "rangeText": "",
+   "material": "",
+   "shape": "square",
+   "logoPrint": false,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 2000,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 6,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "One size",
+     "sub": "",
+     "sortOrder": 0
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "gold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "black",
+     "sortOrder": 2
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-ptri-gold",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-ptri-white",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-ptri-black",
+     "colourKey": "black",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "One size",
+     "colourKey": "gold",
+     "sku": "TRIANGLE-PASTRY-BASE-GOLD",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "white",
+     "sku": "TRIANGLE-PASTRY-BASE-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "One size",
+     "colourKey": "black",
+     "sku": "TRIANGLE-PASTRY-BASE-BLACK",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "130×85",
+     "colourKey": "gold",
+     "sku": "TRIANGLE-PASTRY-BASE-130-85-GOLD",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "130×85",
+     "colourKey": "white",
+     "sku": "TRIANGLE-PASTRY-BASE-130-85-WHITE",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "130×85",
+     "colourKey": "black",
+     "sku": "TRIANGLE-PASTRY-BASE-130-85-BLACK",
+     "active": false,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "One size",
+     "qty": 2000,
+     "unitPricePaise": 160,
+     "freightNcrPaise": 50,
+     "freightNorthPaise": 80,
+     "freightRestPaise": 110,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "pastry-bases"
+  },
+  {
+   "slug": "cake-drum-board",
+   "name": "Cake Drum Board",
+   "short": "Thick, sturdy board for heavy, tall and tiered cakes.",
+   "description": "Thick, sturdy board for heavy, tall and tiered cakes, with a foil top that wraps over the edge.",
+   "rangeText": "20 cm – 40 cm",
+   "material": "",
+   "shape": "",
+   "logoPrint": false,
+   "mixedColours": true,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 5,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 7,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "20 cm",
+     "sub": "",
+     "sortOrder": 0
+    },
+    {
+     "label": "25 cm",
+     "sub": "",
+     "sortOrder": 1
+    },
+    {
+     "label": "30 cm",
+     "sub": "",
+     "sortOrder": 2
+    },
+    {
+     "label": "35 cm",
+     "sub": "",
+     "sortOrder": 3
+    },
+    {
+     "label": "40 cm",
+     "sub": "",
+     "sortOrder": 4
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "rosegold",
+     "sortOrder": 0
+    },
+    {
+     "colourKey": "gold",
+     "sortOrder": 1
+    },
+    {
+     "colourKey": "silver",
+     "sortOrder": 2
+    },
+    {
+     "colourKey": "white",
+     "sortOrder": 3
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-drum-rosegold",
+     "colourKey": "rosegold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-drum-gold",
+     "colourKey": "gold",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 1
+    },
+    {
+     "url": "hw-drum-silver",
+     "colourKey": "silver",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-drum-white",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 3
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "20 cm",
+     "colourKey": "mixed",
+     "sku": "CAKE-DRUM-BOARD-20-CM-MIXED",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "25 cm",
+     "colourKey": "mixed",
+     "sku": "CAKE-DRUM-BOARD-25-CM-MIXED",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "30 cm",
+     "colourKey": "mixed",
+     "sku": "CAKE-DRUM-BOARD-30-CM-MIXED",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "35 cm",
+     "colourKey": "mixed",
+     "sku": "CAKE-DRUM-BOARD-35-CM-MIXED",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "40 cm",
+     "colourKey": "mixed",
+     "sku": "CAKE-DRUM-BOARD-40-CM-MIXED",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "20 cm",
+     "qty": 5,
+     "unitPricePaise": 5500,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "20 cm",
+     "qty": 10,
+     "unitPricePaise": 5300,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "25 cm",
+     "qty": 5,
+     "unitPricePaise": 7200,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "25 cm",
+     "qty": 10,
+     "unitPricePaise": 6900,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "30 cm",
+     "qty": 5,
+     "unitPricePaise": 9000,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "30 cm",
+     "qty": 10,
+     "unitPricePaise": 8500,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "35 cm",
+     "qty": 5,
+     "unitPricePaise": 13000,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "35 cm",
+     "qty": 10,
+     "unitPricePaise": 12500,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "40 cm",
+     "qty": 5,
+     "unitPricePaise": 15000,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "40 cm",
+     "qty": 10,
+     "unitPricePaise": 14500,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "drum-boards"
+  },
+  {
+   "slug": "kraft-paper-container",
+   "name": "Kraft Paper Container",
+   "short": "Kraft paper bowl with a transparent lid.",
+   "description": "Kraft paper containers with transparent lids. Made for takeaway and delivery of salads, rice bowls, noodles and curries.",
+   "rangeText": "750 ml – 1250 ml",
+   "material": "",
+   "shape": "",
+   "logoPrint": false,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 50,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 8,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "750 ml",
+     "sub": "25 oz",
+     "sortOrder": 0
+    },
+    {
+     "label": "1250 ml",
+     "sub": "42 oz",
+     "sortOrder": 1
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "kraft",
+     "sortOrder": 0
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-kraft-closed",
+     "colourKey": "kraft",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-kraft-large",
+     "colourKey": "kraft",
+     "caption": "Kraft container with transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 100
+    },
+    {
+     "url": "hw-kraft-open",
+     "colourKey": "kraft",
+     "caption": "Kraft containers, open",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 101
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "750 ml",
+     "colourKey": "kraft",
+     "sku": "KRAFT-PAPER-CONTAINER-750-ML-KRAFT",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "1250 ml",
+     "colourKey": "kraft",
+     "sku": "KRAFT-PAPER-CONTAINER-1250-ML-KRAFT",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "750 ml",
+     "qty": 50,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "750 ml",
+     "qty": 100,
+     "unitPricePaise": 1100,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "750 ml",
+     "qty": 450,
+     "unitPricePaise": 1080,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "1250 ml",
+     "qty": 50,
+     "unitPricePaise": 1250,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "1250 ml",
+     "qty": 100,
+     "unitPricePaise": 1250,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "1250 ml",
+     "qty": 300,
+     "unitPricePaise": 1225,
+     "freightNcrPaise": null,
+     "freightNorthPaise": null,
+     "freightRestPaise": null,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "paper-containers"
+  },
+  {
+   "slug": "white-paper-container",
+   "name": "White Paper Container",
+   "short": "Clean white container with a transparent lid.",
+   "description": "Clean white paper containers with a transparent lid — for dips, sides, dal, raita, curries, biryani and desserts.",
+   "rangeText": "250 ml – 750 ml",
+   "material": "",
+   "shape": "round",
+   "logoPrint": false,
+   "mixedColours": false,
+   "status": "PUBLISHED",
+   "priceMode": "TIERED",
+   "priceIsSample": false,
+   "flatPricePaise": null,
+   "qtySteps": "",
+   "minQty": 50,
+   "pricesIncludeGst": true,
+   "gstRatePct": 18,
+   "hsnCode": "",
+   "sortOrder": 9,
+   "sku": "",
+   "colourText": "",
+   "specs": "",
+   "features": "",
+   "usage": "",
+   "maxQty": null,
+   "qtyIncrement": 1,
+   "available": true,
+   "featured": false,
+   "bestSeller": false,
+   "seoTitle": "",
+   "seoDescription": "",
+   "weightGrams": null,
+   "cartonQty": null,
+   "shippingNote": "",
+   "sizes": [
+    {
+     "label": "250 ml",
+     "sub": "8 oz",
+     "sortOrder": 0
+    },
+    {
+     "label": "350 ml",
+     "sub": "12 oz",
+     "sortOrder": 1
+    },
+    {
+     "label": "500 ml",
+     "sub": "16 oz",
+     "sortOrder": 2
+    },
+    {
+     "label": "750 ml",
+     "sub": "25 oz",
+     "sortOrder": 3
+    }
+   ],
+   "colours": [
+    {
+     "colourKey": "white",
+     "sortOrder": 0
+    }
+   ],
+   "images": [
+    {
+     "url": "hw-white-closed",
+     "colourKey": "white",
+     "caption": "",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 0
+    },
+    {
+     "url": "hw-white-wide",
+     "colourKey": "white",
+     "caption": "Wide white container with transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 100
+    },
+    {
+     "url": "hw-white-set",
+     "colourKey": "white",
+     "caption": "White containers in different shapes",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 101
+    }
+   ],
+   "variants": [
+    {
+     "sizeLabel": "250 ml",
+     "colourKey": "white",
+     "sku": "WHITE-PAPER-CONTAINER-250-ML-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "350 ml",
+     "colourKey": "white",
+     "sku": "WHITE-PAPER-CONTAINER-350-ML-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "500 ml",
+     "colourKey": "white",
+     "sku": "WHITE-PAPER-CONTAINER-500-ML-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    },
+    {
+     "sizeLabel": "750 ml",
+     "colourKey": "white",
+     "sku": "WHITE-PAPER-CONTAINER-750-ML-WHITE",
+     "active": true,
+     "trackStock": true,
+     "stock": 5000,
+     "lowStockAt": 0,
+     "pricePaise": null,
+     "minQty": null,
+     "maxQty": null,
+     "imageUrl": "",
+     "attrs": ""
+    }
+   ],
+   "tiers": [
+    {
+     "sizeLabel": "250 ml",
+     "qty": 50,
+     "unitPricePaise": 500,
+     "freightNcrPaise": 100,
+     "freightNorthPaise": 125,
+     "freightRestPaise": 175,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "250 ml",
+     "qty": 100,
+     "unitPricePaise": 500,
+     "freightNcrPaise": 100,
+     "freightNorthPaise": 125,
+     "freightRestPaise": 175,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "250 ml",
+     "qty": 1000,
+     "unitPricePaise": 475,
+     "freightNcrPaise": 50,
+     "freightNorthPaise": 70,
+     "freightRestPaise": 100,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "350 ml",
+     "qty": 50,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 100,
+     "freightNorthPaise": 125,
+     "freightRestPaise": 175,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "350 ml",
+     "qty": 100,
+     "unitPricePaise": 550,
+     "freightNcrPaise": 100,
+     "freightNorthPaise": 125,
+     "freightRestPaise": 175,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "350 ml",
+     "qty": 1000,
+     "unitPricePaise": 525,
+     "freightNcrPaise": 50,
+     "freightNorthPaise": 70,
+     "freightRestPaise": 100,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "500 ml",
+     "qty": 50,
+     "unitPricePaise": 610,
+     "freightNcrPaise": 150,
+     "freightNorthPaise": 250,
+     "freightRestPaise": 350,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "500 ml",
+     "qty": 100,
+     "unitPricePaise": 610,
+     "freightNcrPaise": 150,
+     "freightNorthPaise": 250,
+     "freightRestPaise": 350,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "750 ml",
+     "qty": 50,
+     "unitPricePaise": 760,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 380,
+     "freightRestPaise": 520,
+     "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "750 ml",
+     "qty": 100,
+     "unitPricePaise": 760,
+     "freightNcrPaise": 200,
+     "freightNorthPaise": 380,
+     "freightRestPaise": 520,
+     "logoPricePaise": null
+    }
+   ],
+   "category": "paper-containers"
+  }
+ ],
+ "settings": {
+  "business": {
+   "legalName": "Shree Balaji Agro Industries",
+   "brand": "HAWK Bakery & Food Packaging",
+   "address": "Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)",
+   "phone": "+91 98118 64847",
+   "email": "balajiagroinds@gmail.com",
+   "gstin": "",
+   "state": "Haryana",
+   "stateCode": ""
+  },
+  "payments": {
+   "COD": {
+    "enabled": true,
+    "label": "Pay on delivery"
+   },
+   "BANK_TRANSFER": {
+    "enabled": false,
+    "label": "Bank transfer (NEFT / RTGS / IMPS)",
+    "details": ""
+   },
+   "RAZORPAY": {
+    "enabled": false,
+    "label": "UPI, cards & net banking (Razorpay)"
+   }
+  },
+  "orders": {
+   "requireVerifiedEmail": true,
+   "shippingNote": "Delivery cost depends on your city and order size. We confirm it with you before dispatch.",
+   "pendingPaymentHoldHours": 24,
+   "invoicePrefix": "HAWK"
+  },
+  "shipping": {
+   "mode": "ZONE",
+   "fixedPaise": 0,
+   "freeAbovePaise": 0,
+   "manualAbovePaise": 0,
+   "locations": [],
+   "ncrCities": [
+    "Gurugram",
+    "Gurgaon",
+    "Faridabad",
+    "Noida",
+    "Greater Noida",
+    "Ghaziabad",
+    "Gautam Buddha Nagar"
+   ],
+   "couriers": [],
+   "estimate": "",
+   "note": ""
+  }
+ }
+}

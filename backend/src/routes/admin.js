@@ -102,7 +102,7 @@ async function allSettings() {
 }
 admin.get("/settings", requireAdmin("settings:read"), h(async (_req, res) => {
   res.json({ settings: await allSettings(), defaults: { theme: DEFAULT_THEME }, roles: Object.keys(PERMS).map(r => ({ id: r, label: ROLE_LABEL[r], perms: PERMS[r] })), allPerms: ALL_PERMS,
-    env: { smtp: smtpConfigured(), mailSource: mailSource(), razorpay: razorpayConfigured(), razorpayWebhook: !!process.env.RAZORPAY_WEBHOOK_SECRET, publicUrl: process.env.PUBLIC_URL || "", settingsKey: !!process.env.SETTINGS_KEY } });
+    env: { smtp: smtpConfigured(), mailSource: mailSource(), razorpay: razorpayConfigured(), razorpayWebhook: !!process.env.RAZORPAY_WEBHOOK_SECRET, publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "", settingsKey: !!process.env.SETTINGS_KEY } });
 }));
 admin.put("/settings/:key", requireAdmin("settings:write"), h(async (req, res) => {
   const k = req.params.key, s = SCHEMAS[k]; if (!s) throw notFound("Unknown setting");

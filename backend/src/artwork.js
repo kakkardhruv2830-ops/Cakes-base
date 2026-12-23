@@ -13,9 +13,9 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
-import { getSetting } from "./core.js";
+import { DATA_DIR, getSetting } from "./core.js";
 
-export const PRIVATE_DIR = path.resolve(import.meta.dirname, "../private");
+export const PRIVATE_DIR = path.join(DATA_DIR, "private");
 export const ART_DIR = path.join(PRIVATE_DIR, "artwork");
 export const CUSTOM_DIR = path.join(PRIVATE_DIR, "custom");
 mkdirSync(ART_DIR, { recursive: true }); mkdirSync(CUSTOM_DIR, { recursive: true });
