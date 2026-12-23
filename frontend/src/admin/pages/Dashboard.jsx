@@ -2,7 +2,7 @@ import { hasSize } from "../../size.js";
 import { useMemo, useState } from "react";
 import { ROOT } from "../../api.js";
 import { useAdmin, qs, setQs, rs, rs0, num, dd } from "../ctx.js";
-import { Card, Change, Ico, L, RangePick, Skel, ErrorBox, Empty, Stage, Pay, Thumb, useLoad } from "../ui.jsx";
+import { Card, Change, Ico, L, RangePick, Skel, ErrorBox, Empty, Stage, NewBadge, Pay, Thumb, useLoad } from "../ui.jsx";
 
 /* Dashboard: KPI cards, revenue & orders chart, order status, recent orders, low stock, best sellers,
    sales by category and the sales report. Every figure comes from /api/admin/dashboard (Asia/Kolkata days, INR). */
@@ -73,7 +73,7 @@ export function Dashboard() {
             <tbody>{d.recent.map(o => <tr key={o.id}>
               <td><L to={`/orders?q=${o.number}&open=${o.id}`} className="ad-strong">{o.number}</L></td>
               <td>{o.customer}<small>{o.items} item{o.items > 1 ? "s" : ""}</small></td>
-              <td className="nw">{dd(o.placedAt)}</td><td className="num">{rs(o.total)}</td><td><Pay m={o.paymentMethod} s={o.paymentStatus} /></td><td><Stage s={o.stage} /></td></tr>)}</tbody>
+              <td className="nw">{dd(o.placedAt)}</td><td className="num">{rs(o.total)}</td><td><Pay m={o.paymentMethod} s={o.paymentStatus} /></td><td><span className="ad-stcell"><Stage s={o.stage} />{o.isNew && <NewBadge />}</span></td></tr>)}</tbody>
           </table></div>}
       </Card>
       <Card title="Low Stock *Products*" actions={<L to="/inventory?stock=low" className="ad-btn ghost sm">View inventory</L>}>
@@ -90,7 +90,7 @@ export function Dashboard() {
         {!d ? <Skel rows={3} /> : <div className="ad-mini">
           <L to="/orders?range=today"><small>Today’s orders</small><b>{num(d.stats.todayOrders)}</b></L>
           <L to="/orders?tab=IN_PROGRESS"><small>Awaiting dispatch</small><b>{num(d.stats.awaitingDispatch)}</b></L>
-          <L to="/orders?tab=NEW"><small>New orders</small><b>{num(d.stats.pending)}</b></L>
+          <L to="/orders?tab=NEW"><small>New orders (24 hours)</small><b>{num(d.stats.pending)}</b></L>
           <L to="/orders?tab=DELIVERED"><small>Delivered</small><b>{num(d.stats.delivered)}</b></L>
           <L to="/inventory?stock=low"><small>Low-stock variants</small><b>{num(d.stats.lowStock)}</b></L>
           <L to="/inventory?stock=out"><small>Out-of-stock variants</small><b>{num(d.stats.outOfStock)}</b></L>
@@ -167,7 +167,7 @@ function TrendChart({ trend }) {
 const niceMax = v => { if (v <= 0) return 1000; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
 const short = v => v >= 1e7 ? `₹${+(v / 1e7).toFixed(1)}Cr` : v >= 1e5 ? `₹${+(v / 1e5).toFixed(1)}L` : v >= 1e3 ? `₹${+(v / 1e3).toFixed(1)}k` : `₹${Math.round(v)}`;
 
-const DONUT = [["NEW", "New", "#8a6fb0"], ["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
+const DONUT = [["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
 function Donut({ status }) {
   const total = DONUT.reduce((s, [k]) => s + (status[k] || 0), 0);
   if (!total) return <Empty icon="orders" title="No orders in this range" />;

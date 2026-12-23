@@ -294,7 +294,7 @@ function Email({ s, reload }) {
 /* ---------- email templates: a switch and a preview for each type ---------- */
 const MAILS = [
   ["order_confirmed", "Order Confirmed", "orders", "When an order is placed. The PDF invoice is attached once it is issued."],
-  ["order_in_progress", "Order In Progress", "loader", "When you mark a new order In progress."],
+  ["order_in_progress", "Order In Progress", "loader", "Not sent automatically: new orders move to In Progress on their own."],
   ["order_out_for_delivery", "Order Dispatched", "truck", "When you mark the order Dispatched."],
   ["order_delivered", "Order Delivered", "ok", "When you mark the order Delivered."],
 ];

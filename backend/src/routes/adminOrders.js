@@ -4,7 +4,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { bad, db, h, logActivity, notFound, parse, rupees } from "../core.js";
 import { ADMIN_ROLES, dropSessions, requireAdmin } from "../auth.js";
-import { addCharge, allowedNext, changeStatus, GROUP, paidOf, PRIMARY, PRIMARY_TO, primaryNext, recordPayment, recordRefund, setFreight, STATUSES, designOf } from "../orders.js";
+import { addCharge, allowedNext, changeStatus, GROUP, isNew, newWhere, paidOf, PRIMARY, PRIMARY_TO, primaryNext, recordPayment, recordRefund, setFreight, STATUSES, designOf } from "../orders.js";
 import { supportView } from "../support.js";
 import { artSummaries } from "./customize.js";
 import { thumbs } from "../catalog.js";
@@ -18,6 +18,7 @@ const SORTS = { date: "placedAt", total: "totalPaise", freight: "shippingPaise",
 
 function orderWhere(q, { skipTab } = {}) {
   const w = { AND: [] };
+  if (!skipTab && q.tab === "NEW") w.AND.push(newWhere());
   if (!skipTab && q.tab && GROUP[q.tab]) w.AND.push({ status: { in: GROUP[q.tab] } });
   if (q.status && STATUSES.includes(q.status)) w.AND.push({ status: q.status });
   /* payment filter: by how the customer pays (COD, QR), or by payment status */
@@ -37,7 +38,7 @@ const row = (o, paid) => ({
   /* the stored subtotal holds the printing charge too: shown apart, so subtotal + logo = the stored subtotal (never counted twice) */
   logo: money(o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)), productSubtotal: money(o.subtotalPaise - o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)),
   freight: money(o.shippingPaise), freightPending: o.freightStatus === "PENDING", tax: money(o.taxPaise), taxAdded: money(o.taxAddedPaise), total: money(o.totalPaise),
-  paid: money(paid ?? 0), paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, status: o.status, stage: PRIMARY[o.status], containsSample: o.containsSample,
+  paid: money(paid ?? 0), paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, status: o.status, stage: PRIMARY[o.status], isNew: isNew(o), containsSample: o.containsSample,
   invoice: o.invoice ? { id: o.invoice.id, number: o.invoice.number, issuedAt: o.invoice.issuedAt, sentAt: o.invoice.sentAt, sentTo: o.invoice.sentTo, emailStatus: o.invoice.emailStatus, sendCount: o.invoice.sendCount } : null,
 });
 async function paidMap(ids) {
@@ -50,10 +51,10 @@ orders.get("/orders", requireAdmin("orders:read"), h(async (req, res) => {
   const size = [10, 25, 50, 100].includes(+req.query.size) ? +req.query.size : 10, page = Math.max(1, +req.query.page || 1);
   const [field, dir] = String(req.query.sort || "date:desc").split(":");
   const where = orderWhere(req.query), base = orderWhere(req.query, { skipTab: true });
-  const [total, os, ...tabs] = await Promise.all([db.order.count({ where }),
+  const [total, os, fresh, ...tabs] = await Promise.all([db.order.count({ where }),
     db.order.findMany({ where, include: { user: true, items: true, invoice: { select: { id: true, number: true, issuedAt: true, sentAt: true, sentTo: true, emailStatus: true, sendCount: true } } },
       orderBy: { [SORTS[field] || "placedAt"]: dir === "asc" ? "asc" : "desc" }, skip: (page - 1) * size, take: size }),
-    db.order.count({ where: base }), ...Object.values(GROUP).map(st => db.order.count({ where: { AND: [...base.AND, { status: { in: st } }] } }))]);
+    db.order.count({ where: { AND: [...base.AND, newWhere()] } }), db.order.count({ where: base }), ...Object.values(GROUP).map(st => db.order.count({ where: { AND: [...base.AND, { status: { in: st } }] } }))]);
   /* totals of every order that matches the filters (all pages), from the stored amounts */
   const [sum, logoSum] = await Promise.all([db.order.aggregate({ where, _sum: { subtotalPaise: true, shippingPaise: true, totalPaise: true } }),
     db.orderItem.aggregate({ where: { order: where }, _sum: { logoPaise: true } })]);
@@ -61,7 +62,7 @@ orders.get("/orders", requireAdmin("orders:read"), h(async (req, res) => {
   const totals = { count: total, subtotal: money(sub - logo), freight: money(sum._sum.shippingPaise || 0), logo: money(logo), total: money(sum._sum.totalPaise || 0) };
   const pm = await paidMap(os.map(o => o.id));
   res.json({ orders: os.map(o => row(o, pm[o.id])), totals, total, page, size, pages: Math.max(1, Math.ceil(total / size)),
-    tabs: { ALL: tabs[0], ...Object.fromEntries(Object.keys(GROUP).map((k, i) => [k, tabs[i + 1]])) } });
+    tabs: { ALL: tabs[0], NEW: fresh, ...Object.fromEntries(Object.keys(GROUP).map((k, i) => [k, tabs[i + 1]])) } });
 }));
 
 orders.get(["/orders/export.csv", "/orders/export.xlsx"], requireAdmin("orders:read"), h(async (req, res) => {

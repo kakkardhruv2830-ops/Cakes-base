@@ -64,9 +64,10 @@ export const Card = ({ title, actions, children, className = "", pad = true, ...
 );
 
 /* ---------- status pills ---------- */
-/* order stages (owner, 23 Dec 2026): New → In Progress → Dispatched → Delivered, or Cancelled */
-export const STAGE = { NEW: ["New", "gold", "bell"], IN_PROGRESS: ["In Progress", "amber", "loader"], DISPATCHED: ["Dispatched", "blue", "truck"], DELIVERED: ["Delivered", "green", "ok"], CANCELLED: ["Cancelled", "red", "ban"] };
+/* order stages (owner, 23 Dec 2026): In Progress → Dispatched → Delivered, or Cancelled; orders of the last 24 hours also get a New badge */
+export const STAGE = { IN_PROGRESS: ["In Progress", "amber", "loader"], DISPATCHED: ["Dispatched", "blue", "truck"], DELIVERED: ["Delivered", "green", "ok"], CANCELLED: ["Cancelled", "red", "ban"] };
 export const Stage = ({ s }) => { const [l, c, i] = STAGE[s] || [s, "grey", "info"]; return <span className={`ad-pill ${c}`}><Ico n={i} s={14} w={2} />{l}</span>; };
+export const NewBadge = () => <span className="ad-pill ad-new">New</span>;
 /* payment badge shows how the customer pays: COD, or paid by QR (UPI) */
 export const payBadge = (m, s) => {
   if (s === "REFUNDED") return ["Refunded", "blue"];

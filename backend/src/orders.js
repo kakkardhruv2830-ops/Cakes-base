@@ -18,12 +18,17 @@ import { invoicePdf, issueInvoice } from "./invoice.js";
 
 export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT", "DELIVERED", "CANCELLED"];
 export const PAY_STATUSES = ["UNPAID", "PENDING", "PARTIAL", "PAID", "FAILED", "REFUNDED"];
-/* the stages the admin works with (owner, 23 Dec 2026): New → In Progress → Dispatched → Delivered, or Cancelled.
-   An order stays New until an admin moves it, however it is paid: a paid order is CONFIRMED by the payment, not by us.
+/* the stages the admin works with (owner, 23 Dec 2026): In Progress → Dispatched → Delivered, or Cancelled.
+   A placed order is In Progress for the admin at once, with a "New" badge for a day (isNew). The customer sees
+   "Order placed" (PENDING, CONFIRMED) for two minutes first, until autoProgress moves the order to PROCESSING.
    The detailed statuses stay underneath; an older order that was In Transit counts as Dispatched. */
-export const PRIMARY = { PENDING: "NEW", CONFIRMED: "NEW", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", IN_TRANSIT: "DISPATCHED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
+export const PRIMARY = { PENDING: "IN_PROGRESS", CONFIRMED: "IN_PROGRESS", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", IN_TRANSIT: "DISPATCHED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
 export const PRIMARY_TO = { IN_PROGRESS: "PROCESSING", DISPATCHED: "SHIPPED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
-export const GROUP = { NEW: ["PENDING", "CONFIRMED"], IN_PROGRESS: ["PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED", "IN_TRANSIT"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
+export const GROUP = { IN_PROGRESS: ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED", "IN_TRANSIT"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
+/* the "New" badge and the New tab: orders placed in the last 24 hours, unless cancelled */
+export const NEW_MS = 24 * 36e5;
+export const isNew = o => o.status !== "CANCELLED" && Date.now() - o.placedAt.getTime() < NEW_MS;
+export const newWhere = () => ({ status: { not: "CANCELLED" }, placedAt: { gt: new Date(Date.now() - NEW_MS) } });
 export const ACTIVE = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT"];
 const NEXT = {
   PENDING: ["CONFIRMED", "PROCESSING", "SHIPPED", "CANCELLED"], CONFIRMED: ["PROCESSING", "PACKED", "SHIPPED", "CANCELLED"], PROCESSING: ["PACKED", "SHIPPED", "CANCELLED"],
@@ -247,6 +252,19 @@ export async function addCharge(orderId, { amountPaise, note }, adminId) {
     html: layout(`An additional charge was added to order ${r.number}`, `<p>${esc(note)}: <b>${rupees(amountPaise)}</b>.</p><p>New order total: <b>${rupees(r.totalPaise)}</b>.</p>`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
     text: `Additional charge on order ${r.number}: ${rupees(amountPaise)} (${note}). New total ${rupees(r.totalPaise)}.` });
   return { order: r, emailStatus: mail.status };
+}
+
+/* a new order moves to In Progress by itself two minutes after it is placed (owner, 23 Dec 2026).
+   Only orders that are ready to be worked on: pay on delivery / bank transfer, or already paid. An online order
+   still waiting for its payment stays as it is. No email: the customer already has the order confirmation. */
+export const AUTO_PROGRESS_MS = 2 * 6e4;
+export async function autoProgress() {
+  const due = await db.order.findMany({ where: { status: { in: ["PENDING", "CONFIRMED"] }, placedAt: { lte: new Date(Date.now() - AUTO_PROGRESS_MS) },
+    OR: [{ paymentMethod: { in: ["COD", "BANK_TRANSFER"] } }, { paymentStatus: "PAID" }] }, select: { id: true } });
+  for (const { id } of due) await db.$transaction(async tx => {
+    const n = await tx.order.updateMany({ where: { id, status: { in: ["PENDING", "CONFIRMED"] } }, data: { status: "PROCESSING" } });
+    if (n.count) await tx.orderStatusHistory.create({ data: { orderId: id, status: "PROCESSING", note: "Moved to In Progress automatically" } });
+  });
 }
 
 /* cancel online-payment orders that were never paid (runs every 15 minutes) */

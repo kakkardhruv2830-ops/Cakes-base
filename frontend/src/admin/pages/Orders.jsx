@@ -2,7 +2,7 @@ import { hasSize } from "../../size.js";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../../api.js";
 import { useAdmin, qs, setQs, rs, num, dd, dt, tm, fileUrl, go } from "../ctx.js";
-import { Btn, Empty, ErrorBox, Field, Ico, L, Menu, Modal, PageHead, Pager, Pay, RangePick, Search, Skel, Stage, STAGE, Thumb, useDebounced, useLoad } from "../ui.jsx";
+import { Btn, Empty, ErrorBox, Field, Ico, L, Menu, Modal, NewBadge, PageHead, Pager, Pay, RangePick, Search, Skel, Stage, STAGE, Thumb, useDebounced, useLoad } from "../ui.jsx";
 import { InvoiceModal } from "./InvoiceModal.jsx";
 import { apiUrl } from "../../api.js";
 
@@ -33,6 +33,7 @@ function Orders() {
   const q0 = qs();
   const [f, setF] = useState({ tab: q0.tab || "", q: q0.q || "", range: q0.range || "", from: q0.from || "", to: q0.to || "", payment: q0.payment || "", sort: q0.sort || "date:desc", page: +q0.page || 1, size: +q0.size || 10 });
   const [open, setOpen] = useState(q0.open ? +q0.open : null);
+  const [chg, setChg] = useState(null); /* status picked in the list: { o, to } */
   const dq = useDebounced(f.q, 300);
   /* a custom range is sent once both dates are picked */
   const custom = f.range === "custom", rangeQ = custom ? (f.from && f.to ? { range: "custom", from: f.from, to: f.to } : {}) : { range: f.range };
@@ -97,10 +98,10 @@ function Orders() {
                 <td className="num">{o.freightPending ? <span className="ad-pill amber">To quote</span> : rs(o.freight)}</td>
                 <td className="num">{rs(o.logo)}</td>
                 <td className="num"><b>{rs(o.total)}</b></td>
-                <td><Stage s={o.stage} /></td>
+                <td><span className="ad-stcell"><StageSelect o={o} pick={to => setChg({ o, to })} />{o.isNew && <NewBadge />}</span></td>
               </tr>
               <tr className="ad-exp" id={`od-${o.id}`}><td colSpan={9} className="ad-exp-c" style={open === o.id ? undefined : { borderBottom: 0 }}>
-                <div className={`ad-exp-in${open === o.id ? " on" : ""}`}><div>{open === o.id && <OrderDetail id={o.id} onChange={reload} />}</div></div>
+                <div className={`ad-exp-in${open === o.id ? " on" : ""}`}><div>{open === o.id && <OrderDetail id={o.id} status={o.status} onChange={reload} />}</div></div>
               </td></tr>
             </Fragment>)}</tbody>
             <tfoot><tr className="ad-otot" aria-label={`Totals of ${num(t.count)} matching orders`}>
@@ -112,11 +113,12 @@ function Orders() {
         <Pager page={d.page} pages={d.pages} total={d.total} size={d.size} noun="orders" onPage={p => set({ page: p })} onSize={s => set({ size: s })} />
       </>}
     </div>
+    {chg && <StageDialog o={chg.o} to={chg.to} close={() => setChg(null)} done={reload} />}
   </>;
 }
 
 /* ---------- status changes (with the dispatch form for "Dispatched") ---------- */
-/* New → In Progress → Dispatched → Delivered (a new order stays New until an admin moves it; owner, 23 Dec 2026) */
+/* In Progress → Dispatched → Delivered (a placed order is In Progress at once; owner, 23 Dec 2026) */
 function StageDialog({ o, to, close, done }) {
   const { call, notify } = useAdmin();
   const [site] = useState(() => api("site").catch(() => null));
@@ -134,8 +136,7 @@ function StageDialog({ o, to, close, done }) {
       notify(r.message); close(); done();
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
-  const T = { IN_PROGRESS: ["Mark as in progress", "You have started on this order. The customer sees In progress and gets the “being prepared” email if it is switched on in Settings."],
-    DISPATCHED: ["Mark as dispatched", "The parcel has left the factory. Stock is deducted once, now. The customer sees Dispatched and gets an email with the courier details you add."],
+  const T = { DISPATCHED: ["Mark as dispatched", "The parcel has left the factory. Stock is deducted once, now. The customer sees Dispatched and gets an email with the courier details you add."],
     DELIVERED: ["Mark as delivered", "The order is complete."], CANCELLED: ["Cancel order", "Reserved stock goes back on sale. Payments already received are not refunded automatically — record a refund separately."] }[to];
   return <Modal title={`${T[0]} · ${o.number}`} sub={T[1]} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Back</Btn><Btn kind={to === "CANCELLED" ? "danger" : "primary"} icon={to === "DISPATCHED" ? "truck" : to === "CANCELLED" ? "ban" : "check"} busy={busy} onClick={go}>{T[0]}</Btn></>}>
     {err && <p className="ad-err" role="alert">{err}</p>}
@@ -204,11 +205,13 @@ function SendInvoice({ o, close, done }) {
   </Modal>;
 }
 /* ---------- expanded order: items · customer & delivery · summary ---------- */
-function OrderDetail({ id, onChange }) {
+function OrderDetail({ id, status, onChange }) {
   const { can } = useAdmin();
   const [d, reload, err] = useLoad(`orders/${id}`);
   const [dlg, setDlg] = useState(null);
   const done = () => { reload(); onChange?.(); };
+  /* the status was changed from the list while these details are open */
+  useEffect(() => { if (d && status && d.order.status !== status) reload(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   if (err) return <div className="ad-odet"><ErrorBox e={err} retry={reload} /></div>;
   if (!d) return <div className="ad-odet"><section><Skel rows={4} /></section><section><Skel rows={4} /></section><section><Skel rows={4} /></section></div>;
   const o = d.order, a = o.shippingAddress || {}, b = o.billingAddress || {};
@@ -245,7 +248,7 @@ function OrderDetail({ id, onChange }) {
       </div>
       <h3 style={{ marginTop: 16 }}>Order History</h3>
       <ol className="ad-timeline">{o.timeline.map((t, k) => {
-        const label = t.status === "PENDING" ? "Order placed" : STAGE[t.stage]?.[0] || t.status.charAt(0) + t.status.slice(1).toLowerCase();
+        const label = t.status === "PENDING" ? "Order placed" : t.status === "CONFIRMED" ? "Confirmed" : STAGE[t.stage]?.[0] || t.status.charAt(0) + t.status.slice(1).toLowerCase();
         const note = t.note && t.note !== "Order placed" ? t.note : "";
         /* a later entry with the same status (freight, payment, refund) is headed by its note, not the status again */
         const repeat = k > 0 && o.timeline[k - 1].status === t.status && note;
@@ -284,7 +287,7 @@ function OrderDetail({ id, onChange }) {
         {o.stage !== "CANCELLED" && o.freightLocked && <Btn kind="ghost sm" icon="plus" onClick={() => setDlg("charge")}>Add charge</Btn>}
       </div>}
     </section>
-    {["IN_PROGRESS", "DISPATCHED", "DELIVERED", "CANCELLED"].includes(dlg) && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
+    {["DISPATCHED", "DELIVERED", "CANCELLED"].includes(dlg) && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
     {dlg === "freight" && <MoneyDialog o={o} kind="freight" close={() => setDlg(null)} done={done} />}
     {dlg === "payment" && <MoneyDialog o={o} kind="payment" close={() => setDlg(null)} done={done} />}
     {dlg === "refund" && <MoneyDialog o={o} kind="refund" close={() => setDlg(null)} done={done} />}
@@ -293,8 +296,20 @@ function OrderDetail({ id, onChange }) {
   </div>;
 }
 
-/* Update status: the next steps this order can take (New → In Progress → Dispatched → Delivered, or Cancelled) */
-const nextOf = s => (["PENDING", "CONFIRMED"].includes(s) ? ["IN_PROGRESS", "DISPATCHED", "CANCELLED"] : ["PROCESSING", "PACKED"].includes(s) ? ["DISPATCHED", "CANCELLED"] : ["SHIPPED", "IN_TRANSIT"].includes(s) ? ["DELIVERED"] : []);
+/* Update status: the next steps this order can take (In Progress → Dispatched → Delivered, or Cancelled) */
+const nextOf = s => (["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(s) ? ["DISPATCHED", "CANCELLED"] : ["SHIPPED", "IN_TRANSIT"].includes(s) ? ["DELIVERED"] : []);
+/* status dropdown in the orders list: always In Progress, Dispatched and Delivered (owner, 23 Dec 2026). Steps the order cannot
+   move to now are greyed out; cancelling is in the order details. Every choice is confirmed in StageDialog. */
+const PICK = ["IN_PROGRESS", "DISPATCHED", "DELIVERED"];
+function StageSelect({ o, pick }) {
+  const { can } = useAdmin();
+  const opts = nextOf(o.status);
+  if (!can("orders:write") || !opts.length) return <Stage s={o.stage} />;
+  return <label className={`ad-stsel ${STAGE[o.stage][1]}`} onClick={e => e.stopPropagation()}><span className="ad-sr">Change status of {o.number}</span>
+    <select value={o.stage} onChange={e => pick(e.target.value)}>
+      {PICK.map(s => <option key={s} value={s} disabled={s !== o.stage && !opts.includes(s)}>{STAGE[s][0]}</option>)}
+    </select></label>;
+}
 function UpdateStatus({ o, pick }) {
   const opts = nextOf(o.status);
   if (!opts.length) return null;

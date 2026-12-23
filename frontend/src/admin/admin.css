@@ -444,6 +444,11 @@ a.ad-kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgba
 @media (min-width: 900px) { .ad-only-m { display: none !important; } .ad-only-d { display: block; } }
 .ad-stsel { position: relative; }
 .ad-stsel select { min-height: 36px !important; padding: 4px 30px 4px 12px !important; border-radius: 99px !important; font-size: 13px; font-weight: 650; width: auto !important; border: 0 !important; }
+.ad-stcell { display: inline-flex; align-items: center; gap: 6px; }
+.ad-pill.ad-new { background: var(--g); color: #fff; }
+.ad-stsel option { background: var(--card); color: var(--ink); font-weight: 500; }
+.ad-stsel option:disabled { color: #a9a99f; }
+@media (pointer: coarse), (max-width: 767px) { .ad-stsel select { min-height: 44px !important; } }
 .ad-stsel.amber select { background-color: var(--amber-s); color: var(--amber); }
 .ad-stsel.blue select { background-color: var(--blue-s); color: var(--blue); }
 .ad-stsel.green select { background-color: var(--green-s); color: var(--green); }

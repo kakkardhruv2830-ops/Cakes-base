@@ -35,6 +35,13 @@ export function Track({ number }) {
     document.addEventListener("visibilitychange", vis);
     return () => { live = false; document.removeEventListener("visibilitychange", vis); };
   }, [number]);
+  /* a just-placed order moves to In Progress by itself after two minutes: show it without a reload */
+  const waiting = ["PENDING", "CONFIRMED"].includes(o?.status);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => document.visibilityState === "visible" && api(`orders/${encodeURIComponent(number)}`).then(r => setO(r.order)).catch(() => {}), 15e3);
+    return () => clearInterval(t);
+  }, [number, waiting]);
 
   const head = (
     <header className="tk-hero">
