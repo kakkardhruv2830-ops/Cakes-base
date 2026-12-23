@@ -26,7 +26,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
   const [active, awaitingDispatch, delivered, todayOrders, monthOrders, lastMonthOrders, revMonth, revLast, revAll, products, productsNew, customers, customersNew,
     variants, recent, rangeOrders, pending, freightPending] = await Promise.all([
     db.order.count({ where: { status: { in: ACTIVE } } }),
-    db.order.count({ where: { status: { in: ["CONFIRMED", "PROCESSING", "PACKED"] } } }),
+    db.order.count({ where: { status: { in: GROUP.IN_PROGRESS } } }),
     db.order.count({ where: { status: "DELIVERED" } }),
     db.order.count({ where: { placedAt: { gte: istDayStart(todayKey()) } } }),
     db.order.count({ where: { placedAt: { gte: m0 } } }),
@@ -37,7 +37,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
     db.productVariant.findMany({ where: tracked, include: { product: { select: { id: true, name: true, images: { orderBy: { sortOrder: "asc" }, take: 1 } } } } }),
     db.order.findMany({ take: 6, orderBy: { placedAt: "desc" }, include: { user: true, _count: { select: { items: true } } } }),
     db.order.findMany({ where: { placedAt: { gte: r.from, lte: r.to } }, include: { items: true } }),
-    db.order.count({ where: { status: "PENDING" } }), db.order.count({ where: { freightStatus: "PENDING", status: { not: "CANCELLED" } } }),
+    db.order.count({ where: { status: { in: GROUP.NEW } } }), db.order.count({ where: { freightStatus: "PENDING", status: { not: "CANCELLED" } } }),
   ]);
   const avail = v => v.stock - v.reserved;
   const low = variants.filter(v => avail(v) > 0 && avail(v) <= v.lowStockAt), out = variants.filter(v => avail(v) <= 0);
@@ -50,7 +50,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
   const trend = days.map(d => ({ ...byDay[d], revenue: money(byDay[d].revenue) }));
 
   /* status distribution, best sellers and categories for orders placed in the range (cancelled orders excluded from sales) */
-  const status = { IN_PROGRESS: 0, DISPATCHED: 0, DELIVERED: 0, CANCELLED: 0 };
+  const status = { NEW: 0, IN_PROGRESS: 0, DISPATCHED: 0, DELIVERED: 0, CANCELLED: 0 };
   for (const o of rangeOrders) status[PRIMARY[o.status]]++;
   const live = rangeOrders.filter(o => o.status !== "CANCELLED");
   const prodIds = [...new Set(live.flatMap(o => o.items.map(i => i.productId)).filter(Boolean))];
@@ -106,10 +106,10 @@ dashboard.get("/notifications", requireAdmin(), h(async (req, res) => {
   const can = p => ["*", p].some(x => req.perms.includes(x));
   const items = [];
   if (can("orders:read")) {
-    const [pending, freight, dispatch] = await Promise.all([db.order.count({ where: { status: "PENDING" } }), db.order.count({ where: { freightStatus: "PENDING", status: { not: "CANCELLED" } } }),
-      db.order.count({ where: { status: { in: ["CONFIRMED", "PROCESSING", "PACKED"] } } })]);
-    if (pending) items.push({ kind: "orders", text: `${pending} new order${pending > 1 ? "s" : ""} awaiting confirmation`, link: "/orders?tab=IN_PROGRESS" });
-    if (freight) items.push({ kind: "freight", text: `${freight} order${freight > 1 ? "s need" : " needs"} a freight quote`, link: "/orders?tab=IN_PROGRESS" });
+    const [pending, freight, dispatch] = await Promise.all([db.order.count({ where: { status: { in: GROUP.NEW } } }), db.order.count({ where: { freightStatus: "PENDING", status: { not: "CANCELLED" } } }),
+      db.order.count({ where: { status: { in: GROUP.IN_PROGRESS } } })]);
+    if (pending) items.push({ kind: "orders", text: `${pending} new order${pending > 1 ? "s" : ""} to start on`, link: "/orders?tab=NEW" });
+    if (freight) items.push({ kind: "freight", text: `${freight} order${freight > 1 ? "s need" : " needs"} a freight quote`, link: "/orders" });
     res.locals.badge = pending + dispatch;
   }
   if (can("inventory:read")) {

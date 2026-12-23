@@ -15,10 +15,10 @@ const day = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short", day
 const short = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
 const full = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
 
-const RANK = { PENDING: 0, CONFIRMED: 1, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 2, DELIVERED: 3 };
+const RANK = { PENDING: 0, CONFIRMED: 0, PROCESSING: 1, PACKED: 1, SHIPPED: 2, IN_TRANSIT: 2, DELIVERED: 3 };
 const STAGES = [
-  ["Order Placed", PackageIco, ["PENDING"], () => "We've received your order.", ""],
-  ["In Progress", PackageIco, ["CONFIRMED", "PROCESSING", "PACKED"], s => (s === "PACKED" ? "Your order is packed and ready to leave." : s === "PENDING" ? "Waiting for our team to start preparing your order." : "Your order is being prepared and packed."), "Preparation has not started yet"],
+  ["Order Placed", PackageIco, ["PENDING", "CONFIRMED"], () => "We've received your order.", ""],
+  ["In Progress", PackageIco, ["PROCESSING", "PACKED"], s => (s === "PACKED" ? "Your order is packed and ready to leave." : ["PENDING", "CONFIRMED"].includes(s) ? "Waiting for our team to start preparing your order." : "Your order is being prepared and packed."), "Preparation has not started yet"],
   ["Dispatched", Truck, ["SHIPPED", "IN_TRANSIT"], () => "Your order has left our factory and is on its way to you.", "Yet to be dispatched"],
   ["Delivered", CheckCircle, ["DELIVERED"], () => "Your order has been delivered.", "Yet to be delivered"],
 ];

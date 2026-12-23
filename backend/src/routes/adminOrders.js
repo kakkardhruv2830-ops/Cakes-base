@@ -116,8 +116,7 @@ orders.post("/orders/:id/support/:rid/resolve", requireAdmin("orders:write"), h(
 orders.post("/orders/:id/stage", requireAdmin("orders:write"), h(async (req, res) => {
   const b = parse(z.object({ stage: z.enum(Object.keys(PRIMARY_TO)), note: z.string().trim().max(500).optional(), dispatch: dispatchSchema.optional() }), req.body);
   const o = await db.order.findUnique({ where: { id: id(req) } }); if (!o) throw notFound("Order not found");
-  let target = PRIMARY_TO[b.stage];
-  if (b.stage === "IN_PROGRESS" && o.status === "PENDING") target = "PROCESSING";
+  const target = PRIMARY_TO[b.stage];
   const r = await changeStatus(o.id, target, b.note, req.user.id, b.dispatch);
   await logActivity(req, "order.status", "order", o.id, { from: o.status, to: target, dispatch: b.dispatch ? { carrier: b.dispatch.carrier, number: b.dispatch.number } : undefined });
   res.json({ ok: true, status: r.status, stage: PRIMARY[r.status], emailStatus: r.emailStatus, message: `Order ${o.number} is now ${b.stage.replace("_", " ").toLowerCase()}${r.emailStatus ? ` — ${mailNote(r.emailStatus)}` : ""}.` });

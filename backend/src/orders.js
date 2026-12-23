@@ -18,18 +18,19 @@ import { invoicePdf, issueInvoice } from "./invoice.js";
 
 export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT", "DELIVERED", "CANCELLED"];
 export const PAY_STATUSES = ["UNPAID", "PENDING", "PARTIAL", "PAID", "FAILED", "REFUNDED"];
-/* the stages the admin works with (owner, 21 Dec 2026): In Progress → Dispatched → Delivered, or Cancelled.
+/* the stages the admin works with (owner, 23 Dec 2026): New → In Progress → Dispatched → Delivered, or Cancelled.
+   An order stays New until an admin moves it, however it is paid: a paid order is CONFIRMED by the payment, not by us.
    The detailed statuses stay underneath; an older order that was In Transit counts as Dispatched. */
-export const PRIMARY = { PENDING: "IN_PROGRESS", CONFIRMED: "IN_PROGRESS", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", IN_TRANSIT: "DISPATCHED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
+export const PRIMARY = { PENDING: "NEW", CONFIRMED: "NEW", PROCESSING: "IN_PROGRESS", PACKED: "IN_PROGRESS", SHIPPED: "DISPATCHED", IN_TRANSIT: "DISPATCHED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
 export const PRIMARY_TO = { IN_PROGRESS: "PROCESSING", DISPATCHED: "SHIPPED", DELIVERED: "DELIVERED", CANCELLED: "CANCELLED" };
-export const GROUP = { NEW: ["PENDING"], IN_PROGRESS: ["CONFIRMED", "PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED", "IN_TRANSIT"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
-export const ACTIVE = ["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT"];
+export const GROUP = { NEW: ["PENDING", "CONFIRMED"], IN_PROGRESS: ["PROCESSING", "PACKED"], DISPATCHED: ["SHIPPED", "IN_TRANSIT"], DELIVERED: ["DELIVERED"], CANCELLED: ["CANCELLED"] };
+export const ACTIVE = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT"];
 const NEXT = {
   PENDING: ["CONFIRMED", "PROCESSING", "SHIPPED", "CANCELLED"], CONFIRMED: ["PROCESSING", "PACKED", "SHIPPED", "CANCELLED"], PROCESSING: ["PACKED", "SHIPPED", "CANCELLED"],
   PACKED: ["SHIPPED", "CANCELLED"], SHIPPED: ["IN_TRANSIT", "DELIVERED"], IN_TRANSIT: ["DELIVERED"], DELIVERED: [], CANCELLED: [],
 };
 export const allowedNext = s => NEXT[s] || [];
-export const primaryNext = s => [...new Set(allowedNext(s).map(x => PRIMARY[x]))].filter(p => p !== PRIMARY[s] || s === "PENDING" || s === "CONFIRMED");
+export const primaryNext = s => [...new Set(allowedNext(s).map(x => PRIMARY[x]))].filter(p => p !== PRIMARY[s]);
 
 export const orderNumber = n => `HWK-${String(n).padStart(6, "0")}`;
 
@@ -246,20 +247,6 @@ export async function addCharge(orderId, { amountPaise, note }, adminId) {
     html: layout(`An additional charge was added to order ${r.number}`, `<p>${esc(note)}: <b>${rupees(amountPaise)}</b>.</p><p>New order total: <b>${rupees(r.totalPaise)}</b>.</p>`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
     text: `Additional charge on order ${r.number}: ${rupees(amountPaise)} (${note}). New total ${rupees(r.totalPaise)}.` });
   return { order: r, emailStatus: mail.status };
-}
-
-/* a new order moves to In Progress by itself a couple of minutes after it is placed (owner, 21 Dec 2026).
-   Only orders that are ready to be worked on: pay on delivery / bank transfer, or already paid. An online order
-   still waiting for its payment stays as it is. No email: the customer already has the order confirmation. */
-export const AUTO_PROGRESS_MS = 2 * 6e4;
-export async function autoProgress() {
-  const due = await db.order.findMany({ where: { status: { in: ["PENDING", "CONFIRMED"] }, placedAt: { lt: new Date(Date.now() - AUTO_PROGRESS_MS) },
-    OR: [{ paymentMethod: { in: ["COD", "BANK_TRANSFER"] } }, { paymentStatus: "PAID" }] }, select: { id: true } });
-  for (const { id } of due) await db.$transaction(async tx => {
-    const n = await tx.order.updateMany({ where: { id, status: { in: ["PENDING", "CONFIRMED"] } }, data: { status: "PROCESSING" } });
-    if (n.count) await tx.orderStatusHistory.create({ data: { orderId: id, status: "PROCESSING", note: "Moved to In Progress automatically" } });
-  });
-  return due.length;
 }
 
 /* cancel online-payment orders that were never paid (runs every 15 minutes) */

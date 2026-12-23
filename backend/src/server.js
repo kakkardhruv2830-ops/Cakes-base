@@ -8,7 +8,7 @@ import { db, HttpError, isProd, PUBLIC_URL } from "./core.js";
 import { shop } from "./routes/shop.js";
 import { admin, UPLOAD_DIR } from "./routes/admin.js";
 import { payments, razorpayWebhook } from "./payments.js";
-import { autoProgress, expireUnpaid } from "./orders.js";
+import { expireUnpaid } from "./orders.js";
 import { purgeOtps } from "./otp.js";
 import { reloadMail } from "./mail.js";
 import { scheduleBackups } from "./backup.js";
@@ -78,6 +78,5 @@ app.listen(port, "127.0.0.1", () => {
   const p = activeProvider();
   console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
 });
-setInterval(() => { autoProgress().catch(e => console.error("autoProgress", e.message)); }, 3e4);
 setInterval(() => { expireUnpaid().catch(e => console.error("expireUnpaid", e.message)); purgeOtps().catch(() => {}); expireCheckouts().catch(() => {}); }, 15 * 6e4);
 process.on("SIGINT", async () => { await db.$disconnect(); process.exit(0); });

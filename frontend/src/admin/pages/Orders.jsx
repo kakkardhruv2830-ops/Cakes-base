@@ -115,7 +115,7 @@ function Orders() {
 }
 
 /* ---------- status changes (with the dispatch form for "Dispatched") ---------- */
-/* In Progress → Dispatched → Delivered (a new order turns In Progress by itself a couple of minutes after it is placed) */
+/* New → In Progress → Dispatched → Delivered (a new order stays New until an admin moves it; owner, 23 Dec 2026) */
 function StageDialog({ o, to, close, done }) {
   const { call, notify } = useAdmin();
   const [site] = useState(() => api("site").catch(() => null));
@@ -133,7 +133,8 @@ function StageDialog({ o, to, close, done }) {
       notify(r.message); close(); done();
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
-  const T = { DISPATCHED: ["Mark as dispatched", "The parcel has left the factory. Stock is deducted once, now. The customer sees Dispatched and gets an email with the courier details you add."],
+  const T = { IN_PROGRESS: ["Mark as in progress", "You have started on this order. The customer sees In progress and gets the “being prepared” email if it is switched on in Settings."],
+    DISPATCHED: ["Mark as dispatched", "The parcel has left the factory. Stock is deducted once, now. The customer sees Dispatched and gets an email with the courier details you add."],
     DELIVERED: ["Mark as delivered", "The order is complete."], CANCELLED: ["Cancel order", "Reserved stock goes back on sale. Payments already received are not refunded automatically — record a refund separately."] }[to];
   return <Modal title={`${T[0]} · ${o.number}`} sub={T[1]} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Back</Btn><Btn kind={to === "CANCELLED" ? "danger" : "primary"} icon={to === "DISPATCHED" ? "truck" : to === "CANCELLED" ? "ban" : "check"} busy={busy} onClick={go}>{T[0]}</Btn></>}>
     {err && <p className="ad-err" role="alert">{err}</p>}
@@ -282,7 +283,7 @@ function OrderDetail({ id, onChange }) {
         {o.stage !== "CANCELLED" && o.freightLocked && <Btn kind="ghost sm" icon="plus" onClick={() => setDlg("charge")}>Add charge</Btn>}
       </div>}
     </section>
-    {["DISPATCHED", "DELIVERED", "CANCELLED"].includes(dlg) && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
+    {["IN_PROGRESS", "DISPATCHED", "DELIVERED", "CANCELLED"].includes(dlg) && <StageDialog o={o} to={dlg} close={() => setDlg(null)} done={done} />}
     {dlg === "freight" && <MoneyDialog o={o} kind="freight" close={() => setDlg(null)} done={done} />}
     {dlg === "payment" && <MoneyDialog o={o} kind="payment" close={() => setDlg(null)} done={done} />}
     {dlg === "refund" && <MoneyDialog o={o} kind="refund" close={() => setDlg(null)} done={done} />}
@@ -291,8 +292,8 @@ function OrderDetail({ id, onChange }) {
   </div>;
 }
 
-/* Update status: the next steps this order can take (In Progress → Dispatched → Delivered, or Cancelled) */
-const nextOf = s => (["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(s) ? ["DISPATCHED", "CANCELLED"] : ["SHIPPED", "IN_TRANSIT"].includes(s) ? ["DELIVERED"] : []);
+/* Update status: the next steps this order can take (New → In Progress → Dispatched → Delivered, or Cancelled) */
+const nextOf = s => (["PENDING", "CONFIRMED"].includes(s) ? ["IN_PROGRESS", "DISPATCHED", "CANCELLED"] : ["PROCESSING", "PACKED"].includes(s) ? ["DISPATCHED", "CANCELLED"] : ["SHIPPED", "IN_TRANSIT"].includes(s) ? ["DELIVERED"] : []);
 function UpdateStatus({ o, pick }) {
   const opts = nextOf(o.status);
   if (!opts.length) return null;

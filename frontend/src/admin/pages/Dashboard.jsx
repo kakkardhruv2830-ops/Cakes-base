@@ -31,7 +31,7 @@ export function Dashboard() {
     {err && <ErrorBox e={err} retry={reload} />}
 
     <div className="ad-kpis">
-      <Kpi to="/orders?tab=IN_PROGRESS" icon="bag" label="Active Orders" v={d && num(d.kpi.activeOrders.value)}
+      <Kpi to="/orders" icon="bag" label="Active Orders" v={d && num(d.kpi.activeOrders.value)}
         foot={d && <small>{d.kpi.activeOrders.awaitingDispatch} awaiting dispatch</small>} />
       <Kpi to="/orders?range=month" icon="orders" label="Orders This Month" v={d && num(d.kpi.ordersThisMonth.value)} foot={d && <Change v={d.kpi.ordersThisMonth.change} />} />
       <Kpi icon="rupee" label="Revenue This Month" v={d && rs0(d.kpi.revenueThisMonth.value)} foot={d && <Change v={d.kpi.revenueThisMonth.change} />} title="Payments received this month, minus refunds" />
@@ -90,12 +90,12 @@ export function Dashboard() {
         {!d ? <Skel rows={3} /> : <div className="ad-mini">
           <L to="/orders?range=today"><small>Today’s orders</small><b>{num(d.stats.todayOrders)}</b></L>
           <L to="/orders?tab=IN_PROGRESS"><small>Awaiting dispatch</small><b>{num(d.stats.awaitingDispatch)}</b></L>
-          <L to="/orders?tab=NEW"><small>New, unconfirmed</small><b>{num(d.stats.pending)}</b></L>
+          <L to="/orders?tab=NEW"><small>New orders</small><b>{num(d.stats.pending)}</b></L>
           <L to="/orders?tab=DELIVERED"><small>Delivered</small><b>{num(d.stats.delivered)}</b></L>
           <L to="/inventory?stock=low"><small>Low-stock variants</small><b>{num(d.stats.lowStock)}</b></L>
           <L to="/inventory?stock=out"><small>Out-of-stock variants</small><b>{num(d.stats.outOfStock)}</b></L>
           <L to="/customers"><small>Customers</small><b>{num(d.stats.customers)}</b></L>
-          <L to="/orders?tab=IN_PROGRESS"><small>Freight to quote</small><b>{num(d.stats.freightPending)}</b></L>
+          <L to="/orders"><small>Freight to quote</small><b>{num(d.stats.freightPending)}</b></L>
         </div>}
         {d && (!d.config.smtp || !d.config.gstin) && <div className="ad-note warn" style={{ marginTop: 14, marginBottom: 0 }}><Ico n="info" s={18} />
           <span>{!d.config.smtp && <>Email isn’t set up, so customers get no order emails. <L to="/settings/email">Set up SMTP</L>. </>}
@@ -167,7 +167,7 @@ function TrendChart({ trend }) {
 const niceMax = v => { if (v <= 0) return 1000; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
 const short = v => v >= 1e7 ? `₹${+(v / 1e7).toFixed(1)}Cr` : v >= 1e5 ? `₹${+(v / 1e5).toFixed(1)}L` : v >= 1e3 ? `₹${+(v / 1e3).toFixed(1)}k` : `₹${Math.round(v)}`;
 
-const DONUT = [["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
+const DONUT = [["NEW", "New", "#8a6fb0"], ["IN_PROGRESS", "In Progress", "#d99a2b"], ["DISPATCHED", "Dispatched", "#3a73b8"], ["DELIVERED", "Delivered", "#2c7a4b"], ["CANCELLED", "Cancelled", "#c4554c"]];
 function Donut({ status }) {
   const total = DONUT.reduce((s, [k]) => s + (status[k] || 0), 0);
   if (!total) return <Empty icon="orders" title="No orders in this range" />;

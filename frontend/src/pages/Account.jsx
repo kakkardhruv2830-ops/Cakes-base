@@ -16,7 +16,7 @@ import { CalIco, CartIco, ChevLeft, DownloadIco, EditIco, Heart, LogoutIco, Orde
 /* Customer account: profile, orders (details, tracking, invoices), addresses, saved list.
    Customers sign in with email codes, so there are no password settings here. */
 /* what the customer sees (owner, 21 Dec 2026): Order placed → In progress → Dispatched → Delivered */
-export const STATUS_L = { PENDING: "Order placed", CONFIRMED: "In progress", PROCESSING: "In progress", PACKED: "In progress", SHIPPED: "Dispatched", IN_TRANSIT: "Dispatched", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
+export const STATUS_L = { PENDING: "Order placed", CONFIRMED: "Order placed", PROCESSING: "In progress", PACKED: "In progress", SHIPPED: "Dispatched", IN_TRANSIT: "Dispatched", DELIVERED: "Delivered", CANCELLED: "Cancelled" };
 /* payment shown by how the customer pays: COD, or paid by QR */
 export const payText = o => {
   const m = o.paymentMethod, s = o.paymentStatus;
