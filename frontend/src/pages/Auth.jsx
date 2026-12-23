@@ -17,12 +17,10 @@ const nextHash = b => (b === "checkout" ? "#/checkout/address" : b === "return" 
 const PREFILL = "sb-login-email";   /* verified email handed from signup to login (this tab only) */
 
 export function AuthView({ v, b, n }) {
-  const on = v === "login" || v === "signup" || v === "legal";
+  const on = v === "login" || v === "signup";
   return (
     <section className={on ? "on" : undefined} id="v-auth" aria-label="Account access">
-      {on && (v === "legal"
-        ? <div className="page wrap"><div className="auth" key={`${v}-${b}-${n}`}><Legal kind={b} /></div></div>
-        : <div className="au" key={`${b}-${n}`}><AuthPage focus={v} next={b} /></div>)}
+      {on && <div className="au" key={`${b}-${n}`}><AuthPage focus={v} next={b} /></div>}
     </section>
   );
 }
@@ -332,18 +330,5 @@ function AuthPage({ focus, next }) {
         </div>
       </div>
     </>
-  );
-}
-
-/* The owner hasn't supplied the legal texts yet; nothing is invented here. */
-function Legal({ kind }) {
-  const title = kind === "privacy" ? "Privacy Policy" : "Terms of Use";
-  return (
-    <div className="auth-card">
-      <span className="kicker">Shree Balaji Agro Industries</span>
-      <h1 className="pt">{title}</h1>
-      <p className="auth-lead">The full {title} is being prepared and will be published here. For any question about how we use your details, please call us on <a href={TEL}>{PHONE}</a>.</p>
-      <a className="btn btn-o" href="#/">Back to the website</a>
-    </div>
   );
 }

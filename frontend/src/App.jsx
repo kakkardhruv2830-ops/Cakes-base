@@ -14,6 +14,7 @@ import { CINE } from "./home/cinematic/cineTrack.js";
 import { Products, About, Contact } from "./pages/Simple.jsx";
 import { ProductView } from "./pages/Product.jsx";
 import { DesignView } from "./pages/Design.jsx";
+import { LEGAL, LegalView, legalId } from "./pages/Legal.jsx";
 import { useHash, useStore } from "./store.jsx";
 
 const HOME_TITLE = "Hawk — Cake bases, drum boards & paper containers";
@@ -23,7 +24,7 @@ export default function App() {
   const route = useHash();
   const { v, a, b, c, d, n } = route;
   const { setCartOpen, setMenuOpen, setAddrOpen } = useStore();
-  const navKey = { product: "products", design: "products", signup: "login", legal: "login" }[v] || v;
+  const navKey = { product: "products", design: "products", signup: "login" }[v] || v;
 
   const track = v === "account" && b === "orders" && d === "track";
   /* no footer on these pages (owner, Dec 2026): sign-in, cart, order confirmed, my orders (list, details, track) */
@@ -32,7 +33,7 @@ export default function App() {
   /* every route change: title, buy bar, close overlays, then scroll (to a home section or the top) */
   useEffect(() => {
     document.title = v === "home" ? HOME_TITLE
-      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: b === "privacy" ? "Privacy Policy" : "Terms of Use", checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" })[v]} — Hawk`;
+      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" })[v]} — Hawk`;
     document.body.classList.toggle("has-buybar", v === "product");
     setCartOpen(false); setMenuOpen(false); setAddrOpen(false);
     const sec = b === "kraft" ? "containers" : b;   /* old #/s/kraft links land on the combined showcase */
@@ -62,6 +63,7 @@ export default function App() {
         <DesignView on={v === "design"} id={b} n={n} />
         <About on={v === "about"} />
         <Contact on={v === "contact"} />
+        <LegalView on={v === "legal"} kind={b} />
         <AuthView v={v} b={b} n={n} />
         <CartView on={v === "cart"} />
         <CheckoutView on={v === "checkout"} stage={b} id={c} n={n} />

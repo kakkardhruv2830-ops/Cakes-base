@@ -1,0 +1,37 @@
+/* policy pages (#/legal/...) */
+.lgl{display:grid;gap:24px;padding-bottom:56px}
+.lgl>*{min-width:0}
+.lgl-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.lgl-nav a{display:flex;align-items:center;min-height:48px;padding:8px 14px;border:1px solid var(--line-2);border-radius:12px;font:600 14px/1.3 var(--sans);color:var(--mut)}
+.lgl-nav a:hover{border-color:var(--g);color:var(--g)}
+.lgl-nav a[aria-current]{background:var(--g);border-color:var(--g);color:#fff}
+.lgl-tx{max-width:760px;font-size:16px;line-height:1.7;color:var(--mut);overflow-wrap:break-word}
+.lgl-tx h2{font:700 19px/1.35 var(--sans);color:var(--ink);margin:32px 0 10px}
+.lgl-tx p{margin:0 0 12px}
+.lgl-tx .lgl-up{font-size:14px;margin:8px 0 22px}
+.lgl-tx ul,.lgl-tx ol{margin:0 0 12px;padding-left:22px}
+.lgl-tx ul{list-style:disc}
+.lgl-tx ol{list-style:decimal}
+.lgl-tx li{margin:0 0 8px;padding-left:2px}
+.lgl-tx b{color:var(--ink)}
+.lgl-tx a{color:var(--g);font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:12px 0}
+.lgl-key{display:grid;gap:10px;margin:20px 0 4px}
+.lgl-key div{background:var(--mint);border-radius:12px;padding:14px 16px}
+.lgl-key b{display:block;font-size:18px;line-height:1.35}
+.lgl-key span{font-size:14.5px}
+.lgl-ct{margin-top:36px;padding:20px;border:1px solid var(--line-2);border-radius:14px}
+.lgl-ct h2{margin-top:0}
+.lgl-ct p:last-child{margin-bottom:0;line-height:2.75}
+@media (min-width:600px){.lgl-key{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}}
+@media (min-width:1024px){
+  .lgl{grid-template-columns:260px minmax(0,1fr);gap:56px}
+  .lgl-nav{grid-template-columns:1fr;position:sticky;top:calc(var(--hdr) + 24px);align-self:start}
+}
+/* footer: the Policies column */
+.ft2 .fp{grid-column:1/-1}
+.ft2 .fp ul{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+@media (min-width:1024px){
+  .ft2 .fgrid{grid-template-columns:1.5fr .9fr .9fr 1.1fr 1.4fr}
+  .ft2 .fp{grid-column:auto}
+  .ft2 .fp ul{display:block}
+}

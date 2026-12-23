@@ -194,6 +194,9 @@ export function Footer() {
             <li><a href="#/about">About Us</a></li><li><a href="#/contact">Contact Us</a></li>
             <li><a href="#/design/round-cake-base">Logo designer</a></li>
             <li><a href="#/cart">Cart</a></li></ul></nav>
+          <nav className="fp" aria-label="Policies"><h4>Policies</h4><ul>
+            <li><a href="#/legal/terms">Terms &amp; Conditions</a></li><li><a href="#/legal/privacy">Privacy Policy</a></li>
+            <li><a href="#/legal/refunds">Refund &amp; Cancellation</a></li><li><a href="#/legal/shipping">Shipping &amp; Delivery</a></li></ul></nav>
           <div className="fc"><h4>Factory</h4>
             <p><b>Shree Balaji Agro Industries</b><br />Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)</p>
             <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a>
