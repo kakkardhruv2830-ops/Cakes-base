@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import { lazy, Suspense } from "react";
 import "./styles.css";
 import { loadCatalog, REDUCE } from "./data.js";
+import { loadBrand } from "./logo.jsx";
 
 const root = createRoot(document.getElementById("root"));
 
@@ -9,11 +10,11 @@ const root = createRoot(document.getElementById("root"));
    Both use the admin bundle, which the shop never loads. There is no link to either on the public site. */
 const ADMIN_HASH = "#/login/ADMIN";
 if (location.hash === ADMIN_HASH && !/(^|\/)admin(\/|$)/.test(location.pathname)) {
-  const Portal = lazy(() => import("./admin/AdminApp.jsx").then(m => ({ default: m.AdminPortal })));
+  const Portal = lazy(() => Promise.all([import("./admin/AdminApp.jsx"), loadBrand()]).then(([m]) => ({ default: m.AdminPortal })));
   root.render(<Suspense fallback={null}><Portal /></Suspense>);
   addEventListener("hashchange", () => location.reload());   /* leaving the portal loads the shop */
 } else if (/(^|\/)admin(\/|$)/.test(location.pathname)) {
-  const Admin = lazy(() => import("./admin/AdminApp.jsx"));
+  const Admin = lazy(() => Promise.all([import("./admin/AdminApp.jsx"), loadBrand()]).then(([m]) => m));
   root.render(<Suspense fallback={null}><Admin /></Suspense>);
 } else {
   /* typing the admin address while the shop is open */

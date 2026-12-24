@@ -4,6 +4,7 @@ import { byId, COLOURS, EMAIL, fixQty, imgOf, inclText, inr, inr2, isReal, LOC, 
 import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
 import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
+import { Logo } from "../logo.jsx";
 import { lineKey, useLoc, useStore } from "../store.jsx";
 
 const NAV = [["#/", "Home"], ["#/s/range", "Range"], ["#/s/bestsellers", "Best Sellers"], ["#/s/logo", "Logo Printing"], ["#/s/bulk", "Bulk Orders"]];
@@ -47,7 +48,7 @@ export function Header({ navKey }) {
         <MenuIco />
       </button>
       <a className="brand" href="#/" aria-label="Home">
-        <img src="assets/logo-nav.svg?v=2" alt="PAPYRON — Bakery &amp; Food Packaging Solutions" width="2760" height="615" />
+        <Logo />
       </a>
       <nav className="nav" aria-label="Main">
         {NAV.map(([h, l, r]) => <a key={h} href={h} {...cur(r, navKey)}>{l}</a>)}
@@ -184,7 +185,7 @@ export function Footer() {
         </div>
         <div className="fgrid">
           <div className="fb">
-            <a className="fbrand" href="#/"><img src="assets/logo-dark-bg.svg" alt="PAPYRON — Bakery &amp; Food Packaging Solutions" width="2760" height="615" loading="lazy" /></a>
+            <a className="fbrand" href="#/"><Logo dark loading="lazy" /></a>
             <p>Food-grade paper and board products for bakeries and food businesses.</p>
           </div>
           <nav aria-label="Products"><h4>Products</h4><ul>

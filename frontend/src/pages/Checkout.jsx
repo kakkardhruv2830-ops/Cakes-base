@@ -1,6 +1,7 @@
 import { sizeDot, spSize } from "../size.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "../api.js";
+import { Logo } from "../logo.jsx";
 import { byId, COLOURS, imgOf, inr2 } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
 import { designText, previewUrl } from "../components/CustomLine.jsx";
@@ -414,11 +415,11 @@ function Confirmation({ number }) {
       <Head at={paid || cod ? 3 : 2} back="#/account/orders" />
       <div className="cf">
         {cod ? <>
-          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-emblem.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
+          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><Logo alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
           <h1 className="cf-h">Order <em>Placed!</em></h1>
           <p className="cf-p">Thank you for your order. {o.freightPending ? <>Our team will confirm the delivery charge. It will be added to {money(o.total)}, and you pay in cash on delivery.</> : <>Please keep {money(o.total)} ready to pay in cash when it is delivered.</>}</p>
         </> : paid ? <>
-          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><img src="assets/logo-emblem.png" alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
+          <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><Logo alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
           <h1 className="cf-h">Order <em>Confirmed!</em></h1>
           <p className="cf-p">Thank you for your order. We've received your payment and your order has been placed successfully.</p>
         </> : <>

@@ -1,4 +1,5 @@
 import { ROOT } from "../api.js";
+import { Logo } from "../logo.jsx";
 import "../auth.css";
 
 /* Product composition for the sign-in pages (customer and admin).
@@ -37,4 +38,4 @@ export function AuthScene() {
     </div>
   );
 }
-export const AuthLogo = () => <img className="au-logo" src={AUTH_ASSETS + "logo.webp?v=2"} alt="PAPYRON — Bakery & Food Packaging Solutions" width="1100" height="245" />;
+export const AuthLogo = () => <Logo className="au-logo" />;

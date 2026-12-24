@@ -4,9 +4,10 @@
 // Nothing is ever faked: without a working SMTP server the attempt is logged as
 // NOT_CONFIGURED or FAILED, and "SENT" is recorded only after the server accepted the message.
 import nodemailer from "nodemailer";
+import sharp from "sharp";
 import path from "node:path";
 import { readFileSync } from "node:fs";
-import { db, isProd, PUBLIC_URL } from "./core.js";
+import { DATA_DIR, db, isProd, PUBLIC_URL } from "./core.js";
 import { get, open } from "./settings.js";
 import { gmailFromEnv, gmailTransport } from "./gmailApi.js";
 
@@ -53,10 +54,16 @@ const tx = () => (transport ||= makeTransport(cfg));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /* the logo travels inside the email (inline attachment), so it shows even while the website is asleep */
 const LOGO = readFileSync(path.join(import.meta.dirname, "..", "assets", "invoice-logo.png")), LOGO_CID = "logo@papyron";
-export const withLogo = m => m.html?.includes(`cid:${LOGO_CID}`)
-  ? { ...m, attachments: [...(m.attachments || []), { filename: "papyron-logo.png", content: LOGO, cid: LOGO_CID, contentType: "image/png", contentDisposition: "inline" }] } : m;
+/* the logo uploaded in Admin → Settings → Brand, fitted into the same space, or the built-in one */
+export async function brandLogo(url, dir = path.join(DATA_DIR, "uploads")) {
+  if (!url?.startsWith("/uploads/")) return LOGO;
+  try { return await sharp(readFileSync(path.join(dir, path.basename(url)))).resize(900, 201, { fit: "contain", position: "left", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer(); } catch { return LOGO; }
+}
+export const currentLogo = async () => brandLogo((await get("brand")).logoUrl);
+export const withLogo = (m, logo = LOGO) => m.html?.includes(`cid:${LOGO_CID}`)
+  ? { ...m, attachments: [...(m.attachments || []), { filename: "papyron-logo.png", content: logo, cid: LOGO_CID, contentType: "image/png", contentDisposition: "inline" }] } : m;
 /* for the preview in the admin, where attachments do not exist */
-export const inlineLogo = html => html.replace(`cid:${LOGO_CID}`, `data:image/png;base64,${LOGO.toString("base64")}`);
+export const inlineLogo = (html, logo = LOGO) => html.replace(`cid:${LOGO_CID}`, `data:image/png;base64,${logo.toString("base64")}`);
 /* branded HTML wrapper: the logo on white */
 export function layout(title, bodyHtml, cta) {
   return `<!doctype html><html><body style="margin:0;background:#f7f4ec;font-family:Inter,Arial,sans-serif;color:#15241e">
@@ -80,7 +87,7 @@ export async function sendMail({ to, subject, html, text, kind = "", attachments
     if (!isProd) console.log(`[mail not sent: SMTP not configured] to=${to} subject="${subject}"\n${text || ""}`);
   } else {
     try {
-      const info = await tx().sendMail({ from: cfg.from, replyTo: cfg.replyTo || undefined, to, subject, text, headers, ...withLogo({ html, attachments }) });
+      const info = await tx().sendMail({ from: cfg.from, replyTo: cfg.replyTo || undefined, to, subject, text, headers, ...withLogo({ html, attachments }, await currentLogo()) });
       messageId = info.messageId || "";
       if (!info.accepted?.length || info.rejected?.length) { status = "FAILED"; error = `Rejected by the mail server: ${(info.rejected || []).join(", ") || "no recipient accepted"}`; }
     } catch (e) { status = "FAILED"; error = e.message; console.error("mail failed", e.message); }

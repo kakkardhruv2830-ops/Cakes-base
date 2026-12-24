@@ -92,7 +92,7 @@ export async function publicSite() {
   return {
     business: { name: b.brand || b.legalName, legalName: b.legalName, phone: b.phone, email: b.email, address: b.address, whatsapp: b.whatsapp,
       supportEmail: b.supportEmail, supportPhone: b.supportPhone, supportHours: b.supportHours, social: b.social },
-    theme, logoUrl: brand.logoUrl, faviconUrl: brand.faviconUrl,
+    theme, logoUrl: brand.logoUrl, faviconUrl: brand.faviconUrl, logoOpaque: brand.logoOpaque,
     shipping: { mode: ship.mode, fixed: ship.fixedPaise / 100, freeAbove: ship.freeAbovePaise / 100, manualAbove: ship.manualAbovePaise / 100,
       locations: ship.locations, estimate: ship.estimate, note: ship.note, couriers: (ship.couriers || []).map(c => ({ name: c.name, trackingUrl: c.trackingUrl })) },
   };

@@ -338,9 +338,9 @@ div.ac-l{cursor:default}
 @media (min-width:1180px){.pay-card{grid-template-columns:240px 1fr;text-align:left;justify-items:stretch;align-items:center;padding:24px}.pay-qr{width:240px}.pay-app{justify-self:start}.pay-cod,.pay-page{grid-template-columns:minmax(0,1fr)}.pay-cod .btn,.pay-go{justify-self:start}}
 /* confirmation */
 .cf{display:grid;justify-items:center;text-align:center;gap:14px;max-width:760px;margin:0 auto;background:#fff;border:1px solid #ECE8DE;border-radius:22px;padding:24px 16px}
-.cf-art{position:relative;width:120px;height:110px;display:grid;place-items:center;border-radius:28px;background:linear-gradient(160deg,#F3E3C2,#E5C995)}
-.cf-art img{width:46px;height:auto;opacity:.85}
-.cf-ck{position:absolute;right:-12px;bottom:-10px;width:52px;height:52px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;border:4px solid #fff}
+.cf-art{position:relative;width:236px;height:104px;display:grid;place-items:center;border-radius:28px;background:linear-gradient(160deg,#F3E3C2,#E5C995)}
+.cf-art img{width:190px;height:auto}
+.cf-ck{position:absolute;right:-16px;bottom:-28px;width:52px;height:52px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;border:4px solid #fff}
 .cf-art.anim{animation:cfBox .5s var(--ease) both}
 .cf-art.anim .cf-ck{animation:cfTick .45s .35s var(--ease) both}
 @keyframes cfBox{from{transform:translateY(10px) scale(.94);opacity:0}}

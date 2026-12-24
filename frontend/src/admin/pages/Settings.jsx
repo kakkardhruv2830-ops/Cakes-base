@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ROOT } from "../../api.js";
+import { Logo, setBrand } from "../../logo.jsx";
 import { useAdmin, rs, dt, ago, fileUrl } from "../ctx.js";
 import { Avatar, Btn, Card, Empty, ErrorBox, Field, Ico, L, Menu, Modal, PageHead, Pager, Pill, Search, Skel, Toggle, useDebounced, useLoad } from "../ui.jsx";
 
@@ -124,7 +125,7 @@ function Brand({ s, reload }) {
   const ro = !can("settings:write");
   return <div className="ad-sgrid">
     <Card title="Logo">
-      <ImageSlot kind="logo" url={s.brand.logoUrl} fallback={ROOT + "assets/logo.webp?v=2"} ro={ro} done={reload} hint="PNG, JPG or WebP up to 8 MB. Transparent PNG works best. It replaces the logo in the website header, emails and invoices." dark />
+      <ImageSlot kind="logo" url={s.brand.logoUrl} fallback={ROOT + "assets/logo.webp?v=2"} ro={ro} done={reload} hint="PNG, JPG or WebP up to 8 MB. Transparent PNG works best. A wide logo fits best. It replaces the logo on the website, in the admin, in emails and on new invoices." dark opaque={s.brand.logoOpaque} />
     </Card>
     <Card title="Favicon">
       <ImageSlot kind="favicon" url={s.brand.faviconUrl} fallback={ROOT + "assets/favicon.png"} ro={ro} done={reload} hint="A square image, at least 64 × 64 px. Shown in browser tabs." small />
@@ -134,20 +135,20 @@ function Brand({ s, reload }) {
     </Card>
   </div>;
 }
-function ImageSlot({ kind, url, fallback, ro, done, hint, dark, small }) {
+function ImageSlot({ kind, url, fallback, fallbackName = "PAPYRON image", ro, done, hint, dark, opaque, small }) {
   const { call, notify, confirm } = useAdmin();
   const [busy, setBusy] = useState(false), [over, setOver] = useState(false), ref = useRef(null);
   const up = async file => {
     if (!file) return; if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return notify("Use a JPG, PNG or WebP image.", "err"); if (file.size > 8 * 1024 * 1024) return notify("That image is over 8 MB.", "err");
-    setBusy(true); try { const form = new FormData(); form.append("file", file); await call(`settings/images/${kind}`, { method: "POST", form }); notify("Image uploaded."); done(); } catch (x) { notify(x.message, "err"); } finally { setBusy(false); }
+    setBusy(true); try { const form = new FormData(); form.append("file", file); const r = await call(`settings/images/${kind}`, { method: "POST", form }); setBrand(r.settings.brand); notify("Image uploaded."); done(); } catch (x) { notify(x.message, "err"); } finally { setBusy(false); }
   };
-  const del = async () => { if (!(await confirm({ title: "Remove this image?", body: <p>{fallback ? "The PAPYRON image will be used again." : "No image will be shown."}</p>, ok: "Remove", danger: true }))) return; try { await call(`settings/images/${kind}`, { method: "DELETE" }); notify("Removed."); done(); } catch (x) { notify(x.message, "err"); } };
+  const del = async () => { if (!(await confirm({ title: "Remove this image?", body: <p>{fallback ? `The ${fallbackName} will be used again.` : "No image will be shown."}</p>, ok: "Remove", danger: true }))) return; try { const r = await call(`settings/images/${kind}`, { method: "DELETE" }); setBrand(r.settings.brand); notify("Removed."); done(); } catch (x) { notify(x.message, "err"); } };
   const src = url || fallback;
   return <div className="ad-logobox">
     <div style={{ display: "grid", gap: 8 }}>
       <div className="ad-logoprev">{src ? <img src={src} alt="Current image" style={small ? { width: 64, height: 64 } : undefined} onError={e => { e.currentTarget.style.display = "none"; }} /> : <Ico n="image" s={32} />}</div>
-      {dark && <div className="ad-logoprev dark" style={{ aspectRatio: 2.4 }}>{src && <img src={src} alt="" style={{ maxHeight: 56, filter: url ? undefined : "brightness(0) invert(1)" }} />}</div>}
-      <small className="ad-muted">{url ? "In use: your uploaded image" : fallback ? "In use: PAPYRON image" : "No image yet"}</small>
+      {dark && <div className="ad-logoprev dark" style={{ aspectRatio: 2.4 }}>{src && <img src={url || ROOT + "assets/logo-dark-bg.svg"} alt="" style={{ maxHeight: 56, filter: url && opaque === false ? "brightness(0) invert(1)" : undefined }} />}</div>}
+      <small className="ad-muted">{url ? "In use: your uploaded image" : fallback ? `In use: ${fallbackName}` : "No image yet"}</small>
     </div>
     <div>
       {!ro && <div className={`ad-drop${over ? " on" : ""}`} role="button" tabIndex={0} onClick={() => ref.current.click()} onKeyDown={e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), ref.current.click())}
@@ -155,7 +156,7 @@ function ImageSlot({ kind, url, fallback, ro, done, hint, dark, small }) {
         <span>{busy ? <span className="ad-spin" /> : <Ico n="cloud" s={26} />}</span><b>{src ? "Change image" : "Upload image"}</b><small>Tap to choose a file, or drop it here.</small><small>{hint}</small>
         <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => { up(e.target.files[0]); e.target.value = ""; }} />
       </div>}
-      {url && !ro && <Btn kind="danger ghost sm" icon="trash" onClick={del} style={{ marginTop: 10 }}>{fallback ? "Remove and use PAPYRON image" : "Remove"}</Btn>}
+      {url && !ro && <Btn kind="danger ghost sm" icon="trash" onClick={del} style={{ marginTop: 10 }}>{fallback ? `Remove and use ${fallbackName}` : "Remove"}</Btn>}
     </div>
   </div>;
 }
@@ -199,7 +200,7 @@ function Appearance({ s, all }) {
     </Card>
     <Card title="Live *preview*">
       <div className="ad-tprev" style={{ background: f.background, color: f.text }}>
-        <header style={{ background: f.primaryDark, color: "#fff" }}><img src={ROOT + "assets/logo-dark-bg.svg"} alt="PAPYRON" width="152" height="34" /></header>
+        <header style={{ background: f.primaryDark, color: "#fff" }}><Logo dark alt="PAPYRON" style={{ width: 152, height: "auto" }} /></header>
         <div className="bd">
           <h4 style={{ fontFamily: f.headingFont === "serif" ? "var(--serif)" : "var(--sans)", fontWeight: f.headingFont === "serif" ? 400 : 750, color: f.text }}>Crafted for cakes, <span style={{ color: f.primary, fontStyle: f.headingFont === "serif" ? "italic" : "normal" }}>packed for perfection.</span></h4>
           <p>Food-grade cake bases and paper containers for bakeries.</p>
@@ -457,7 +458,7 @@ function Invoice({ s, reload }) {
         {latest === undefined ? <Skel rows={1} /> : latest ? <a className="ad-btn ghost" href={fileUrl(`orders/${latest.id}/invoice/preview`)} target="_blank" rel="noopener"><Ico n="eye" s={18} />Preview with {latest.number}</a> : <p className="ad-note"><Ico n="info" s={18} /><span>A preview needs at least one order.</span></p>}
         {dirty && <p className="ad-hint" style={{ marginTop: 8 }}>Save first — the preview uses saved settings.</p>}
       </Card>
-      <Card title="Invoice *logo*"><ImageSlot kind="invoice-logo" url={s.invoice.logoUrl} fallback={ROOT + "assets/logo.png"} ro={ro} done={reload} hint="PNG, JPG or WebP up to 8 MB. It replaces the logo on invoices issued from now on." /></Card>
+      <Card title="Invoice *logo*"><ImageSlot kind="invoice-logo" url={s.invoice.logoUrl} fallback={s.brand.logoUrl || ROOT + "assets/logo.png"} fallbackName={s.brand.logoUrl ? "brand logo" : undefined} ro={ro} done={reload} hint="PNG, JPG or WebP up to 8 MB. It replaces the logo on invoices issued from now on." /></Card>
       <Card title="Signature"><ImageSlot kind="signature" url={s.invoice.signatureUrl} fallback="" ro={ro} done={reload} hint="A scanned authorised signature (PNG with transparent background works best)." /></Card>
     </div>
   </div>;

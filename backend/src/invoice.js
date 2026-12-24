@@ -21,6 +21,9 @@ function taxOf(line, sameState) {
     : { taxable, cgst: 0, sgst: 0, igst: tax, total: taxable + tax, known: true };
 }
 
+/* what is printed besides the figures; logo: the invoice's own, else the brand logo, else (blank) the built-in one */
+export const printOf = (inv, brand) => ({ logoUrl: inv.logoUrl || brand?.logoUrl || "", signatureUrl: inv.signatureUrl, terms: inv.terms, bankDetails: inv.bankDetails, footer: inv.footer });
+
 /* seller block: invoice settings first, business details as fallback */
 async function sellerOf(tx = db) {
   const read = async k => JSON.parse((await tx.setting.findUnique({ where: { key: k } }))?.value || "null");
@@ -29,7 +32,7 @@ async function sellerOf(tx = db) {
   return {
     seller: { ...business, legalName: inv.legalName || business.legalName || "", address: inv.address || business.address || "", gstin: inv.gstin || business.gstin || SELLER_GSTIN },
     prefix: inv.prefix || orders.invoicePrefix || "INV",
-    print: { logoUrl: inv.logoUrl, signatureUrl: inv.signatureUrl, terms: inv.terms, bankDetails: inv.bankDetails, footer: inv.footer },
+    print: printOf(inv, await read("brand")),
   };
 }
 

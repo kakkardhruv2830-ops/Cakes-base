@@ -69,4 +69,6 @@ export async function saveImage(buf, kind = "photo") {
   writeFileSync(path.join(UPLOAD_DIR, file), out);
   return "/uploads/" + file;
 }
+/* true = the picture has its own background (no see-through parts) */
+export const isOpaque = async buf => (await sharp(buf).stats()).isOpaque;
 export const removeUpload = url => { if (url?.startsWith("/uploads/")) { try { unlinkSync(path.join(UPLOAD_DIR, path.basename(url))); } catch { /* gone */ } } };

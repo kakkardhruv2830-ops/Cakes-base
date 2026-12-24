@@ -1,3 +1,4 @@
+import { setBrand } from "./logo.jsx";
 /* =====================================================================
    DATA — names, descriptions, sizes, colours and "from" prices carried
    over unchanged from the existing storefront / 2026–27 catalogue.
@@ -130,7 +131,7 @@ export const SITE={};
    (which equal styles.css :root) are applied, so the site looks exactly as designed until then. */
 const THEME_VAR={primary:["--g","#184735"],primaryDark:["--g-d","#0f3326"],secondary:["--g-l","#cfe6dc"],surface:["--mint-2","#f6fafc"],text:["--ink","#15241e"]};
 export async function loadSite(){
-  try{const r=await fetch("api/site",{credentials:"same-origin"});if(!r.ok)return;const j=await r.json();Object.assign(SITE,j);
+  try{const r=await fetch("api/site",{credentials:"same-origin"});if(!r.ok)return;const j=await r.json();Object.assign(SITE,j);setBrand(j);
     const b=j.business||{};
     if(b.phone&&/\d{6}/.test(b.phone.replace(/\D/g,""))){PHONE=b.phone;TEL="tel:"+b.phone.replace(/[^\d+]/g,"")}
     if(b.email&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email))EMAIL=b.email;
