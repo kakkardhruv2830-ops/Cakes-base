@@ -37,4 +37,4 @@ export function AuthScene() {
     </div>
   );
 }
-export const AuthLogo = () => <img className="au-logo" src={AUTH_ASSETS + "logo.webp"} alt="PAPYRON — Bakery & Food Packaging" width="720" height="501" />;
+export const AuthLogo = () => <img className="au-logo" src={AUTH_ASSETS + "logo.webp?v=2"} alt="PAPYRON — Bakery & Food Packaging Solutions" width="1100" height="245" />;

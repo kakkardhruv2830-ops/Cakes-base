@@ -40,6 +40,15 @@ async function zoneFreight(q, addr) {
   return { ok: true, pending: false, paise: perLine.reduce((a, b) => a + b, 0), perLine, label: `Freight · ${name}`, mode: "ZONE", zone, zoneName: name };
 }
 
+/* order totals are rounded to the nearest whole rupee (owner, 24 Dec 2026, like the client's own invoice).
+   What the customer pays is the rounded total, so the payment, the order and the invoice always agree. */
+export const roundTotal = paise => Math.round(paise / 100) * 100;
+/* the round-off inside a stored order's (or checkout's) total: 0 when nothing was rounded, and for orders placed before this rule */
+export function roundOffOf(o) {
+  const sum = o.subtotalPaise - (o.discountPaise || 0) + o.shippingPaise + o.taxAddedPaise;
+  return o.totalPaise === sum ? 0 : roundTotal(sum) - sum;
+}
+
 /* freight in paise for one product line in a zone, or null when the price list has no add-on for it */
 export function lineFreight(p, size, qty, zone) {
   const t = p?.priceMode === "TIERED" ? p.tiers.find(x => x.sizeLabel === size && x.qty === qty) : null;
@@ -57,4 +66,22 @@ export function withFreight(q, fr) {
     return { ...l, freightPaise: f, unitPaise: Math.round((l.lineTotalPaise + f) / l.qty), lineTotalPaise: l.lineTotalPaise + f };
   });
   return { ...q, lines, subtotalPaise: q.subtotalPaise + (inc ? fr.paise : 0), deliveryIncluded: inc };
+}
+
+/* a placed order as the customer sees it in My Orders, emails and the invoice (owner, 24 Dec 2026): the freight sits
+   inside the item prices and delivery is free. Each line keeps its own zone freight; freight set by hand in admin is
+   shared out by line value. The total never changes. GST is worked out on the full line price, because freight charged
+   with the goods is taxed at the goods' rate. Left as it is while the freight is still to be quoted, or when GST is
+   added on top of the prices. The saved order, and so everything in admin, keeps freight apart. */
+export function foldFreight(o) {
+  const items = o.items || [], ship = o.shippingPaise, base = items.reduce((s, i) => s + i.lineTotalPaise, 0);
+  const free = o.freightStatus !== "PENDING" && (!ship || (base > 0 && items.every(i => i.pricesIncludeGst !== false)));
+  if (!free || !ship) return { ...o, items, deliveryFree: free };
+  const own = items.reduce((s, i) => s + (i.freightPaise || 0), 0) === ship;
+  let left = ship;
+  const share = items.map((i, k) => { const f = own ? i.freightPaise || 0 : k === items.length - 1 ? left : Math.round(ship * i.lineTotalPaise / base); left -= f; return f; });
+  const lines = items.map((i, k) => { const t = i.lineTotalPaise + share[k]; return { ...i, lineTotalPaise: t, unitPricePaise: Math.round(t / i.qty) }; });
+  const known = lines.every(i => i.gstRatePct != null && i.pricesIncludeGst);
+  return { ...o, items: lines, subtotalPaise: o.subtotalPaise + ship, shippingPaise: 0, deliveryFree: true,
+    taxPaise: known ? lines.reduce((s, i) => s + i.lineTotalPaise - Math.round(i.lineTotalPaise / (1 + i.gstRatePct / 100)), 0) : o.taxPaise };
 }

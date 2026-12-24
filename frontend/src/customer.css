@@ -636,3 +636,10 @@ div.ac-l{cursor:default}
 .sp-list small{color:var(--mut)}.sp-list p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;line-height:1.5}
 @media (min-width:768px){.sp-card{padding:28px 30px}.sp-send{width:auto;padding-inline:34px}.sp-call{text-align:left}}
 .cx-v>span.cx-dsg{white-space:normal;overflow-wrap:anywhere}
+/* "Free delivery" in the cart, checkout and order totals (owner, 24 Dec 2026) */
+.sum-l dd.free,.tk-card dl dd.free{color:#2f5f59;font-weight:700}
+/* the delivery badge must never widen a card: it wraps, and on phones the Add button drops under the price */
+.pc .pr{min-width:0}.pc .pr .incl-b{width:fit-content;letter-spacing:.02em}
+@media (max-width:599px){.pc .bot{flex-wrap:wrap}.pc:not(.pc-f) .pr{width:100%}.pc:not(.pc-f) .add{width:100%;justify-content:center}}
+/* "(Incl. GST)" beside a price */
+b>small.inc,.pp-cost b small.inc,.cz-tot b small.inc{display:inline-block;margin-left:5px;font:500 11.5px/1.3 var(--sans);letter-spacing:0;color:var(--mut);white-space:nowrap}.pp-cost b small.inc{font-size:14px}

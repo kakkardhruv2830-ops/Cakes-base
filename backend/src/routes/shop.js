@@ -12,7 +12,7 @@ import { orderView, placeOrder, changeStatus } from "../orders.js";
 import { createSupport, ISSUES, supportView } from "../support.js";
 import { invoiceLinkOk, invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
-import { freightFor, lineFreight, withFreight } from "../freight.js";
+import { freightFor, lineFreight, roundTotal, withFreight } from "../freight.js";
 import { pincodeZone } from "../pincode.js";
 import { ZONES, zoneOf } from "../zones.js";
 import { shippingSettings } from "../settings.js";
@@ -75,8 +75,9 @@ shop.post("/cart/quote", h(async (req, res) => {
   const fr = await freightFor(q, ZONES[b.zone] ? { zone: b.zone } : b.state ? { state: b.state, city: b.city } : null);
   /* prices include delivery when it is known for the customer's zone */
   const out = stripPrivate(withFreight(q, fr));
+  const sum = q.subtotalPaise + fr.paise + q.taxAddedPaise, total = roundTotal(sum);
   res.json({ ...out, deliveryEstimate: (await deliveryEstimate()).text, freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, zone: fr.zoneName, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
-    tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, total: (q.subtotalPaise + fr.paise + q.taxAddedPaise) / 100, deliveryIncluded: out.deliveryIncluded });
+    tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, roundOff: (total - sum) / 100, total: total / 100, deliveryIncluded: out.deliveryIncluded });
 }));
 
 // ---------- auth ----------

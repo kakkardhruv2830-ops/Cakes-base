@@ -103,8 +103,9 @@ export function Track({ number }) {
           <dl>
             <div><dt>Items Subtotal</dt><dd>{inr2(o.subtotal)}</dd></div>
             {o.discount > 0 && <div><dt>Discount</dt><dd>−{inr2(o.discount)}</dd></div>}
-            <div><dt>Delivery / Freight</dt><dd>{o.freightPending ? "To be confirmed" : o.deliveryIncluded ? "Included in prices" : o.shipping ? inr2(o.shipping) : "Free"}</dd></div>
+            <div><dt>Delivery</dt><dd className={!o.freightPending && !o.shipping ? "free" : undefined}>{o.freightPending ? "To be confirmed" : o.shipping ? inr2(o.shipping) : "Free delivery"}</dd></div>
             {o.taxAdded > 0 ? <div><dt>GST</dt><dd>{inr2(o.taxAdded)}</dd></div> : o.tax > 0 ? <div><dt>GST (included in prices)</dt><dd>{inr2(o.tax)}</dd></div> : null}
+            {!!o.roundOff && <div><dt>Round off</dt><dd>{inr2(o.roundOff)}</dd></div>}
             <div className="tk-total"><dt>Order Total</dt><dd>{inr2(o.total)}</dd></div>
           </dl>
         </section>

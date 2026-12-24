@@ -12,7 +12,7 @@ export const qs = () => Object.fromEntries(new URLSearchParams(location.search))
 export const setQs = o => { const u = new URLSearchParams(location.search); for (const [k, v] of Object.entries(o)) (v === "" || v == null || v === false) ? u.delete(k) : u.set(k, v); const s = u.toString(); history.replaceState(null, "", location.pathname + (s ? "?" + s : "")); };
 export const fileUrl = p => ROOT + "api/admin/" + p;
 export const imgUrl = u => !u ? "" : /^(\/|https?:|blob:|data:)/.test(u) ? u : ROOT + "assets/" + u + ".webp";
-export const rs = n => n == null ? "—" : "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const rs = n => n == null ? "—" : (n < 0 ? "−" : "") + "₹" + Math.abs(Number(n)).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const rs0 = n => n == null ? "—" : "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 0 });
 export const num = n => Number(n || 0).toLocaleString("en-IN");
 const TZ = { timeZone: "Asia/Kolkata" };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { byId, deliveryOf, inclText, inr, isReal, startQty } from "../data.js";
+import { byId, deliveryOf, gstText, inclText, inr, isReal, startQty } from "../data.js";
 import { CartIco } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
 import { startCineTrack } from "./cinematic/cineTrack.js";
@@ -73,7 +73,7 @@ function ShowCard({ item }) {
             <button key={z} type="button" aria-pressed={i === ci} onClick={() => setCi(i)}>{z.replace(" ", "")}</button>
           ))}
         </div>
-        <p className="sx-price"><b>{u == null ? "…" : inr(Math.round(u * n * 100) / 100)}</b> for {n.toLocaleString("en-IN")} pieces{!isReal(p) && <> <span className="sample">SAMPLE</span></>}
+        <p className="sx-price"><b>{u == null ? "…" : inr(Math.round(u * n * 100) / 100)}{u != null && gstText(p) && <small className="inc"> {gstText(p)}</small>}</b> for {n.toLocaleString("en-IN")} pieces{!isReal(p) && <> <span className="sample">SAMPLE</span></>}
           {(badge || d === "quote") && <span className="sx-incl">{badge}{d === "quote" && <>{badge && " · "}Delivery quoted separately</>}</span>}</p>
         <div className="sx-btns">
           <button className="btn btn-p sx-add" type="button" onClick={e => addToCart({ id: p.id, size, colour: item.colour, packs: n }, e.currentTarget)}>

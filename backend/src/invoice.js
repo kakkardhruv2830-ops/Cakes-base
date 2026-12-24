@@ -7,6 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { DATA_DIR, db, finYear, getSetting, nextNumber } from "./core.js";
+import { foldFreight, roundOffOf } from "./freight.js";
 import { get, SELLER_GSTIN } from "./settings.js";
 
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
@@ -32,21 +33,24 @@ async function sellerOf(tx = db) {
   };
 }
 
-export function buildSnapshot(order, seller, print, paidPaise = 0) {
+/* freight is inside the line prices and delivery is shown as free (owner, 24 Dec 2026); freightInside keeps the amount on record */
+export function buildSnapshot(raw, seller, print, paidPaise = 0) {
+  const order = foldFreight(raw);
   const ship = JSON.parse(order.shippingAddress), bill = JSON.parse(order.billingAddress);
   const sameState = !!seller.state && (bill.state || "").trim().toLowerCase() === seller.state.trim().toLowerCase();
   const lines = order.items.map(i => ({ name: i.productName, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty,
     unitPaise: i.unitPricePaise, hsn: i.hsnCode, gstRatePct: i.gstRatePct, sample: i.priceIsSample, ...taxOf(i, sameState) }));
   const allKnown = lines.every(l => l.known);
   const sum = k => lines.reduce((s, l) => s + (l[k] || 0), 0);
-  const extra = order.totalPaise - (order.subtotalPaise - order.discountPaise + order.shippingPaise + order.taxAddedPaise);
+  const roundOff = roundOffOf(order);
+  const extra = order.totalPaise - (order.subtotalPaise - order.discountPaise + order.shippingPaise + order.taxAddedPaise) - roundOff;
   return {
     seller, print, buyer: { email: order.email, name: order.customerName, phone: order.customerPhone, company: order.customerCompany, gstin: order.customerGstin, billing: bill, shipping: ship },
     orderNumber: order.number, orderDate: order.placedAt, paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus,
     lines, taxItemised: allKnown, sameState, pieces: lines.reduce((s, l) => s + l.qty, 0),
     totals: { products: order.subtotalPaise, discount: order.discountPaise, taxable: allKnown ? sum("taxable") : null, cgst: allKnown ? sum("cgst") : null, sgst: allKnown ? sum("sgst") : null, igst: allKnown ? sum("igst") : null,
-      shipping: order.shippingPaise, extra, grand: order.totalPaise, paid: paidPaise, due: Math.max(0, order.totalPaise - paidPaise) },
-    containsSample: order.containsSample,
+      shipping: order.shippingPaise, extra, roundOff, grand: order.totalPaise, paid: paidPaise, due: Math.max(0, order.totalPaise - paidPaise) },
+    containsSample: order.containsSample, deliveryFree: order.deliveryFree, freightInside: order.deliveryFree ? raw.shippingPaise : 0,
   };
 }
 
@@ -142,7 +146,7 @@ export function renderPdf(invoice, preview = false) {
     font("B", 8); put(k, L, y, 34); font("R", 8.5); put(`: ${v}`, L + 32, y - 0.4, 250); y += 13;
   }
   const own = localFile(pr.logoUrl), mark = path.join(ASSETS, "invoice-logo.png");
-  try { doc.image(own || mark, R - 130, 30, { fit: [130, 88], align: "right" }); }
+  try { doc.image(own || mark, R - 205, 34, { fit: [205, 70], align: "right" }); }
   catch { font("B", 18, BLUE); put("PAPYRON", R - 160, 40, 160, { align: "right" }); }
   y = Math.max(y + 6, 130);
 
@@ -163,13 +167,15 @@ export function renderPdf(invoice, preview = false) {
     font("B", 8); const hk = high(k, kw - 4); put(k, x, yy, kw - 4);
     font(bold ? "B" : "R", 8.2); const hv = high(v || "-", vw); put(v || "-", x + kw, yy, vw); yy += Math.max(hk, hv) + 4; } return yy; };
   const gstin = (s.buyer.gstin || "").toUpperCase();
-  const yl = pairs([["M/S", who(b)], ["Address", place(b)], ["Phone", b.phone || s.buyer.phone], ["Email", s.buyer.email],
-    ...(gstin ? [["GSTIN", gstin], ["PAN", gstin.slice(2, 12)]] : [["GSTIN", "-"]]), ["Place of Supply", placeOfSupply(b.state)]], L + 5, y + 19, 46, MID - L - 56);
+  /* one customer section (owner, 24 Dec 2026); a different delivery address is an extra row in it */
+  const sameAddr = `${who(b)}\n${place(b)}`.toLowerCase() === `${who(d)}\n${place(d)}`.toLowerCase();
+  const yl = pairs([["M/S", who(b)], ["Address", place(b)], ["Phone", d.phone || b.phone || s.buyer.phone], ["Email", s.buyer.email],
+    ...(gstin ? [["GSTIN", gstin], ["PAN", gstin.slice(2, 12)]] : [["GSTIN", "-"]]), ["Place of Supply", placeOfSupply(b.state)], ...(sameAddr ? [] : [["Deliver To", `${who(d)}\n${place(d)}`]])], L + 5, y + 19, 46, MID - L - 56);
   const x2 = MID + 5, vw = R - x2 - 80;
   const paid = { PAID: "Paid", UNPAID: "Unpaid", PENDING: "Unpaid", REFUNDED: "Refunded" }[s.paymentStatus] || s.paymentStatus;
   const method = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", ONLINE: "Online" }[s.paymentMethod] || String(s.paymentMethod || "").replace(/_/g, " ");
   const yr = pairs([["Invoice No.", preview ? "Preview — not issued" : invoice.number, true], ["Invoice Date", day(invoice.issuedAt)], ["Order No.", s.orderNumber], ["Order Date", day(s.orderDate)],
-    ["Payment", [method, paid].filter(Boolean).join(" · ")], ["Deliver To", `${who(d)}\n${place(d)}\nPhone ${d.phone || "-"}`]], x2, y + 5, 76, vw);
+    ["Payment", [method, paid].filter(Boolean).join(" · ")]], x2, y + 5, 76, vw);
   y = Math.max(yl, yr) + 3;
   box(L, top, W, y - top); line(MID, top, MID, y);
   y += 11;
@@ -186,7 +192,7 @@ export function renderPdf(invoice, preview = false) {
   const head = yy => {
     tint(L, yy, W, HEAD); font("B", 7.2);
     const mid = (k, str) => put(str, xs[k] + 1, yy + 11, widths[k] - 2, { align: "center" });
-    put("Sr.", xs[0], yy + 6.5, widths[0], { align: "center" }); put("No.", xs[0], yy + 15.5, widths[0], { align: "center" }); mid(1, "Name of Product"); mid(2, "HSN / SAC"); mid(3, "Qty"); mid(4, "Taxable Value"); mid(last, "Total");
+    put("Sr.", xs[0], yy + 6.5, widths[0], { align: "center" }); put("No.", xs[0], yy + 15.5, widths[0], { align: "center" }); mid(1, "Name of Product / Service"); mid(2, "HSN / SAC"); mid(3, "Qty"); mid(4, "Taxable Value"); mid(last, "Total");
     taxes.forEach(([name], i) => { const k = 5 + i * 2;
       put(name, xs[k], yy + 3.5, widths[k] + widths[k + 1], { align: "center" }); put("%", xs[k], yy + 19, widths[k], { align: "center" }); put("Amount", xs[k + 1], yy + 19, widths[k + 1], { align: "center" }); });
   };
@@ -205,10 +211,11 @@ export function renderPdf(invoice, preview = false) {
   /* ----- closing block: measured first, so the table knows where to stop ----- */
   const FM = L + 320, lw = FM - L, rw = R - FM;
   const sums = [...(s.taxItemised ? [["Taxable Amount", t.taxable], ...taxes.map(([n, k]) => [`Add : ${n}`, t[k]]), ["Total Tax", (t.cgst || 0) + (t.sgst || 0) + (t.igst || 0)]] : [["Products", t.products]]),
-    ...(t.discount ? [["Discount", -t.discount]] : []), ["Freight", t.shipping], ...(t.extra ? [["Other Charges", t.extra]] : []),
+    ...(t.discount ? [["Discount", -t.discount]] : []), [s.deliveryFree ? "Delivery" : "Freight", s.deliveryFree ? "FREE" : t.shipping], ...(t.extra ? [["Other Charges", t.extra]] : []), ...(t.roundOff ? [["Round off Amount", t.roundOff]] : []),
     [s.taxItemised ? "Total Amount After Tax" : "Total Amount", t.grand, true], ...(t.paid ? [["Amount Paid", t.paid], ["Balance Due", t.due]] : [])];
   const words = rupeesInWords(t.grand);
-  const bank = (pr.bankDetails || "").split("\n").map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^([^:]{1,24}):\s*(.+)$/); return m ? [m[1].trim(), m[2]] : ["", x]; });
+  /* a line still holding its [placeholder] shows only in the preview, never on an issued invoice */
+  const bank = (pr.bankDetails || "").split("\n").map(x => x.trim()).filter(x => x && (preview || !/\[[^\]]*\]/.test(x))).map(x => { const m = x.match(/^([^:]{1,24}):\s*(.+)$/); return m ? [m[1].trim(), m[2]] : ["", x]; });
   const notes = [];
   if (!s.taxItemised) notes.push("GST is not itemised on this invoice because a GST rate has not been configured for every item. Prices marked as including GST are shown as charged.");
   if (s.containsSample) notes.push("Items marked SAMPLE carry sample prices pending confirmation by the seller.");
@@ -269,7 +276,7 @@ export function renderPdf(invoice, preview = false) {
   /* right: totals, certificate, signature */
   let ry = e0;
   sums.forEach(([,, big], j) => { if (j % 2 === 0 || big) tint(FM, e0 + j * SUM, rw, SUM); });
-  sums.forEach(([k, v, big]) => { font("B", 7.8); put(k, FM + 5, ry + 3.6, 120); font("B", big ? 10 : 8); put(`${big ? "₹" : ""}${num(v)}`, FM + 100, ry + (big ? 2 : 3.4), rw - 105, { align: "right" }); ry += SUM; line(FM, ry, R, ry); });
+  sums.forEach(([k, v, big]) => { font("B", 7.8); put(k, FM + 5, ry + 3.6, 120); font("B", big ? 10 : 8); put(typeof v === "string" ? v : `${big ? "₹" : ""}${num(v)}`, FM + 100, ry + (big ? 2 : 3.4), rw - 105, { align: "right" }); ry += SUM; line(FM, ry, R, ry); });
   font("B", 7); put("(E & O.E.)", FM, ry + 2.6, rw - 5, { align: "right" }); ry += 13; line(FM, ry, R, ry);
   font("B", 6.2); put("Certified that the particulars given above are true and correct.", FM, ry + 4, rw, { align: "center" });
   font("B", 8.4); put(`For ${(s.seller.legalName || "").toUpperCase()}`, FM + 3, ry + 16, rw - 6, { align: "center" }); ry += 32; line(FM, ry, R, ry);

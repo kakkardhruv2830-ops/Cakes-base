@@ -1,7 +1,7 @@
 import { dotSize, hasSize } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, src, startQty, TEL, unitOf, deliveryOf, inclText } from "../data.js";
+import { byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, src, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -131,7 +131,7 @@ export function Product({ p }) {
         <div className="pp-r">
           <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
           {/* cost of the chosen quantity, right under the description (no box); the per-piece rate is a plain line after the quantity (owner, 24 Dec 2026) */}
-          <div className="pp-cost"><small>Cost {real ? <>{badge && <span className="gst">{badge}</span>}{dlv === "quote" && <span className="gst q">Delivery quoted separately</span>}</> : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}</b>
+          <div className="pp-cost"><small>Cost {real ? <>{badge && <span className="gst">{badge}</span>}{dlv === "quote" && <span className="gst q">Delivery quoted separately</span>}</> : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}{unit != null && gstText(p) && <small className="inc"> {gstText(p)}</small>}</b>
             {why ? <span className="pp-why" role="status">{why}</span>
               : <span>{n.toLocaleString("en-IN")} {unitOf(p, n)}</span>}
             {unit != null && <span className="pp-each">{inr(unit)} per piece</span>}

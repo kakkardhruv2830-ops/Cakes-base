@@ -53,7 +53,7 @@
   background:var(--card);border:1px solid var(--edge);border-radius:22px;padding:20px 18px 18px;
   box-shadow:0 22px 50px -34px rgba(70,52,26,.42),0 2px 6px -3px rgba(70,52,26,.12);
   animation:au-card .55s var(--ease) both}
-.au-logo{justify-self:center;width:auto;height:58px;margin:0 0 4px}
+.au-logo{justify-self:center;width:min(100%,250px);height:auto;margin:0 0 10px}
 .au-h{font:400 clamp(23px,5.85vw,26px)/1.14 var(--serif);font-style:italic;color:var(--g);letter-spacing:-.01em;margin:2px 0 6px}
 .au-h.swash{padding-bottom:12px;background:no-repeat center bottom/96px 9px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 9'%3E%3Cpath d='M2 7C30 1 66 1 94 4' fill='none' stroke='%23184735' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E")}
 .au-lead{color:var(--ink-2);font-size:15.5px;line-height:1.5;margin:4px 0 16px}
@@ -145,7 +145,7 @@
   .au-show{align-content:center}
   .au-scene{width:min(100%,640px)}
   .au-card{padding:34px clamp(32px,3.4vw,52px) 28px;max-width:540px}
-  .au-logo{height:72px}
+  .au-logo{width:min(100%,290px)}
   .au-h{font-size:clamp(27px,2.13vw,32px)}
   .au-hero{font-size:clamp(28.5px,2.4vw,35.5px)}
 }
@@ -157,7 +157,7 @@
 .adp{min-height:100svh;padding:18px 0 28px;font-family:var(--sans)}
 .adp-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;max-width:2200px;margin:0 auto;padding:0 20px}
 .adp-brand{display:grid;justify-items:center;gap:2px}
-.adp-brand img{height:64px;width:auto}
+.adp-brand img{width:min(100%,280px);height:auto}
 .adp-show{display:grid;justify-items:center;text-align:center;animation:au-fade .6s ease both}
 .adp-show h2{font:400 clamp(20.5px,5.32vw,23px)/1.1 var(--serif);color:var(--g);margin:6px 0 2px}
 .adp-show h2 span{display:block;font-style:italic}
@@ -201,7 +201,7 @@
   .adp-brand{grid-column:2;grid-row:1;margin-bottom:4px}
   .adp-brand{display:flex;align-items:center;justify-content:center;gap:22px}
   .adp-brand::before,.adp-brand::after{content:"";flex:0 1 100px;height:1.5px;background:var(--g);opacity:.55}
-  .adp-brand img{height:104px}
+  .adp-brand img{width:380px}
   .adp-show{grid-column:1;grid-row:1/span 2}
   .adp-show h2{font-size:clamp(26px,2.13vw,32px)}
   .adp-show h2 span{display:block}
@@ -222,7 +222,7 @@
 @media (min-width:560px){.au-pair{grid-template-columns:1fr 1fr}}
 @media (min-width:1000px){
   .au-card{padding:26px clamp(28px,3vw,44px) 20px}
-  .au-logo{height:62px}
+  .au-logo{width:min(100%,260px)}
   .au-h{font-size:clamp(26px,2.01vw,30.5px)}
   .au-lead{margin-bottom:14px}
   .au-or{margin-top:10px}

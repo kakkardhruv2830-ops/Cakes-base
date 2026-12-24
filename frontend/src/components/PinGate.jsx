@@ -55,7 +55,7 @@ export function PinGate({ route }) {
       <div className="am pin-gate" role="dialog" aria-modal="true" aria-labelledby="pinH" aria-describedby="pinP">
         <div className="pin-ico" aria-hidden="true"><PinIco size={30} /></div>
         <h2 id="pinH">Where should we deliver?</h2>
-        <p id="pinP">Our prices include delivery. Enter your pincode to see prices with delivery to your area.</p>
+        <p id="pinP">Enter your pincode to see prices with free delivery to your area.</p>
         <PinForm idp="pg" />
       </div>
     </div>

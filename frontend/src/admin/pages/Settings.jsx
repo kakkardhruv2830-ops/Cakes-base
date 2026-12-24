@@ -124,7 +124,7 @@ function Brand({ s, reload }) {
   const ro = !can("settings:write");
   return <div className="ad-sgrid">
     <Card title="Logo">
-      <ImageSlot kind="logo" url={s.brand.logoUrl} fallback={ROOT + "assets/logo.webp"} ro={ro} done={reload} hint="PNG, JPG or WebP up to 8 MB. Transparent PNG works best. It replaces the logo in the website header, emails and invoices." dark />
+      <ImageSlot kind="logo" url={s.brand.logoUrl} fallback={ROOT + "assets/logo.webp?v=2"} ro={ro} done={reload} hint="PNG, JPG or WebP up to 8 MB. Transparent PNG works best. It replaces the logo in the website header, emails and invoices." dark />
     </Card>
     <Card title="Favicon">
       <ImageSlot kind="favicon" url={s.brand.faviconUrl} fallback={ROOT + "assets/favicon.png"} ro={ro} done={reload} hint="A square image, at least 64 × 64 px. Shown in browser tabs." small />
@@ -444,7 +444,7 @@ function Invoice({ s, reload }) {
         <div className="ad-row"><Field label="Registered business name" hint={`Blank = ${s.business.legalName}`}><input {...inp("legalName")} /></Field><Field label="Invoice number prefix" hint="e.g. PAPYRON → PAPYRON/2026-27/0001"><input {...inp("prefix")} onChange={e => set("prefix", e.target.value.toUpperCase())} maxLength={12} /></Field></div>
         <Field label="Address on invoices" hint="Blank = the business address from General."><textarea rows={3} {...inp("address")} /></Field>
         <Field label="GSTIN on invoices" hint="Blank = the GSTIN from General, or 06ABSFS9754Q1ZU."><input {...inp("gstin")} onChange={e => set("gstin", e.target.value.toUpperCase())} maxLength={15} /></Field>
-        <Field label="Bank details" hint="One per line, for example  IFSC: …  and  Branch: …"><textarea rows={4} {...inp("bankDetails")} maxLength={800} /></Field>
+        <Field label="Bank details" hint="Replace the text in [brackets]. A line still in brackets is left off real invoices."><textarea rows={4} {...inp("bankDetails")} maxLength={800} /></Field>
         <Field label="Terms & conditions"><textarea rows={4} {...inp("terms")} maxLength={1500} /></Field>
         <Field label="Footer note"><input {...inp("footer")} maxLength={200} /></Field>
       </fieldset>

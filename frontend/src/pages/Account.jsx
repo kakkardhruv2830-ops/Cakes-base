@@ -277,8 +277,9 @@ function OrderDetail({ number }) {
         <dl className="sum-l">
           <div><dt>Items</dt><dd>{money(o.subtotal)}</dd></div>
           {o.discount > 0 && <div><dt>Discount</dt><dd>−{money(o.discount)}</dd></div>}
-          <div><dt>Freight</dt><dd>{o.freightPending ? "To be confirmed" : o.deliveryIncluded ? "Included in prices" : o.shipping ? money(o.shipping) : "Free"}</dd></div>
+          <div><dt>Delivery</dt><dd className={!o.freightPending && !o.shipping ? "free" : undefined}>{o.freightPending ? "To be confirmed" : o.shipping ? money(o.shipping) : "Free delivery"}</dd></div>
           {o.taxAdded > 0 ? <div><dt>GST</dt><dd>{money(o.taxAdded)}</dd></div> : o.tax > 0 ? <div><dt>GST (included in prices)</dt><dd>{money(o.tax)}</dd></div> : null}
+          {!!o.roundOff && <div><dt>Round off</dt><dd>{money(o.roundOff)}</dd></div>}
         </dl>
         <div className="sum-tot"><span>Grand Total</span><b>{money(o.total)}</b></div>
         <p className="sum-d"><CalIco size={20} /><span><small>Estimated delivery</small><b>{o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>

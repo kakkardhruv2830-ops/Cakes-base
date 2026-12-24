@@ -176,7 +176,7 @@ export function AddressManager() {
         <div className="am-b">
           {!user ? (
             <div className="am-guest am-pin">
-              <p>Prices include delivery. Enter the pincode you want us to deliver to.</p>
+              <p>Free delivery on our prices. Enter the pincode you want us to deliver to.</p>
               <PinForm idp="am" onDone={() => setAddrOpen(false)} />
               <button className="btn btn-t" type="button" onClick={toLogin}>Log in to use your saved addresses</button></div>
           ) : mode ? (

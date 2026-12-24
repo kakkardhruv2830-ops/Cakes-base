@@ -85,7 +85,7 @@ export default function AdminApp() {
       <div className={`ad-shell${navOpen ? " nav-on" : ""}`}>
         <aside className="ad-side" aria-label="Admin navigation">
           <a className="ad-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="PAPYRON admin — dashboard">
-            <img src={ROOT + "assets/logo-emblem.png"} alt="" width="48" height="42" /><span><b>PAPYRON</b><small>Bakery &amp; Food Packaging</small></span></a>
+            <img src={ROOT + "assets/logo-emblem.png"} alt="" width="48" height="42" /><span><b>PAPYRON</b><small>Bakery &amp; Food Packaging Solutions</small></span></a>
           <nav className="ad-nav">
             {NAV.filter(n => can(n[3])).map(([h, l, ic]) => <a key={h} href={BASE + h} data-nav={h} aria-current={bare.startsWith(h) ? "page" : undefined}>
               <Ico n={ic} s={21} /><span>{l}</span>{h === "/orders" && noti.ordersBadge > 0 && <b className="ad-badge" aria-label={`${noti.ordersBadge} orders need action`}>{noti.ordersBadge}</b>}</a>)}
@@ -249,7 +249,7 @@ function PortalLogin() {
   };
   return (
     <div className="adp-grid">
-      <div className="adp-brand"><img src={AUTH_ASSETS + "logo.webp"} alt="PAPYRON — Bakery & Food Packaging" width="720" height="501" /></div>
+      <div className="adp-brand"><img src={AUTH_ASSETS + "logo.webp?v=2"} alt="PAPYRON — Bakery & Food Packaging Solutions" width="1100" height="245" /></div>
       <div className="adp-show">
         <h2>PAPYRON Administrator <span>Control Panel</span></h2>
         <p className="adp-tags"><span>Manage products</span><i>|</i><span>Inventory</span><i>|</i><span>Orders</span><i>|</i><span>Invoices</span></p>

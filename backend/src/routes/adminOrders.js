@@ -9,6 +9,7 @@ import { supportView } from "../support.js";
 import { artSummaries } from "./customize.js";
 import { thumbs } from "../catalog.js";
 import { invoiceLink, invoicePdf, issueInvoice, previewPdf } from "../invoice.js";
+import { roundOffOf } from "../freight.js";
 import { esc, layout, sendMail, smtpConfigured } from "../mail.js";
 import { id, istKey, istRange, paise, sendRows } from "./adminUtil.js";
 
@@ -37,7 +38,7 @@ const row = (o, paid) => ({
   placedAt: o.placedAt, lines: o.items.length, pieces: o.items.reduce((s, i) => s + i.qty, 0), subtotal: money(o.subtotalPaise), discount: money(o.discountPaise),
   /* the stored subtotal holds the printing charge too: shown apart, so subtotal + logo = the stored subtotal (never counted twice) */
   logo: money(o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)), productSubtotal: money(o.subtotalPaise - o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)),
-  freight: money(o.shippingPaise), freightPending: o.freightStatus === "PENDING", tax: money(o.taxPaise), taxAdded: money(o.taxAddedPaise), total: money(o.totalPaise),
+  freight: money(o.shippingPaise), freightPending: o.freightStatus === "PENDING", tax: money(o.taxPaise), taxAdded: money(o.taxAddedPaise), roundOff: money(roundOffOf(o)), total: money(o.totalPaise),
   paid: money(paid ?? 0), paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, status: o.status, stage: PRIMARY[o.status], isNew: isNew(o), containsSample: o.containsSample,
   invoice: o.invoice ? { id: o.invoice.id, number: o.invoice.number, issuedAt: o.invoice.issuedAt, sentAt: o.invoice.sentAt, sentTo: o.invoice.sentTo, emailStatus: o.invoice.emailStatus, sendCount: o.invoice.sendCount } : null,
 });

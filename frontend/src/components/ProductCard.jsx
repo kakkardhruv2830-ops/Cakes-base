@@ -1,5 +1,5 @@
 import { dotSize, hasSize } from "../size.js";
-import { CARD_BG, CAT_L, COLOURS, defOf, deliveryOf, entryOf, imgOf, inclText, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, deliveryOf, entryOf, gstText, imgOf, inclText, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
 import { usePrice } from "../store.jsx";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
@@ -56,7 +56,7 @@ export function PriceTag({ p }) {
   const e = entryOf(p), u = usePrice(p, e.size, e.n), d = deliveryOf(p, e.size, e.n), badge = inclText(p, d);
   if (u == null && e.u == null && p.from == null) return <span className="pr"><b>Ask for price</b></span>;
   const total = u != null ? Math.round(u * e.n * 100) / 100 : e.total;
-  return <span className="pr pr-real"><b>{inr(total)}</b><span>{e.n} pcs{dotSize(e.size)}{!isReal(p) && <> <span className="sample">SAMPLE</span></>}</span><span className="pcs1">{inr(u ?? e.u ?? total / e.n)} per piece</span>
+  return <span className="pr pr-real"><b>{inr(total)}{gstText(p) && <small className="inc"> {gstText(p)}</small>}</b><span>{e.n} pcs{dotSize(e.size)}{!isReal(p) && <> <span className="sample">SAMPLE</span></>}</span><span className="pcs1">{inr(u ?? e.u ?? total / e.n)} per piece</span>
     {badge && <span className="incl-b">{badge}</span>}{d === "quote" && <span className="incl-b q">Delivery quoted separately</span>}</span>;
 }
 

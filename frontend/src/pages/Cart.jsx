@@ -1,6 +1,6 @@
 import { dotSize, hasSize, spSize } from "../size.js";
 import { useEffect, useState } from "react";
-import { byId, COLOURS, imgOf, inclText, inr2, isReal, LOC, src, tiersOf } from "../data.js";
+import { byId, COLOURS, gstText, imgOf, inclText, inr2, isReal, LOC, src, tiersOf } from "../data.js";
 import { useCartQuote } from "../components/Chrome.jsx";
 import { lineKey, useStore } from "../store.jsx";
 import { CartDesign, CustomThumb } from "../components/CustomLine.jsx";
@@ -89,7 +89,9 @@ function CartPage() {
   const checkout = () => { try { sessionStorage.removeItem("sb-buynow"); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ } location.hash = user ? "#/checkout/address" : "#/login/checkout"; };
 
   const count = `${cart.length} item${cart.length === 1 ? "" : "s"}`;
-  const total = busy ? "…" : rs(quote.subtotalPaise + Math.round((quote.taxAdded || 0) * 100));
+  /* the final total is a whole rupee; before the delivery charge is known the plain sum is shown */
+  const off = !busy && quote.deliveryIncluded ? quote.roundOff || 0 : 0;
+  const total = busy ? "…" : rs(quote.subtotalPaise + Math.round(((quote.taxAdded || 0) + off) * 100));
 
   return (
     <>
@@ -129,7 +131,7 @@ function CartPage() {
                     </div>
                     <span className="cx-rule">{r.steps ? `Packs: ${r.steps.map(n => n.toLocaleString("en-IN")).join(", ")}` : <>Min: {pcs(r.min)}{r.inc > 1 && <><i />Step: {r.inc}</>}</>}</span>
                   </div>
-                  <b className="cx-t">{l?.error ? "—" : rs(l?.lineTotalPaise)}</b>
+                  <b className="cx-t">{l?.error ? "—" : <>{rs(l?.lineTotalPaise)}{l && gstText(p) && <small className="inc"> {gstText(p)}</small>}</>}</b>
                   {l?.error && <p className="ci-err cx-err" role="alert">{l.error}</p>}
                 </li>
               );
@@ -145,13 +147,14 @@ function CartPage() {
           <h2>Order Summary</h2>
           <dl className="sum-l">
             <div><dt>Items Subtotal <small>({pcs(pieces)})</small></dt><dd>{busy ? "…" : rs(quote.subtotalPaise)}</dd></div>
-            <div><dt>Delivery / Freight</dt><dd className="mut">{busy ? "…" : quote.deliveryIncluded ? "Included in prices" : quote.freight?.pending && LOC ? "Quoted by our team" : "Calculated after address selection"}</dd></div>
+            <div><dt>Delivery</dt><dd className={quote?.deliveryIncluded ? "free" : "mut"}>{busy ? "…" : quote.deliveryIncluded ? "Free delivery" : quote.freight?.pending && LOC ? "Quoted by our team" : "Calculated after address selection"}</dd></div>
             <div><dt>Taxes (GST)</dt><dd className={quote?.taxAdded > 0 ? undefined : "mut"}>{busy ? "…" : quote.taxAdded > 0 ? inr2(quote.taxAdded) : quote.taxKnown === false && !lines.every(l => l.gstIncl) ? "Shown at checkout" : "Included in prices"}</dd></div>
+            {off !== 0 && <div><dt>Round off</dt><dd>{inr2(off)}</dd></div>}
           </dl>
           <div className="sum-tot"><span>Order Total {!quote?.deliveryIncluded && <small>before delivery</small>}</span><b>{total}</b></div>
           <div className="sum-d cx-est"><Truck size={28} /><span><b>Estimated Delivery</b>{quote?.deliveryEstimate || "Confirmed after your order is processed"}</span>
             <button type="button" aria-label="About the delivery estimate" aria-expanded={info} aria-controls="cx-info" onClick={() => setInfo(x => !x)}><InfoIco size={20} /></button>
-            <p id="cx-info" hidden={!info}>The delivery charge and date depend on your address. You will see them before you place the order.</p></div>
+            <p id="cx-info" hidden={!info}>{quote?.deliveryIncluded ? "Delivery is free. The delivery date depends on your address." : "The delivery charge and date depend on your address. You will see them before you place the order."}</p></div>
           {anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Prices marked SAMPLE are examples until PAPYRON confirms its price list.</p>}
           {lines.some(l => l.error) && <p className="ci-err" role="alert">Please fix the items marked in red first.</p>}
           <button className="btn btn-p cx-go" type="button" disabled={blocked} onClick={checkout}><LockIco size={22} />Proceed to Checkout<ArrowR size={20} /></button>

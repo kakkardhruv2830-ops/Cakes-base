@@ -14,7 +14,7 @@
 import crypto from "node:crypto";
 import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
-import { freightFor, withFreight } from "./freight.js";
+import { freightFor, roundOffOf, roundTotal, withFreight } from "./freight.js";
 import { shippingSettings } from "./settings.js";
 import { smtpConfigured } from "./mail.js";
 import { sendOrderMail } from "./orderMails.js";
@@ -80,7 +80,8 @@ async function priceCheckout(cs, address) {
   const q = await quoteItems(items);
   const fr = address ? await freightFor(q, address) : null;
   const est = await deliveryEstimate();
-  return { q, fr, est, total: q.subtotalPaise + (fr && fr.ok ? fr.paise : 0) + q.taxAddedPaise };
+  const sum = q.subtotalPaise + (fr && fr.ok ? fr.paise : 0) + q.taxAddedPaise, total = roundTotal(sum);
+  return { q, fr, est, total, roundOff: total - sum };
 }
 
 export function addressSnapshot(a) {
@@ -91,7 +92,7 @@ export function addressSnapshot(a) {
 /* view for the customer's checkout pages */
 export async function checkoutView(user, cs) {
   const addr = cs.addressId ? await db.address.findFirst({ where: { id: cs.addressId, userId: user.id } }) : null;
-  const { q: raw, fr, est, total } = await priceCheckout(cs, addr || json(cs.shipping));
+  const { q: raw, fr, est, total, roundOff } = await priceCheckout(cs, addr || json(cs.shipping));
   /* customers see prices with delivery folded in (owner, 21 Dec 2026); the order keeps the two apart */
   const q = withFreight(raw, fr), inc = q.deliveryIncluded;
   const pay = await db.paymentSession.findFirst({ where: { checkoutId: cs.id }, orderBy: { id: "desc" } });
@@ -107,10 +108,10 @@ export async function checkoutView(user, cs) {
     subtotal: q.subtotalPaise / 100, discount: 0,
     freight: fr ? { ok: fr.ok, error: fr.error, pending: fr.pending, amount: inc ? 0 : fr.paise / 100, included: inc, label: fr.label, zone: fr.zoneName } : null,
     tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, taxIncluded: q.taxPaise > 0 && q.taxAddedPaise === 0,
-    total: total / 100, anySample: q.anySample,
+    roundOff: roundOff / 100, total: total / 100, anySample: q.anySample,
     delivery: est.text,
     /* what was fixed when the payment request was made (the amount being collected) */
-    locked: cs.stage === "PAYMENT" ? { subtotal: (cs.subtotalPaise + (inc ? cs.shippingPaise : 0)) / 100, freight: inc ? 0 : cs.shippingPaise / 100, tax: cs.taxPaise / 100, taxAdded: cs.taxAddedPaise / 100, total: cs.totalPaise / 100 } : null,
+    locked: cs.stage === "PAYMENT" ? { subtotal: (cs.subtotalPaise + (inc ? cs.shippingPaise : 0)) / 100, freight: inc ? 0 : cs.shippingPaise / 100, tax: cs.taxPaise / 100, taxAdded: cs.taxAddedPaise / 100, roundOff: roundOffOf(cs) / 100, total: cs.totalPaise / 100 } : null,
     payment: pay ? paymentView(pay) : null,
     provider: prov ? { id: prov.id, label: prov.label, testMode: !!prov.testMode } : null,
   };

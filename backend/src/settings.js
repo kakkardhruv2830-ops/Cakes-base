@@ -49,7 +49,7 @@ export const DEFAULTS = {
   theme: DEFAULT_THEME,
   brand: { logoUrl: "", faviconUrl: "" },
   shipping: { mode: "MANUAL", fixedPaise: 0, freeAbovePaise: 0, manualAbovePaise: 0, locations: [], ncrCities: DEFAULT_NCR_CITIES, couriers: [], estimate: "", note: "" },
-  invoice: { logoUrl: "", legalName: "", address: "", gstin: "", prefix: "", terms: "", bankDetails: "", footer: "", signatureUrl: "" },
+  invoice: { logoUrl: "", legalName: "", address: "", gstin: "", prefix: "", terms: "", bankDetails: "Name: [Bank name]\nBranch: [Branch]\nAcc. Number: [Account number]\nIFSC: [IFSC code]", footer: "", signatureUrl: "" },
   smtp: { enabled: false, host: "", port: 587, encryption: "STARTTLS", user: "", pass: "", fromName: "", fromEmail: "", replyTo: "",
     lastTestAt: null, lastTestOk: null, lastTestError: "", lastSuccessAt: null },
   /* which emails go out (Admin → Settings → Email & SMTP). Login codes and messages an admin sends by hand are always on. */

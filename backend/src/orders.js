@@ -11,7 +11,7 @@
 // Paid orders and orders with an issued invoice are never silently re-priced.
 import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
-import { freightFor } from "./freight.js";
+import { foldFreight, freightFor, roundOffOf, roundTotal } from "./freight.js";
 import { esc, layout, sendMail } from "./mail.js";
 import { sendOrderMail } from "./orderMails.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
@@ -67,7 +67,7 @@ export async function placeOrder(user, body) {
       if (!n) throw new HttpError(409, `${l.name}${spSize(l.size)} just went out of stock.`);
     }
     const n = await nextNumber(tx, "order-seq");
-    const total = q.subtotalPaise + fr.paise + q.taxAddedPaise;
+    const total = roundTotal(q.subtotalPaise + fr.paise + q.taxAddedPaise);
     const o = await tx.order.create({ data: {
       number: orderNumber(n), userId: user.id, email: user.email,
       customerName: body.shipping.name || user.name || "", customerPhone: body.shipping.phone || user.phone || "", customerCompany: body.shipping.company || body.billing?.company || "",
@@ -218,7 +218,7 @@ export async function setFreight(orderId, paise, note, adminId) {
     if (o.invoice) throw bad("An invoice was issued for this order, so its freight is locked. Record an additional charge or a refund instead.");
     /* freight still to be quoted can always be set, even after an advance: the order can't be dispatched without it */
     if (o.freightStatus !== "PENDING" && (net > 0 || o.paymentStatus === "PAID")) throw bad("Payment has been received for this order, so its freight is locked. Record an additional charge or a refund instead.");
-    const total = o.subtotalPaise - o.discountPaise + paise + o.taxAddedPaise;
+    const total = roundTotal(o.subtotalPaise - o.discountPaise + paise + o.taxAddedPaise);
     await tx.orderAdjustment.create({ data: { orderId, type: "FREIGHT", amountPaise: paise - o.shippingPaise, beforePaise: o.totalPaise, afterPaise: total, note: note || "", adminId } });
     await tx.orderStatusHistory.create({ data: { orderId, status: o.status, note: `Freight set to ${rupees(paise)}${note ? `: ${note}` : ""}`, adminId } });
     await syncPayStatus(tx, await tx.order.update({ where: { id: orderId }, data: { shippingPaise: paise, totalPaise: total, freightStatus: "FINAL", freightNote: note || "" } }));
@@ -284,6 +284,7 @@ const itemsTable = o => `<table style="width:100%;border-collapse:collapse;font-
 ${o.discountPaise ? `<tr><td>Discount</td><td style="text-align:right">−${rupees(o.discountPaise)}</td></tr>` : ""}
 <tr><td style="padding:6px 0">Freight</td><td style="text-align:right">${o.freightStatus === "PENDING" ? "to be confirmed" : rupees(o.shippingPaise)}</td></tr>
 ${o.taxAddedPaise ? `<tr><td>GST</td><td style="text-align:right">${rupees(o.taxAddedPaise)}</td></tr>` : ""}
+${roundOffOf(o) ? `<tr><td>Round off</td><td style="text-align:right">${rupees(roundOffOf(o))}</td></tr>` : ""}
 <tr><td style="padding:8px 0"><b>Total</b></td><td style="text-align:right"><b>${rupees(o.totalPaise)}${o.freightStatus === "PENDING" ? " + freight" : ""}</b></td></tr></table>`;
 
 /* pay-on-delivery and bank-transfer orders: the same "confirmed" email, without saying a payment was received */
@@ -312,17 +313,15 @@ export const designOf = i => { if (!i.custom || !i.customId) return {}; let d = 
   return { customId: i.customId, preview: `api/customizations/${i.customId}/preview.png`, design: d && { method: d.method, ink: d.ink, text1: d.text1, text2: d.text2, font: d.font, bold: d.bold, textCase: d.textCase,
     printWmm: d.printWmm, printHmm: d.printHmm, position: d.position, artworkName: d.artworkName } }; };
 /* customer-facing view of an order (no internal notes) */
-/* the customer's view of an order. When the zone freight was split over the lines (and not changed since),
-   customers see it inside the line prices (owner, 21 Dec 2026); otherwise it stays a separate delivery row. */
-export function orderView(o) {
-  const items = o.items || [], lineFr = items.reduce((s, i) => s + (i.freightPaise || 0), 0);
-  const inc = o.freightStatus !== "PENDING" && o.shippingPaise > 0 && lineFr === o.shippingPaise;
+/* the customer's view of an order: freight inside the line prices, delivery free (foldFreight) */
+export function orderView(order) {
+  const o = foldFreight(order), items = o.items;
   return { number: o.number, status: o.status, stage: PRIMARY[o.status], paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, placedAt: o.placedAt,
-    subtotal: (o.subtotalPaise + (inc ? o.shippingPaise : 0)) / 100, discount: o.discountPaise / 100, shipping: inc ? 0 : o.shippingPaise / 100, deliveryIncluded: inc, freightPending: o.freightStatus === "PENDING",
-    tax: o.taxPaise / 100, taxAdded: o.taxAddedPaise / 100, total: o.totalPaise / 100, containsSample: o.containsSample,
+    subtotal: o.subtotalPaise / 100, discount: o.discountPaise / 100, shipping: o.shippingPaise / 100, deliveryIncluded: o.deliveryFree, freightPending: o.freightStatus === "PENDING",
+    tax: o.taxPaise / 100, taxAdded: o.taxAddedPaise / 100, roundOff: roundOffOf(o) / 100, total: o.totalPaise / 100, containsSample: o.containsSample,
     shippingAddress: JSON.parse(o.shippingAddress), billingAddress: JSON.parse(o.billingAddress), gstin: o.customerGstin, note: o.customerNote,
     tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl, dispatchedAt: o.dispatchedAt, expectedDeliveryAt: o.expectedDeliveryAt },
-    items: items.map(i => { const t = i.lineTotalPaise + (inc ? i.freightPaise || 0 : 0);
+    items: items.map(i => { const t = i.lineTotalPaise;
       return { id: i.id, name: i.productName, slug: i.slug, sku: i.sku, size: i.sizeLabel, colour: i.colourName, custom: i.custom, qty: i.qty, unit: Math.round(t / i.qty) / 100, total: t / 100, sample: i.priceIsSample, ...designOf(i) }; }),
     history: (o.history || []).map(h => ({ status: h.status, at: h.createdAt, note: h.note })),
     invoice: o.invoice ? { number: o.invoice.number, issuedAt: o.invoice.issuedAt, emailStatus: o.invoice.emailStatus || "", sentAt: o.invoice.sentAt || null } : null,

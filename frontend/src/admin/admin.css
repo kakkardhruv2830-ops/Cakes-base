@@ -42,8 +42,9 @@ html.ad-lock { overflow: hidden; }
 .nav-on .ad-scrim-nav { opacity: 1; pointer-events: auto; }
 .ad .ad-logo { display: flex; align-items: center; gap: 12px; padding: 24px 22px 22px; color: #fff; text-decoration: none; }
 .ad-logo img { width: 46px; height: 46px; filter: brightness(0) invert(1); object-fit: contain; }
+.ad-logo span { border-left: 1.5px solid rgba(255, 255, 255, .45); padding-left: 11px; }
 .ad-logo b { display: block; font: 400 27px/1 var(--serif); letter-spacing: .06em; }
-.ad-logo small { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-top: 4px; }
+.ad-logo small { display: block; font-size: 9.5px; line-height: 1.35; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-top: 4px; }
 .ad-nav { display: grid; gap: 4px; padding: 8px 14px; }
 .ad-nav a {
   display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 0 16px; border-radius: 12px; color: var(--sb-ink); text-decoration: none;

@@ -1,4 +1,6 @@
-"""PAPYRON logo (owner, 24 Dec 2026): redrawn as vector from the owner's artwork, tagline "Bakery & Food Packaging".
+"""PAPYRON logo (owner, 24 Dec 2026): redrawn as vector from the owner's artwork.
+Later the same day the owner chose the side-by-side layout (symbol, thin line, name, tagline "Bakery & Food Packaging Solutions")
+with the same colours and lettering. No (R) sign: the name is not registered yet.
 Run: python brand/make-logo.py   (needs Inkscape and Pillow; Century Gothic Bold is only used for the tagline outlines).
 Writes the SVG masters here and the website images into frontend/public/assets/."""
 import os, shutil, subprocess
@@ -23,17 +25,12 @@ def word(n=NAVY, t=STAR, light=TEAL):
     return (f'<path d="{d}" fill="{n}" fill-rule="evenodd"/><polygon points="1296,230 1331,226 1378,299 1343,299" fill="{n}"/>'
             f'<polygon points="441,171 514,299 484,299 427,196" fill="{t}"/><polygon points="405,231 445,299 366,299" fill="{light}"/>'
             f'<path d="M2016 36Q2020 79 2060 83Q2020 87 2016 130Q2012 87 1973 83Q2012 79 2016 36Z" fill="{t}"/>')
-def tag(c=STAR):
-    return (f'<rect x="44" y="430" width="245" height="8" fill="{c}"/><rect x="1738" y="430" width="245" height="8" fill="{c}"/>'
-            f'<text x="1013.5" y="459" text-anchor="middle" textLength="1370" lengthAdjust="spacing" font-family="Century Gothic" font-weight="700" font-size="65" letter-spacing="13.5" fill="{c}">BAKERY &amp; FOOD PACKAGING</text>')
 svg = lambda w, h, body: f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body}</svg>'
-# full: emblem over name over tagline, spaced as in the owner's artwork (emblem 6x, word 4x of the original pixels)
-full = svg(2100, 1460, f'<g transform="translate(560 -28) scale(.6667)">{emblem()}</g><g transform="translate(0 960)">{word()}{tag()}</g>')
-FILES = {"papyron-logo": full, "papyron-emblem": svg(1240, 1370, f'<g transform="translate(-61 -32)">{emblem()}</g>'),
-         "papyron-emblem-black": svg(1240, 1370, f'<g transform="translate(-61 -32)">{emblem("#000", "#000", "#000")}</g>'),
-         # website header: symbol beside the name, with the tagline as wide as the name so it stays readable
-         "papyron-header": svg(1380, 360, f'<g transform="translate(4 6) scale(.254)"><g transform="translate(-61 -32)">{emblem()}</g></g><g transform="translate(325 34) scale(.51)">{word()}'
-            f'<text x="1000" y="480" text-anchor="middle" textLength="1910" lengthAdjust="spacing" font-family="Century Gothic" font-weight="700" font-size="112" fill="{STAR}">BAKERY &amp; FOOD PACKAGING</text></g>')}
+# side by side, spaced as in the owner's artwork: symbol, thin line, name with the tagline exactly as wide as the name
+wide = svg(2760, 615, f'<g transform="translate(6 6) scale(.44)"><g transform="translate(-61 -32)">{emblem()}</g></g><rect x="640" y="208" width="7" height="362" fill="{STAR}"/>'
+    f'<g transform="translate(690 108)">{word()}<text x="1002" y="461" text-anchor="middle" textLength="1914" lengthAdjust="spacing" font-family="Century Gothic" font-weight="700" font-size="88" fill="{STAR}">BAKERY &amp; FOOD PACKAGING SOLUTIONS</text></g>')
+FILES = {"papyron-logo": wide, "papyron-emblem": svg(1240, 1370, f'<g transform="translate(-61 -32)">{emblem()}</g>'),
+         "papyron-emblem-black": svg(1240, 1370, f'<g transform="translate(-61 -32)">{emblem("#000", "#000", "#000")}</g>')}
 def png(name, width):
     p = os.path.join(HERE, name + ".png"); subprocess.run([INK, os.path.join(HERE, name + ".svg"), "--export-type=png", f"--export-filename={p}", f"--export-width={width}"], check=True, capture_output=True); return Image.open(p).convert("RGBA")
 def on(im, w, h, pad=0, bg=(0, 0, 0, 0)):
@@ -42,12 +39,12 @@ if __name__ == "__main__":
     for n, s in FILES.items():
         p = os.path.join(HERE, n + ".svg"); open(p, "w", encoding="utf-8").write(s)
         if "<text" in s: subprocess.run([INK, p, "--export-type=svg", "--export-plain-svg", "--export-text-to-path", f"--export-filename={p}"], check=True, capture_output=True)
-    f, e = png("papyron-logo", 2100), png("papyron-emblem", 1240)
+    f, e = png("papyron-logo", 2760), png("papyron-emblem", 1240)
     a = lambda n: os.path.join(OUT, n)
-    on(f, 1254, 872).save(a("logo.png"), optimize=True)
-    on(f, 720, 501).save(a("auth/logo.webp"), quality=92, method=6)
-    on(f, 720, 501).save(a("logo.webp"), quality=92, method=6)
-    shutil.copyfile(os.path.join(HERE, "papyron-header.svg"), a("logo-nav.svg"))
+    on(f, 1380, 308).save(a("logo.png"), optimize=True)
+    for n in ("logo.webp", "auth/logo.webp"): on(f, 1100, 245).save(a(n), quality=92, method=6)
+    on(f, 900, 201).quantize(128, method=Image.Quantize.FASTOCTREE).save(os.path.join(HERE, "..", "backend", "assets", "invoice-logo.png"), optimize=True)
+    shutil.copyfile(os.path.join(HERE, "papyron-logo.svg"), a("logo-nav.svg"))
     on(e, 290, 320).save(a("logo-emblem.png"), optimize=True)
     on(e, 192, 192).save(a("favicon.png"), optimize=True)
     on(e, 180, 180, 22, (255, 255, 255, 255)).convert("RGB").save(a("apple-touch-icon.png"), optimize=True)

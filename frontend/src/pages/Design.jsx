@@ -15,7 +15,7 @@ import "@fontsource/libre-baskerville/400.css"; import "@fontsource/libre-basker
 import "@fontsource/bodoni-moda/400.css"; import "@fontsource/bodoni-moda/700.css";
 import "../design.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, inclText, inr, isReal, LOC, src, startQty } from "../data.js";
+import { byId, COLOURS, fixQty, gstText, inclText, inr, isReal, LOC, src, startQty } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { useLoc, useStore } from "../store.jsx";
 import { api, apiUrl } from "../api.js";
@@ -286,10 +286,10 @@ function Designer({ p, cfg, prod, onReset }) {
 
           <fieldset className="cz-sec"><legend><b>3</b> Quantity</legend>
             <div className="cz-qty"><div><span className="cz-l">{qtyLabel(p)}</span><QtyPick p={p} id="czQ" value={nq} onChange={setQty} size={size} /></div>
-              <div className="cz-tot"><small>{priceOk ? (isReal(p) ? inclText(p, price.delivery) || "Total" : <span className="sample">SAMPLE</span>) : "Total"}</small><b>{total}</b></div></div>
+              <div className="cz-tot"><small>{priceOk ? (isReal(p) ? inclText(p, price.delivery) || "Total" : <span className="sample">SAMPLE</span>) : "Total"}</small><b>{total}{priceOk && gstText(p) && <small className="inc"> {gstText(p)}</small>}</b></div></div>
             {price?.error && <p className="cz-err" role="status">{price.error}</p>}
             {priceOk && price.delivery === "quote" && <p className="cz-hint">Delivery quoted separately for your area.</p>}
-            {!LOC && <p className="cz-hint">Set your delivery pincode to see prices with delivery.</p>}
+            {!LOC && <p className="cz-hint">Set your delivery pincode to see prices with free delivery.</p>}
             <BulkCall p={p} size={size} />
           </fieldset>
 

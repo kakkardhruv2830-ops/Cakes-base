@@ -7,6 +7,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { db, PUBLIC_URL, rupees } from "./core.js";
 import { ONE_SIZE, thumbs } from "./catalog.js";
+import { foldFreight, roundOffOf } from "./freight.js";
 import { esc, layout, sendMail } from "./mail.js";
 import { UPLOAD_DIR } from "./invoice.js";
 
@@ -57,10 +58,7 @@ function products(o, pics, src) {
 
 /* → { subject, html, text, attachments }. inline = photos as data: links (admin preview) */
 export async function orderMail(type, o, { inv = null, pdf = null, note = "", inline = false } = {}) {
-  /* zone freight split over the lines: customers see it inside the line prices (owner, 21 Dec 2026) */
-  const lineFr = (o.items || []).reduce((s, i) => s + (i.freightPaise || 0), 0);
-  const incl = o.freightStatus !== "PENDING" && o.shippingPaise > 0 && lineFr === o.shippingPaise;
-  if (incl) o = { ...o, items: o.items.map(i => ({ ...i, lineTotalPaise: i.lineTotalPaise + (i.freightPaise || 0) })), subtotalPaise: o.subtotalPaise + o.shippingPaise, shippingPaise: 0 };
+  o = foldFreight(o);   /* freight inside the line prices, delivery free */
   const T = TEMPLATES[type], track = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}/track`, view = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}`;
   const paid = o.paymentStatus === "PAID", quote = o.freightStatus === "PENDING";
   const hi = `Hi ${o.customerName || "there"},`, noteHtml = note ? P(`<b>Note from PAPYRON:</b> ${esc(note)}`) : "";
@@ -72,7 +70,7 @@ export async function orderMail(type, o, { inv = null, pdf = null, note = "", in
     const lead = paid ? "We've received your payment and your PAPYRON order has been successfully placed." : "Your PAPYRON order has been successfully placed.";
     const pay = paid ? "Paid" : o.paymentMethod === "COD" ? "Pay on delivery" : "Awaiting payment";
     const sums = [["Items subtotal", rupees(o.subtotalPaise)], ...(o.discountPaise ? [["Discount", `−${rupees(o.discountPaise)}`]] : []),
-      ["Delivery charges", quote ? "To be confirmed" : incl ? "Included in prices" : o.shippingPaise ? rupees(o.shippingPaise) : "Free"], ["Applicable taxes", o.taxAddedPaise ? rupees(o.taxAddedPaise) : "Included in prices"]];
+      ["Delivery", quote ? "To be confirmed" : o.shippingPaise ? rupees(o.shippingPaise) : "Free delivery"], ["Applicable taxes", o.taxAddedPaise ? rupees(o.taxAddedPaise) : "Included in prices"], ...(roundOffOf(o) ? [["Round off", rupees(roundOffOf(o))]] : [])];
     const total = [paid ? "Total paid" : "Order total", `${rupees(o.totalPaise)}${quote ? " + delivery" : ""}`];
     const invoice = pdf ? "Your PDF invoice is attached to this email and is also available under My Orders." : quote ? "We will confirm the delivery charge with you. Your invoice will be emailed once it is confirmed." : "Your invoice will be available under My Orders once it is issued.";
     const f = [["Order ID", o.number], ["Order date", day(o.placedAt)], ["Payment status", pay], ["Estimated delivery", estimate(o)]];

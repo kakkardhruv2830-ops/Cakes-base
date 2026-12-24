@@ -77,7 +77,7 @@ function Head({ at, back, onBack }) {
 function Summary({ cv, locked, title = "Order Summary", children }) {
   const L = locked || {};
   const sub = L.subtotal ?? cv.subtotal, fr = locked ? L.freight : cv.freight?.ok && !cv.freight.pending ? cv.freight.amount : null;
-  const taxAdded = L.taxAdded ?? cv.taxAdded, total = locked ? L.total : cv.total;
+  const taxAdded = L.taxAdded ?? cv.taxAdded, total = locked ? L.total : cv.total, off = locked ? L.roundOff : fr == null ? 0 : cv.roundOff;
   return (
     <aside className="ck-sum" aria-label="Order summary">
       <h2>{title} <small>({cv.lines.length} item{cv.lines.length === 1 ? "" : "s"})</small></h2>
@@ -88,10 +88,11 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
             {l.error && <small className="ci-err" role="alert">{l.error}</small>}</span>
           <b>{money(l.total)}</b></li>))}</ul>
       <dl className="sum-l">
-        <div><dt>Items ({pcs(cv.pieces)}){cv.freight?.included && <small className="sum-z"> · incl. delivery</small>}</dt><dd>{money(sub)}</dd></div>
-        <div><dt>Delivery{cv.freight?.zone && <small className="sum-z"> · {cv.freight.zone}</small>}</dt><dd className={fr == null || cv.freight?.included ? "mut" : undefined}>{cv.freight?.included ? "Included in prices" : fr == null ? (cv.freight?.pending ? "Quoted by our team" : cv.freight?.error ? "Not available" : "Calculated after address selection") : fr === 0 ? (cv.freight?.pending ? "To be confirmed" : "Free") : money(fr)}</dd></div>
+        <div><dt>Items ({pcs(cv.pieces)})</dt><dd>{money(sub)}</dd></div>
+        <div><dt>Delivery{cv.freight?.zone && !cv.freight.included && <small className="sum-z"> · {cv.freight.zone}</small>}</dt><dd className={cv.freight?.included ? "free" : fr == null ? "mut" : undefined}>{cv.freight?.included ? "Free delivery" : fr == null ? (cv.freight?.pending ? "Quoted by our team" : cv.freight?.error ? "Not available" : "Calculated after address selection") : fr === 0 ? (cv.freight?.pending ? "To be confirmed" : "Free") : money(fr)}</dd></div>
         {taxAdded > 0 && <div><dt>GST</dt><dd>{money(taxAdded)}</dd></div>}
         {cv.taxIncluded && !(taxAdded > 0) && <div><dt>GST</dt><dd className="mut">Included in prices</dd></div>}
+        {!!off && <div><dt>Round off</dt><dd>{money(off)}</dd></div>}
       </dl>
       <div className="sum-tot"><span>Order Total</span><b>{fr == null && !locked ? money(sub + (taxAdded || 0)) : money(total)}</b></div>
       {((fr == null && !locked) || (locked && cv.freight?.pending)) && <p className="sum-f">Total before delivery charges.</p>}
@@ -241,7 +242,7 @@ function PaymentStage() {
     try {
       const r = await api(`checkout/${encodeURIComponent(id)}/payment`, { method: "POST" });
       setCv(r.checkout); setCfg(r.configured); setPay(r.payment || null);
-      if (r.changed) toast("The amount was updated with the latest prices and delivery charge.", "Amount updated");
+      if (r.changed) toast("The amount was updated with the latest prices.", "Amount updated");
     } catch (e) {
       if (e.status === 409 && e.data?.order) { location.replace(`#/checkout/confirmation/${encodeURIComponent(e.data.order)}`); return; }
       if (e.status === 409 && e.data?.stage === "ADDRESS") { location.replace("#/checkout/address"); return; }

@@ -29,7 +29,7 @@ const Terms = () => <>
   <h2>3. Prices and GST</h2>
   <ul>
     <li>Prices are in Indian rupees. Product prices include GST unless the page says otherwise.</li>
-    <li>Prices shown for your pincode include delivery. If they do not, the page says that delivery is quoted separately.</li>
+    <li>Prices marked “Free delivery” are the full price for your pincode: no delivery charge is added at checkout. Prices can differ from one area to another. If delivery is not free for an item, the page says that it is quoted separately.</li>
     <li>We may change prices at any time. A change does not affect an order you have already placed.</li>
     <li>If a price or product detail is clearly wrong, we will contact you before going ahead. You can then accept the correct details or cancel for a full refund.</li>
   </ul>
@@ -148,7 +148,7 @@ const Shipping = () => <>
   <p>Orders are normally delivered within 7–10 working days after they are confirmed. Working days do not include Sundays and public holidays. Weather, strikes, transport problems and remote locations can cause delays. If your order will be late, we will let you know.</p>
   <h2>3. Delivery charges</h2>
   <ul>
-    <li>Enter your pincode to see prices for your area. Where we have a delivery rate, the price shown already includes delivery.</li>
+    <li>Enter your pincode to see prices for your area. Delivery is free on every price marked “Free delivery”: the price shown is the full price and no delivery charge is added at checkout. Prices can differ from one area to another.</li>
     <li>For some products and areas the page says that delivery is quoted separately. We then confirm the delivery charge with you before we dispatch the order.</li>
   </ul>
   <h2>4. Tracking your order</h2>

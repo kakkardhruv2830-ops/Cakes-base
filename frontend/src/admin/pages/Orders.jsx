@@ -265,6 +265,7 @@ function OrderDetail({ id, status, onChange }) {
         {o.discount > 0 && <><dt>Discount</dt><dd>−{rs(o.discount)}</dd></>}
         {o.tax > 0 ? <><dt>GST {o.taxAdded ? "(added)" : "(included in prices)"}</dt><dd>{rs(o.tax)}</dd></> : <><dt>GST</dt><dd className="ad-muted">Not set on these products</dd></>}
         {o.adjustments.filter(x => x.type === "ADDITIONAL_CHARGE").map((x, k) => <Fragment key={k}><dt>{x.note || "Additional charge"}</dt><dd>{rs(x.amount)}</dd></Fragment>)}
+        {!!o.roundOff && <><dt>Round off</dt><dd>{rs(o.roundOff)}</dd></>}
         <dt className="tot">Grand total</dt><dd className="tot">{rs(o.total)}</dd>
         <dt>Payment</dt><dd><Pay m={o.paymentMethod} s={o.paymentStatus} /></dd>
         <dt>Amount paid</dt><dd>{rs(o.paidGross)}</dd>
@@ -405,7 +406,7 @@ function MoneyDialog({ o, kind, close, done }) {
   const set = k => e => setF(x => ({ ...x, [k]: e.target.value }));
   const amt = Number(f.amount || 0);
   const T = {
-    freight: ["Set freight charge", `The new total is recalculated and the customer is emailed when email is set up.${o.paymentMethod === "COD" ? " The invoice is issued with this total, so check the amount: freight can’t be changed afterwards." : ""}`, `New total ${rs(o.total - (o.freightPending ? 0 : o.freight) + amt)}`],
+    freight: ["Set freight charge", `The new total is recalculated and the customer is emailed when email is set up.${o.paymentMethod === "COD" ? " The invoice is issued with this total, so check the amount: freight can’t be changed afterwards." : ""}`, `New total ${rs(Math.round(o.total - (o.roundOff || 0) - (o.freightPending ? 0 : o.freight) + amt))}`],
     payment: ["Record payment", "Use this for bank transfers, UPI, cash or cheques you have actually received.", `Outstanding after: ${rs(Math.max(0, o.outstanding - amt))}`],
     refund: ["Record refund", `Record money you have returned to the customer. Up to ${rs(net)} can be refunded.`, ""],
     charge: ["Add a charge", "The order is invoiced or paid, so its total isn’t changed silently: this records a separate, visible charge the customer has to pay.", `New total ${rs(o.total + amt)}`],

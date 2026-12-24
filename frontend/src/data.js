@@ -39,7 +39,7 @@ export const src=n=>!n?"":/^(\/|https?:)/.test(n)?n:A+n+".webp";
 export const imgOf=(p,c,size)=>src(p.bySize?.[size]?.find(m=>!m[3]||m[3]===c)?.[0]||p.img[c]||Object.values(p.img)[0]);
 /* rupees: whole numbers stay whole, anything with paise shows two decimals */
 export const inr=n=>{n=Math.round(n*100)/100;return "₹"+n.toLocaleString("en-IN",Number.isInteger(n)?undefined:{minimumFractionDigits:2,maximumFractionDigits:2})};
-export const inr2=n=>"₹"+(Math.round(n*100)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+export const inr2=n=>(n<0?"−":"")+"₹"+(Math.abs(Math.round(n*100))/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* the colour each product starts in, so the range shows a mix of white, gold and black (owner, 19 Dec 2026).
    The card photo, quick add and the product page all use it. The product's first colour is used instead when
    this one is missing, switched off, or colours have their own prices (the card price is the first colour's). */
@@ -56,9 +56,11 @@ export const REDUCE=()=>RESPECT_REDUCED_MOTION&&!FORCE&&matchMedia("(prefers-red
    full price list is never sent to the browser (owner, Dec 2026). Products the owner has not priced
    yet keep their SAMPLE label (p.sample). */
 export const isReal=p=>!p.sample;
-/* price badge: what the shown price includes. GST only where the owner confirmed it for the product (p.gstIncl);
-   delivery when the server folded the delivery zone's freight into the price ("incl") */
-export const inclText=(p,delivery)=>{const g=isReal(p)&&p.gstIncl;return delivery==="incl"?(g?"Incl. GST & delivery":"Incl. delivery"):g?"Incl. GST":""};
+/* delivery badge. GST is not in the badge but beside the price (gstText), only where the owner confirmed it (p.gstIncl);
+   "Free delivery" when the server folded the delivery zone's freight into the price ("incl"; owner, 24 Dec 2026) */
+export const inclText=(p,delivery)=>delivery==="incl"?"Free delivery":"";
+/* small text right beside the price (owner, 24 Dec 2026): ₹4,000 (Incl. GST) */
+export const gstText=p=>isReal(p)&&p.gstIncl?"(Incl. GST)":"";
 /* quantity steps for a product and size (null = free piece count, min p.minQty) */
 export const tiersOf=(p,size)=>{const s=p.steps||{};return s[size]??s[defOf(p).size]??null};
 export const unitOf=(p,n=2)=>n===1?"piece":"pieces";
