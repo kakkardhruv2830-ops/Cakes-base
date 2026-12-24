@@ -50,7 +50,7 @@ async function main() {
     business: { legalName: "Shree Balaji Agro Industries", brand: "PAPYRON Bakery & Food Packaging",
       address: "Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)",
       phone: "+91 98118 64847", email: "balajiagroinds@gmail.com", gstin: "", state: "Haryana", stateCode: "" },
-    payments: { COD: { enabled: true, label: "Pay on delivery" }, BANK_TRANSFER: { enabled: false, label: "Bank transfer (NEFT / RTGS / IMPS)", details: "" },
+    payments: { COD: { enabled: false, label: "Pay on delivery" }, BANK_TRANSFER: { enabled: false, label: "Bank transfer (NEFT / RTGS / IMPS)", details: "" },
       RAZORPAY: { enabled: false, label: "UPI, cards & net banking (Razorpay)" } },
     orders: { requireVerifiedEmail: true, shippingNote: "Delivery cost depends on your city and order size. We confirm it with you before dispatch.",
       pendingPaymentHoldHours: 24, invoicePrefix: "PAP" },

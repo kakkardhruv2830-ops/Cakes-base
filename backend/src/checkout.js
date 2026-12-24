@@ -12,7 +12,7 @@
 // Prices, stock and freight are recalculated on the server at every stage; the browser only sends
 // product ids, sizes, colours and quantities.
 import crypto from "node:crypto";
-import { bad, db, getSetting, HttpError, nextNumber, notFound, rupees } from "./core.js";
+import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { freightFor, withFreight } from "./freight.js";
 import { shippingSettings } from "./settings.js";
@@ -21,6 +21,7 @@ import { sendOrderMail } from "./orderMails.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
 import { mailOrderPlaced, notifyAdmins, orderNumber } from "./orders.js";
 import { activeProvider, providerById } from "./payment/providers.js";
+import { cashfreeSandbox } from "./payment/cashfree.js";
 
 const CHECKOUT_TTL = 6 * 36e5;           // an unpaid checkout lasts 6 hours
 const PAYMENT_TTL = 15 * 6e4;            // one QR / payment request lasts 15 minutes, or less if the provider says so
@@ -115,7 +116,9 @@ export async function checkoutView(user, cs) {
   };
 }
 export const paymentView = p => ({ reference: p.reference, status: p.status, amount: p.amountPaise / 100, currency: p.currency, expiresAt: p.expiresAt,
-  qr: p.qrPayload || "", upiIntent: p.upiIntent || "", failureReason: p.failureReason || "", testMode: providerById(p.provider)?.testMode === true });
+  qr: p.qrPayload || "", upiIntent: p.upiIntent || "", failureReason: p.failureReason || "",
+  /* paid on the provider's own page: what the browser needs to open it */
+  page: p.pageToken && p.status === "PENDING" ? { token: p.pageToken, sandbox: cashfreeSandbox() } : null, byPage: !!p.pageToken, testMode: providerById(p.provider)?.testMode === true });
 
 /* stage 1 → 2: address chosen; delivery eligibility, freight, prices, stock and total checked again */
 export async function chooseAddress(user, cs, { addressId, billingAddressId, gstin }) {
@@ -138,7 +141,7 @@ export async function chooseAddress(user, cs, { addressId, billingAddressId, gst
   }, include: { order: true } });
 }
 
-async function cancelOpenPayments(checkoutId) {
+export async function cancelOpenPayments(checkoutId) {
   const open = await db.paymentSession.findMany({ where: { checkoutId, status: "PENDING" } });
   for (const p of open) {
     await db.paymentSession.update({ where: { id: p.id }, data: { status: "CANCELLED" } });
@@ -168,7 +171,10 @@ async function lockPrices(cs, allowPendingFreight = false) {
   return { cs, total, changed, pending: !!fr.pending };
 }
 
-export async function startPayment(user, cs) {
+export async function startPayment(user, cs, site = PUBLIC_URL) {
+  /* a payment that came through while the customer was away (or after they cancelled) settles this checkout: never ask twice */
+  const prev = cs.orderId ? null : await db.paymentSession.findFirst({ where: { checkoutId: cs.id, status: { in: ["PENDING", "FAILED", "EXPIRED", "CANCELLED"] } }, orderBy: { id: "desc" } });
+  if (prev && await askProvider(prev)) cs = await db.checkoutSession.findUnique({ where: { id: cs.id }, include: { order: true } });
   const lk = await lockPrices(cs);
   cs = lk.cs; const { total, changed } = lk;
 
@@ -179,9 +185,10 @@ export async function startPayment(user, cs) {
   if (!p) {
     const reference = "PAPP" + crypto.randomBytes(5).toString("hex").toUpperCase();
     const expiresAt = new Date(Date.now() + PAYMENT_TTL);
-    const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "PAPYRON order", customer: { email: user.email, name: user.name, phone: json(cs.shipping)?.phone || user.phone || "" } });
+    const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "PAPYRON order", customer: { email: user.email, name: user.name, phone: json(cs.shipping)?.phone || user.phone || "" },
+      returnUrl: `${site}/?ck=${encodeURIComponent(cs.publicId)}#/checkout/payment` });
     p = await db.paymentSession.create({ data: { reference, checkoutId: cs.id, provider: prov.id, amountPaise: total, currency: "INR", providerRef: r.providerRef || "",
-      qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", expiresAt: r.expiresAt || expiresAt } });     // the provider may allow less time
+      qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", pageToken: r.pageToken || "", expiresAt: r.expiresAt || expiresAt } });     // the provider may have its own limit
   }
   return { configured: true, changed, payment: paymentView(p) };
 }
@@ -252,17 +259,23 @@ async function createCodOrder(user, cs) {
   return { order, emailStatus: mail?.status };
 }
 
+/* ask the provider directly (backup for a lost webhook); true when it had a final answer */
+async function askProvider(p) {
+  const prov = providerById(p.provider);
+  const s = prov ? await prov.fetchStatus(p).catch(() => null) : null;
+  if (!s || s.status === "PENDING") return false;
+  await handleEvent(prov, { eventId: `poll_${p.reference}_${s.status}`, reference: p.reference, type: s.status === "PAID" ? "PAID" : "FAILED",
+    amountPaise: s.amountPaise, currency: s.currency, providerPaymentId: s.providerPaymentId || "", payload: s });
+  return true;
+}
+
 /* the customer's page polls this; it never marks anything paid by itself */
 export async function paymentStatus(user, reference) {
   let p = await db.paymentSession.findUnique({ where: { reference: String(reference || "") }, include: { checkout: { include: { order: true } } } });
   if (!p || p.checkout.userId !== user.id) throw notFound("Payment not found");
   if (p.status === "PENDING") {
-    const prov = providerById(p.provider);
-    const s = prov ? await prov.fetchStatus(p).catch(() => null) : null;
-    if (s && s.status !== "PENDING") {
-      await handleEvent(prov, { eventId: `poll_${p.reference}_${s.status}`, reference: p.reference, type: s.status === "PAID" ? "PAID" : "FAILED",
-        amountPaise: s.amountPaise, currency: s.currency, providerPaymentId: s.providerPaymentId || "", payload: s });
-    } else if (p.expiresAt.getTime() + PAYMENT_GRACE < Date.now()) {
+    if (await askProvider(p)) { /* settled */ }
+    else if (p.expiresAt.getTime() + PAYMENT_GRACE < Date.now()) {
       await db.paymentSession.updateMany({ where: { id: p.id, status: "PENDING" }, data: { status: "EXPIRED" } });
     }
     p = await db.paymentSession.findUnique({ where: { id: p.id }, include: { checkout: { include: { order: true } } } });

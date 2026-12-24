@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db, h, HttpError, isProd, notFound, parse } from "../core.js";
 import { MAX_QTY } from "../catalog.js";
 import { loadCustomer, requireCustomer } from "../auth.js";
-import { cancelPayment, checkoutView, chooseAddress, createCheckout, handleWebhook, myCheckout, paymentStatus, placeCod, startPayment } from "../checkout.js";
+import { cancelOpenPayments, cancelPayment, checkoutView, chooseAddress, createCheckout, handleWebhook, myCheckout, paymentStatus, placeCod, startPayment } from "../checkout.js";
 import { activeProvider, providerById } from "../payment/providers.js";
 
 export const checkout = Router();
@@ -36,14 +36,14 @@ checkout.post("/checkout/:id/address", h(async (req, res) => {
 checkout.post("/checkout/:id/back", h(async (req, res) => {
   const cs = await myCheckout(req.user, req.params.id);
   if (cs.stage === "PAYMENT") {
-    await db.paymentSession.updateMany({ where: { checkoutId: cs.id, status: "PENDING" }, data: { status: "CANCELLED" } });
+    await cancelOpenPayments(cs.id);
     await db.checkoutSession.update({ where: { id: cs.id }, data: { stage: "ADDRESS" } });
   }
   res.json({ checkout: await checkoutView(req.user, await myCheckout(req.user, req.params.id)) });
 }));
 checkout.post("/checkout/:id/payment", h(async (req, res) => {
   const cs = await myCheckout(req.user, req.params.id);
-  const r = await startPayment(req.user, cs);
+  const r = await startPayment(req.user, cs, req.get("origin") || undefined);     // the Origin was checked in server.js: come back to the same address
   res.json({ ...r, checkout: await checkoutView(req.user, await myCheckout(req.user, req.params.id)) });
 }));
 checkout.post("/checkout/:id/cod", h(async (req, res) => {

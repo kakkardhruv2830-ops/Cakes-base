@@ -564,6 +564,7 @@ model PaymentSession {
   providerPaymentId String          @default("")
   qrPayload         String          @default("") // what the QR encodes (empty when the provider gives none)
   upiIntent         String          @default("") // same-phone UPI app link, when the provider gives one
+  pageToken         String          @default("") // opens the provider's own payment page, when it is paid there
   failureReason     String          @default("")
   expiresAt         DateTime
   paidAt            DateTime?

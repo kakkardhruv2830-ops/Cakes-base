@@ -3,15 +3,16 @@
 //
 // A provider object:
 //   id, label, testMode
-//   createSession({ reference, amountPaise, currency, expiresAt, description, customer })
-//       → { providerRef, qrPayload, upiIntent, expiresAt? }   (qrPayload "" = the provider gives no QR; expiresAt = it allows less time)
+//   createSession({ reference, amountPaise, currency, expiresAt, description, customer, returnUrl })
+//       → { providerRef, qrPayload, upiIntent, pageToken?, expiresAt? }
+//         (qrPayload "" = no QR; pageToken = the customer pays on the provider's own page; expiresAt = the provider's own time limit)
 //   fetchStatus(session) → { status: "PENDING"|"PAID"|"FAILED"|"EXPIRED", providerPaymentId?, amountPaise?, currency? } | null
 //   verifyWebhook(rawBody: Buffer, headers) → { ok, events: [{ eventId, reference, type, amountPaise, currency, providerPaymentId, payload }] }
 //   cancelSession(session) → void
 //
 // Which provider is active:
 //   PAYMENT_PROVIDER=test   isolated test provider (development only; refused when NODE_ENV=production)
-//   PAYMENT_PROVIDER=cashfree   live Cashfree UPI QR (see cashfree.js for the .env keys)
+//   PAYMENT_PROVIDER=cashfree   Cashfree UPI (see cashfree.js for the .env keys)
 //   anything else / unset   none: "Payment service is not configured yet". Nothing can be paid or confirmed.
 //
 // To add a live provider later: implement the interface above in its own file, register it in
@@ -20,7 +21,7 @@
 // server-side fetchStatus() call, never from anything the browser says.
 import crypto from "node:crypto";
 import { isProd } from "../core.js";
-import { cashfreeConfigured, cashfreeProvider } from "./cashfree.js";
+import { cashfreeConfigured, cashfreeProvider, cashfreeSandbox } from "./cashfree.js";
 
 /* ---------- test provider (development only) ---------- */
 /* Simulates a provider that signs its webhooks. The simulate endpoint builds an event, signs it with
@@ -61,6 +62,8 @@ export function activeProvider() {
     return testProvider;
   }
   if (id === "cashfree" && !cashfreeConfigured()) { warnOnce("PAYMENT_PROVIDER=cashfree but CASHFREE_APP_ID / CASHFREE_SECRET_KEY are not set: payments stay off."); return null; }
+  /* sandbox payments are not real money: on the live shop they would become paid orders */
+  if (id === "cashfree" && isProd && cashfreeSandbox()) { warnOnce("CASHFREE_ENV=sandbox is ignored in production: payments stay off. Set CASHFREE_ENV=production with the live keys."); return null; }
   return PROVIDERS[id] && !PROVIDERS[id].testMode ? PROVIDERS[id] : null;
 }
 export const providerById = id => Object.values(PROVIDERS).find(p => p.id === id && (!p.testMode || !isProd)) || null;
