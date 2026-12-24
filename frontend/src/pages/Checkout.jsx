@@ -4,6 +4,7 @@ import { api, apiUrl } from "../api.js";
 import { Logo } from "../logo.jsx";
 import { byId, COLOURS, imgOf, inr2 } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
+import { goUp, upLink } from "../nav.js";
 import { designText, previewUrl } from "../components/CustomLine.jsx";
 import { AddressCard, AddressForm, addrText, placeOf, useAddressActions } from "../components/Address.jsx";
 import { ArrowR, CalIco, ChevLeft, CopyIco, DownloadIco, MailIco, PackageIco, PackageTick, PinIco, Plus, QrIco, ShieldIco, Tick, XCircle } from "../icons.jsx";
@@ -291,7 +292,7 @@ function PaymentStage() {
     e.preventDefault();
     try { await api(`checkout/${encodeURIComponent(id)}/back`, { method: "POST" }); } catch { /* the address page starts again anyway */ }
     if (window.navigation?.canGoBack) { history.back(); return; }   /* the address step is the page before; pushing it again would trap Back */
-    location.hash = "#/checkout/address";
+    goUp("#/checkout/address");
   };
   /* the browser's Back button can bring this page back exactly as it was left */
   useEffect(() => { const f = e => { if (e.persisted) setOpening(false); }; addEventListener("pageshow", f); return () => removeEventListener("pageshow", f); }, []);
@@ -404,15 +405,15 @@ function Confirmation({ number }) {
     api(`orders/${encodeURIComponent(number)}`).then(r => setO(r.order)).catch(e => setErr(e.message));
     reloadCart();
   }, [number, reloadCart]);
-  if (err) return <><Head at={2} back="#/account/orders" /><div className="form-msg err" role="alert">{err} <a href="#/account/orders">See my orders</a></div></>;
-  if (!o) return <><Head at={2} back="#/account/orders" /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
+  if (err) return <><Head at={2} back="#/account/orders" onBack={upLink} /><div className="form-msg err" role="alert">{err} <a href="#/account/orders">See my orders</a></div></>;
+  if (!o) return <><Head at={2} back="#/account/orders" onBack={upLink} /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
   const paid = o.paymentStatus === "PAID", cod = o.paymentMethod === "COD";
   const copy = async () => { try { await navigator.clipboard.writeText(o.number); toast(o.number, "Order ID copied"); } catch { toast("Select the order ID and copy it.", "Couldn't copy", "err"); } };
   const s = o.shippingAddress;
   const mail = o.confirmationEmail;
   return (
     <>
-      <Head at={paid || cod ? 3 : 2} back="#/account/orders" />
+      <Head at={paid || cod ? 3 : 2} back="#/account/orders" onBack={upLink} />
       <div className="cf">
         {cod ? <>
           <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><Logo alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>

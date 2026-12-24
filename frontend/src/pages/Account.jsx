@@ -5,6 +5,7 @@ import { byId, COLOURS, EMAIL, inr2, PHONE, TEL } from "../data.js";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { AddressCard, AddressForm, addrText, useAddressActions } from "../components/Address.jsx";
 import { useStore } from "../store.jsx";
+import { upLink } from "../nav.js";
 import { designText, previewUrl } from "../components/CustomLine.jsx";
 import { Field, Msg } from "./Auth.jsx";
 import { Track } from "./Track.jsx";
@@ -252,7 +253,7 @@ function useOrder(number) {
   useEffect(() => { api(`orders/${encodeURIComponent(number)}`).then(r => setO(r.order)).catch(x => setE(x.message)); }, [number]);
   return [o, e];
 }
-const Back = () => <a className="ck-back" href="#/account/orders"><ChevLeft size={18} />All orders</a>;
+const Back = () => <a className="ck-back" href="#/account/orders" onClick={upLink}><ChevLeft size={18} />All orders</a>;
 const Support = ({ number }) => (
   <div className="od-sup"><SupportIco size={22} /><span><b>Need help with this order?</b><small>Call <a href={TEL}>{PHONE}</a> or email <a href={`mailto:${EMAIL}?subject=${encodeURIComponent("Order " + number)}`}>{EMAIL}</a>, quoting {number}.</small></span></div>
 );

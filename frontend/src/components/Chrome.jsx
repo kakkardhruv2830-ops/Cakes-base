@@ -5,6 +5,7 @@ import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIc
 import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
 import { Logo } from "../logo.jsx";
+import { goUp, skipCheckout, upLink } from "../nav.js";
 import { lineKey, useLoc, useStore } from "../store.jsx";
 
 const NAV = [["#/", "Home"], ["#/s/range", "Range"], ["#/s/bestsellers", "Best Sellers"], ["#/s/logo", "Logo Printing"], ["#/s/bulk", "Bulk Orders"]];
@@ -17,15 +18,16 @@ function goBack() {
   const h = location.hash, own = document.querySelector("#v-checkout.on .ck-back");
   if (own) { own.click(); return; }                                   /* checkout has its own steps */
   if (/^#\/checkout\/confirmation/.test(h)) { location.hash = "#/products"; return; }   /* not back into a paid checkout */
+  if (h.startsWith("#/account/orders") && skipCheckout()) return;      /* the order is placed: its checkout pages are behind it */
   const inSite = window.navigation ? window.navigation.canGoBack : history.length > 1;
   if (inSite) { history.back(); return; }
   const m = h.match(/^#\/design\/([^/?]+)/);
-  location.hash = m ? `#/product/${m[1]}` : /^#\/product\//.test(h) ? "#/products" : "#/";
+  goUp(m ? `#/product/${m[1]}` : /^#\/product\//.test(h) ? "#/products" : "#/");
 }
 
 export function BackBar({ cart, track }) {
-  if (track) return <div className="backbar"><a className="back-btn" href="#/account/orders"><ChevLeft size={20} />All Orders</a></div>;
-  if (cart) return <div className="backbar is-cart"><a className="back-btn" href="#/products"><ChevLeft size={20} /><span>Back to Shopping</span></a></div>;
+  if (track) return <div className="backbar"><a className="back-btn" href="#/account/orders" onClick={upLink}><ChevLeft size={20} />All Orders</a></div>;
+  if (cart) return <div className="backbar is-cart"><a className="back-btn" href="#/products" onClick={upLink}><ChevLeft size={20} /><span>Back to Shopping</span></a></div>;
   return <div className="backbar"><button className="back-btn" type="button" onClick={goBack}><ChevLeft size={20} />Back</button></div>;
 }
 

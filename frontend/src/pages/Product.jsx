@@ -193,7 +193,7 @@ export function Product({ p }) {
 
 export function ProductView({ on, id }) {
   const p = on ? byId(id) : null;
-  useEffect(() => { if (on && !p) location.hash = "#/products"; }, [on, p]);
+  useEffect(() => { if (on && !p) location.replace("#/products"); }, [on, p]);
   return (
     <section className={on ? "on" : undefined} id="v-product" aria-label="Product"><div className="page wrap">
       {p && <Product key={p.id} p={p} />}
