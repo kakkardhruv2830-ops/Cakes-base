@@ -249,6 +249,7 @@ function Email({ s, reload }) {
     <Card title="SMTP *settings*">
       <div className={`ad-status ${stat[0]}`} style={{ marginBottom: 16 }}><span><Ico n={stat[1]} s={20} /></span><div><b>{stat[2]}</b><small>{stat[3]()}{st.lastTestAt ? ` Last test: ${dt(st.lastTestAt)}.` : ""}</small></div></div>
       {!s.env?.settingsKey && <p className="ad-note warn"><Ico n="warn" s={18} /><span>No SETTINGS_KEY is set on the server, so a development key is used to encrypt the SMTP password. Set SETTINGS_KEY in the server’s .env before going live.</span></p>}
+      {s.env?.mailSource === "gmail-api" && <p className="ad-note"><Ico n="info" s={18} /><span>When switched on, emails go out through the Gmail API. The sender and reply-to below apply; the SMTP host, port, username and password are not used.</span></p>}
       {msg && <div className={`ad-note ${msg.bad ? "bad" : "ok"}`} role={msg.bad ? "alert" : "status"}><Ico n={msg.bad ? "warn" : "ok"} s={18} /><span>{msg.t}</span></div>}
       <fieldset disabled={!w} style={{ border: 0, padding: 0, margin: 0 }}>
         <label className="ad-check"><Toggle on={f.enabled} onChange={v => set("enabled", v)} label="Send emails" disabled={!w} /> Send emails from this website</label>

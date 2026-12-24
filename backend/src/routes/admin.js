@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC_URL, setSetting } from "../core.js";
 import { ADMIN_ROLES, ALL_PERMS, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
-import { esc, layout, mailSource, makeTransport, reloadMail, sendMail, smtpConfigured } from "../mail.js";
+import { esc, layout, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
 import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
 import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
@@ -159,13 +159,13 @@ admin.put("/settings-smtp", requireAdmin("settings:smtp"), h(async (req, res) =>
 admin.post("/settings-smtp/test", requireAdmin("settings:smtp"), testLimit, h(async (req, res) => {
   const b = parse(smtpSchema.partial({ enabled: true }), req.body), saved = await get("smtp");
   if (!b.host) throw bad("Enter the SMTP host first.");
-  const t = makeTransport(await smtpFromBody(b, saved));
+  const t = connectionToTest(await smtpFromBody(b, saved));
   let ok = false, error = "";
   try { ok = await t.verify(); } catch (e) { error = e.message; } finally { t.close(); }
   const isSaved = b.host === saved.host && +b.port === +saved.port && b.user === saved.user && b.encryption === saved.encryption && !b.password;
   if (isSaved) await setSetting("smtp", { ...saved, lastTestAt: new Date(), lastTestOk: ok, lastTestError: error.slice(0, 300), ...(ok ? { lastSuccessAt: new Date() } : {}) });
   await logActivity(req, "settings.smtp_test", "setting", "smtp", { ok, error: error.slice(0, 200) });
-  res.status(ok ? 200 : 502).json(ok ? { ok, message: "Connected: the SMTP server accepted the sign-in.", settings: await allSettings() } : { ok, error: `Connection failed: ${error || "no answer from the server"}`, settings: await allSettings() });
+  res.status(ok ? 200 : 502).json(ok ? { ok, message: mailSource() === "gmail-api" ? "Connected: Google accepted the Gmail API sign-in." : "Connected: the SMTP server accepted the sign-in.", settings: await allSettings() } : { ok, error: `Connection failed: ${error || "no answer from the server"}`, settings: await allSettings() });
 }));
 admin.post("/settings-smtp/test-email", requireAdmin("settings:smtp"), testLimit, h(async (req, res) => {
   const b = parse(z.object({ to: z.string().trim().toLowerCase().email("Please enter a valid email address.") }), req.body);

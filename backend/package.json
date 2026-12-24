@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "start": "node --env-file=.env src/server.js",
+    "test": "node --env-file=.env --test test/*.test.js",
+    "gmail:connect": "node --env-file=.env scripts/gmail-connect.js",
     "mail:check": "node --env-file=.env scripts/mail-check.js",
     "photos:apply": "node --env-file=.env scripts/apply-photos.js",
     "admin:password": "node --env-file=.env scripts/reset-admin-password.js",

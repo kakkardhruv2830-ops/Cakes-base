@@ -1,37 +1,51 @@
 // Transactional email over SMTP. The configuration comes from Admin → Settings → Email / SMTP
-// (password stored encrypted), or from SMTP_* in .env when nothing is saved there.
+// (password stored encrypted), or from SMTP_* in .env when nothing is saved there. When the GMAIL_* values
+// are set, the Gmail API (gmailApi.js) delivers instead of SMTP; the sender name and address stay the same.
 // Nothing is ever faked: without a working SMTP server the attempt is logged as
 // NOT_CONFIGURED or FAILED, and "SENT" is recorded only after the server accepted the message.
 import nodemailer from "nodemailer";
 import { db, isProd, PUBLIC_URL } from "./core.js";
 import { get, open } from "./settings.js";
+import { gmailFromEnv, gmailTransport } from "./gmailApi.js";
 
 let cfg = null;          /* resolved config, refreshed by reloadMail() */
 let transport = null;
 
-function fromEnv() {
-  if (!process.env.SMTP_HOST) return null;
-  return { source: "env", host: process.env.SMTP_HOST, port: +(process.env.SMTP_PORT || 587), encryption: process.env.SMTP_SECURE === "true" ? "SSL" : "STARTTLS",
-    user: process.env.SMTP_USER || "", pass: process.env.SMTP_PASS || "", from: process.env.MAIL_FROM || process.env.SMTP_USER, replyTo: "" };
+function fromEnv(env) {
+  if (!env.SMTP_HOST) return null;
+  return { source: "env", host: env.SMTP_HOST, port: +(env.SMTP_PORT || 587), encryption: env.SMTP_SECURE === "true" ? "SSL" : "STARTTLS",
+    user: env.SMTP_USER || "", pass: env.SMTP_PASS || "", from: env.MAIL_FROM || env.SMTP_USER, replyTo: "" };
+}
+/* s = the saved Admin → Settings → Email values; null = email is off or not set up */
+export function mailConfig(s, env = process.env) {
+  const gmail = gmailFromEnv(env);
+  let c;
+  if (s.enabled && s.host) {
+    const from = s.fromEmail ? (s.fromName ? `"${s.fromName.replace(/"/g, "")}" <${s.fromEmail}>` : s.fromEmail) : s.user;
+    c = { source: "settings", host: s.host, port: s.port, encryption: s.encryption, user: s.user, pass: gmail ? "" : open(s.pass), from, replyTo: s.replyTo };
+  } else if (s.enabled === false && s.host) return null;
+  else c = fromEnv(env);
+  if (!gmail) return c;
+  return { source: "gmail-api", host: "gmail.googleapis.com", gmail, from: c?.from || env.MAIL_FROM, replyTo: c?.replyTo || "" };
 }
 export async function reloadMail() {
   const s = await get("smtp");
   transport?.close?.(); transport = null;
-  if (s.enabled && s.host) {
-    const from = s.fromEmail ? (s.fromName ? `"${s.fromName.replace(/"/g, "")}" <${s.fromEmail}>` : s.fromEmail) : s.user;
-    cfg = { source: "settings", host: s.host, port: s.port, encryption: s.encryption, user: s.user, pass: open(s.pass), from, replyTo: s.replyTo };
-  } else cfg = s.enabled === false && s.host ? null : fromEnv();
+  cfg = mailConfig(s);
   return cfg;
 }
 export const smtpConfigured = () => !!cfg?.host;
 export const mailSource = () => cfg?.source || null;
 
 export function makeTransport(c) {
+  if (c.gmail) return nodemailer.createTransport(gmailTransport(c.gmail));
   return nodemailer.createTransport({
     host: c.host, port: +c.port, secure: c.encryption === "SSL", requireTLS: c.encryption === "STARTTLS", ignoreTLS: c.encryption === "NONE",
     auth: c.user ? { user: c.user, pass: c.pass } : undefined, connectionTimeout: 15000, greetingTimeout: 10000, socketTimeout: 20000,
   });
 }
+/* what Admin → Test Connection checks: the Gmail API when it is in use, else the SMTP values given */
+export const connectionToTest = (smtp, env = process.env) => { const gmail = gmailFromEnv(env); return makeTransport(gmail ? { gmail } : smtp); };
 const tx = () => (transport ||= makeTransport(cfg));
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
