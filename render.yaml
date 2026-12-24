@@ -42,3 +42,13 @@ services:
         sync: false
       - key: ADMIN_PASSWORD    # 12+ characters; must be changed at first login
         sync: false
+      - key: PUBLIC_URL        # the public address: used in emails, invoice links and the payment webhook URL
+        value: https://shreebalajiagroinds.onrender.com
+      - key: PAYMENT_PROVIDER  # Cashfree UPI QR. Stays off ("not configured") until the two keys below are filled in.
+        value: cashfree
+      - key: CASHFREE_ENV      # sandbox = test money. Change to production only together with the live keys.
+        value: sandbox
+      - key: CASHFREE_APP_ID   # Cashfree dashboard > Developers > API Keys. Fill in on Render, never in git.
+        sync: false
+      - key: CASHFREE_SECRET_KEY
+        sync: false
