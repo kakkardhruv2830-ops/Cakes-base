@@ -1,4 +1,4 @@
-// HAWK storefront API server.
+// PAPYRON storefront API server.
 import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
@@ -77,7 +77,7 @@ scheduleBackups();
 const port = +(process.env.PORT || 4310);
 const host = process.env.HOST || "127.0.0.1";   // 0.0.0.0 on a hosting service
 app.listen(port, host, () => {
-  console.log(`HAWK API on http://${host}:${port} (${isProd ? "production" : "development"})`);
+  console.log(`PAPYRON API on http://${host}:${port} (${isProd ? "production" : "development"})`);
   const p = activeProvider();
   console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
 });

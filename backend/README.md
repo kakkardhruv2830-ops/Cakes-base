@@ -1,4 +1,4 @@
-# Backend — Shree Balaji Agro Industries (HAWK) storefront
+# Backend — Shree Balaji Agro Industries (PAPYRON) storefront
 
 The server for the shop and the admin panel: catalogue and prices, customer accounts, carts, orders, invoices, inventory and settings. The website itself lives in `../frontend/`.
 
@@ -50,7 +50,7 @@ Other scripts: `npm run db:deploy` (apply migrations in production), `npm run db
 - **GST rate and HSN code per product** (Admin → Products). Without them GST isn't itemised on invoices.
 - **Real prices** for every product except the round, square and handle cake bases. The others carry SAMPLE prices, labelled SAMPLE on the site, on orders and on invoices.
 - **Stock levels**, only for items kept in stock (Admin → Inventory). By default nothing is stock-tracked (made to order).
-- Invoice number prefix (default `HAWK`), shipping note and the unpaid-order hold time (Admin → Settings → Orders).
+- Invoice number prefix (default `PAP`), shipping note and the unpaid-order hold time (Admin → Settings → Orders).
 - Price question: the 6″ round base is 3.30 at 50 pieces but 3.35 at 100 pieces — kept exactly as supplied; please confirm.
 
 ## How it works
@@ -59,7 +59,7 @@ Other scripts: `npm run db:deploy` (apply migrations in production), `npm run db
 
 **Stock policy.** Each variant (product × size × colour) has *track stock* off by default (made to order). When it is on, stock is taken at the moment an order is placed, inside the same database transaction, and only if enough is left. It is put back once if the order is cancelled. Online (Razorpay) orders that stay unpaid are cancelled automatically after the hold time (default 24 h), which releases their stock. Cash on delivery and bank transfer orders keep their stock until an admin cancels them.
 
-**Orders.** Numbers look like `HAWK-2026-00001`. Each checkout sends an idempotency key, so double-clicking or retrying returns the same order instead of a second one. Order items keep a frozen copy of name, size, colour, SKU and price. Every customer email is confirmed, since accounts are created only after the emailed code is entered. Status flow: pending → confirmed → processing → packed → shipped → delivered, or cancelled (customers can cancel while pending and unpaid).
+**Orders.** Numbers look like `PAP-000001`. Each checkout sends an idempotency key, so double-clicking or retrying returns the same order instead of a second one. Order items keep a frozen copy of name, size, colour, SKU and price. Every customer email is confirmed, since accounts are created only after the emailed code is entered. Status flow: pending → confirmed → processing → packed → shipped → delivered, or cancelled (customers can cancel while pending and unpaid).
 
 **Invoices.** Issued by an admin, numbered `PREFIX/2026-27/0001` per financial year without gaps, and frozen (a snapshot) once issued. The PDF says "Tax invoice" only when the business GSTIN is set, and itemises GST only when every line has a GST rate. Sending by email asks for confirmation first and reports honestly when SMTP isn't set up.
 

@@ -90,7 +90,7 @@ const SCHEMAS = {
     bankDetails: z.string().trim().max(800).default(""), footer: z.string().trim().max(200).default("") }),
   payments: z.object({ COD: z.object({ enabled: z.boolean(), label: z.string().max(80) }), BANK_TRANSFER: z.object({ enabled: z.boolean(), label: z.string().max(80), details: z.string().max(1000) }),
     RAZORPAY: z.object({ enabled: z.boolean(), label: z.string().max(80) }) }),
-  orders: z.object({ requireVerifiedEmail: z.boolean(), shippingNote: z.string().max(500).default(""), pendingPaymentHoldHours: z.coerce.number().int().min(1).max(168), invoicePrefix: z.string().trim().regex(/^[A-Z0-9-]{1,12}$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default("HAWK") }),
+  orders: z.object({ requireVerifiedEmail: z.boolean(), shippingNote: z.string().max(500).default(""), pendingPaymentHoldHours: z.coerce.number().int().min(1).max(168), invoicePrefix: z.string().trim().regex(/^[A-Z0-9-]{1,12}$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default("PAPYRON") }),
 };
 SCHEMAS.emails = z.object(Object.fromEntries(Object.keys(DEFAULTS.emails).map(k => [k, z.boolean()])));
 const smtpOut = s => ({ enabled: s.enabled, host: s.host, port: s.port, encryption: s.encryption, user: s.user, hasPassword: !!s.pass, fromName: s.fromName, fromEmail: s.fromEmail, replyTo: s.replyTo,
@@ -170,7 +170,7 @@ admin.post("/settings-smtp/test", requireAdmin("settings:smtp"), testLimit, h(as
 admin.post("/settings-smtp/test-email", requireAdmin("settings:smtp"), testLimit, h(async (req, res) => {
   const b = parse(z.object({ to: z.string().trim().toLowerCase().email("Please enter a valid email address.") }), req.body);
   if (!smtpConfigured()) throw bad("Save and switch on the SMTP settings first.");
-  const r = await sendMail({ to: b.to, kind: "smtp_test", subject: "HAWK test email", html: layout("Test email", `<p>This test email was sent from the HAWK admin panel by ${esc(req.user.email)}. Email sending works.</p>`), text: "Test email from the HAWK admin panel. Email sending works." });
+  const r = await sendMail({ to: b.to, kind: "smtp_test", subject: "PAPYRON test email", html: layout("Test email", `<p>This test email was sent from the PAPYRON admin panel by ${esc(req.user.email)}. Email sending works.</p>`), text: "Test email from the PAPYRON admin panel. Email sending works." });
   const saved = await get("smtp");
   await setSetting("smtp", { ...saved, lastTestAt: new Date(), lastTestOk: r.status === "SENT", lastTestError: r.error.slice(0, 300), ...(r.status === "SENT" ? { lastSuccessAt: new Date() } : {}) });
   await logActivity(req, "settings.smtp_test_email", "setting", "smtp", { to: b.to, status: r.status });
@@ -211,8 +211,8 @@ const userOut = (u, sessions) => ({ ...publicUser(u), disabled: u.disabled, last
 async function activeOwners(exceptId) { return db.user.count({ where: { role: "OWNER", disabled: false, ...(exceptId ? { NOT: { id: exceptId } } : {}) } }); }
 async function mailAccess(u, temp, reset, by) {
   if (!smtpConfigured()) return "NOT_CONFIGURED";
-  const r = await sendMail({ to: u.email, kind: reset ? "admin_reset" : "admin_invite", subject: reset ? "Your HAWK admin access was reset" : "You have been added to the HAWK admin panel",
-    html: layout(reset ? "Your admin access was reset" : "Welcome to the HAWK admin panel", `<p>${esc(by)} ${reset ? "reset your access" : `added you as <b>${esc(ROLE_LABEL[u.role])}</b>`}.</p><p>Sign in with this email address and the temporary password <b style="font-family:monospace">${esc(temp)}</b>. You'll be asked to choose your own password straight away.</p>`, { url: `${PUBLIC_URL}/#/login/ADMIN`, label: "Sign in" }),
+  const r = await sendMail({ to: u.email, kind: reset ? "admin_reset" : "admin_invite", subject: reset ? "Your PAPYRON admin access was reset" : "You have been added to the PAPYRON admin panel",
+    html: layout(reset ? "Your admin access was reset" : "Welcome to the PAPYRON admin panel", `<p>${esc(by)} ${reset ? "reset your access" : `added you as <b>${esc(ROLE_LABEL[u.role])}</b>`}.</p><p>Sign in with this email address and the temporary password <b style="font-family:monospace">${esc(temp)}</b>. You'll be asked to choose your own password straight away.</p>`, { url: `${PUBLIC_URL}/#/login/ADMIN`, label: "Sign in" }),
     text: `Sign in at ${PUBLIC_URL}/#/login/ADMIN with temporary password ${temp}. You must change it at first sign-in.` });
   return r.status;
 }

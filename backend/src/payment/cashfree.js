@@ -61,7 +61,7 @@ export const cashfreeProvider = {
     const order = await call("POST", "/orders", { body: {
       order_id: reference, order_amount: Number((amountPaise / 100).toFixed(2)), order_currency: currency || "INR",
       customer_details: { customer_id: who, customer_phone: phone, ...(customer?.name ? { customer_name: String(customer.name).slice(0, 100) } : {}), ...(customer?.email ? { customer_email: customer.email } : {}) },
-      order_expiry_time: orderExpiry.toISOString(), order_note: String(description || "HAWK order").slice(0, 100),
+      order_expiry_time: orderExpiry.toISOString(), order_note: String(description || "PAPYRON order").slice(0, 100),
       ...(notify.startsWith("https://") ? { order_meta: { notify_url: notify } } : {}) } });
     const pay = await call("POST", "/orders/sessions", { extra: { "x-client-device": "desktop", "x-client-os": "others", "x-client-browser": "others" }, body: {
       payment_session_id: order.payment_session_id, payment_method: { upi: { channel: "qrcode" } }, transaction_expiry_time: expiresAt.toISOString() } });

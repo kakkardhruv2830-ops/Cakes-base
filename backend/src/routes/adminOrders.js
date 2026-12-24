@@ -70,7 +70,7 @@ orders.get(["/orders/export.csv", "/orders/export.xlsx"], requireAdmin("orders:r
   const pm = await paidMap(os.map(o => o.id));
   await logActivity(req, "orders.export", "order", "", `${os.length} orders`);
   const r2 = p => (p / 100).toFixed(2);
-  await sendRows(req, res, `hawk-orders-${istKey(new Date())}`, [["order", "placed_at_ist", "customer", "company", "email", "phone", "status", "stage", "payment_method", "payment_status", "lines", "pieces",
+  await sendRows(req, res, `papyron-orders-${istKey(new Date())}`, [["order", "placed_at_ist", "customer", "company", "email", "phone", "status", "stage", "payment_method", "payment_status", "lines", "pieces",
     "products_inr", "discount_inr", "freight_inr", "freight_pending", "gst_inr", "total_inr", "paid_inr", "outstanding_inr", "sample_prices", "invoice", "courier", "tracking", "ship_city", "ship_state", "ship_pincode", "invoice_link"],
     ...os.map(o => { const a = JSON.parse(o.shippingAddress), paid = pm[o.id] || 0; return [o.number, new Date(o.placedAt.getTime() + 330 * 6e4).toISOString().replace("T", " ").slice(0, 16), o.customerName || o.user.name, o.customerCompany, o.email, o.customerPhone,
       o.status, PRIMARY[o.status], o.paymentMethod, o.paymentStatus, o.items.length, o.items.reduce((s, i) => s + i.qty, 0), r2(o.subtotalPaise), r2(o.discountPaise), r2(o.shippingPaise), o.freightStatus === "PENDING" ? 1 : 0,
@@ -189,7 +189,7 @@ orders.post("/invoices/:id/send", requireAdmin("invoices:write"), h(async (req, 
   const inv = await db.invoice.findUnique({ where: { id: id(req) }, include: { order: true } }); if (!inv) throw notFound("Invoice not found");
   if (!smtpConfigured()) throw bad("Email isn't set up yet. Add your SMTP details in Settings → Email / SMTP, then try again.", { notConfigured: true });
   const pdf = await invoicePdf(inv);
-  const r = await sendMail({ to: b.to, kind: "invoice", orderId: inv.orderId, invoiceId: inv.id, subject: `Invoice ${inv.number} for order ${inv.order.number} — HAWK`,
+  const r = await sendMail({ to: b.to, kind: "invoice", orderId: inv.orderId, invoiceId: inv.id, subject: `Invoice ${inv.number} for order ${inv.order.number} — PAPYRON`,
     html: layout(`Invoice ${inv.number}`, `<p>Please find attached the invoice for your order <b>${esc(inv.order.number)}</b> (total ${rupees(inv.order.totalPaise)}).</p>`), text: `Invoice ${inv.number} for order ${inv.order.number} is attached.`,
     attachments: [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] });
   await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: r.status, sendCount: { increment: 1 }, lastError: r.error || "", ...(r.status === "SENT" ? { sentAt: new Date(), sentTo: b.to } : {}) } });

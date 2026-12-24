@@ -26,7 +26,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   const price = <PriceTag p={p} />;
   const media = (tag) => (
     <div className="pc-m">
-      <img className="im" src={imgOf(p, d0.colour)} alt="" loading="lazy" decoding="async" />
+      <img className="im" src={imgOf(p, d0.colour, d0.size)} alt="" loading="lazy" decoding="async" />
       {tag}{p.logo && <span className="lg">LOGO PRINT</span>}{heart}
     </div>
   );
@@ -51,12 +51,12 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   );
 }
 
-/* card price: the cost of the smallest order, never a per-piece rate (owner, 19 Dec 2026) */
+/* card price: the cost of the smallest order, with the per-piece rate as a plain line under it (owner, 24 Dec 2026) */
 export function PriceTag({ p }) {
   const e = entryOf(p), u = usePrice(p, e.size, e.n), d = deliveryOf(p, e.size, e.n), badge = inclText(p, d);
   if (u == null && e.u == null && p.from == null) return <span className="pr"><b>Ask for price</b></span>;
   const total = u != null ? Math.round(u * e.n * 100) / 100 : e.total;
-  return <span className="pr pr-real"><b>{inr(total)}</b><span>{e.n} pcs{dotSize(e.size)}{!isReal(p) && <> <span className="sample">SAMPLE</span></>}</span>
+  return <span className="pr pr-real"><b>{inr(total)}</b><span>{e.n} pcs{dotSize(e.size)}{!isReal(p) && <> <span className="sample">SAMPLE</span></>}</span><span className="pcs1">{inr(u ?? e.u ?? total / e.n)} per piece</span>
     {badge && <span className="incl-b">{badge}</span>}{d === "quote" && <span className="incl-b q">Delivery quoted separately</span>}</span>;
 }
 

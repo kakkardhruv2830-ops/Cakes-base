@@ -1,6 +1,6 @@
 // Loads the freight add-ons per piece by zone from the owner's "Price List with Freight.xlsx"
 // (21 Dec 2026) and switches Shipping & Freight to "Freight by zone".
-// Cells the sheet leaves empty stay blank: those orders get the freight quoted by HAWK.
+// Cells the sheet leaves empty stay blank: those orders get the freight quoted by PAPYRON.
 // Not in the sheet: 10" cake bases to Delhi NCR, drum boards, kraft containers.
 // Run: node --env-file=.env scripts/apply-zone-freight-2026-12-21.js
 import { PrismaClient } from "@prisma/client";

@@ -46,7 +46,7 @@ export function About({ on }) {
       <span className="kicker" style={{ marginTop: 8 }}>About us</span>
       <h1 className="pt" style={{ marginTop: 14, maxWidth: "14ch" }}>Food-grade paper and board, <span className="it">made in Haryana.</span></h1>
       <div className="prose">
-        <p>Hawk makes food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p>
+        <p>Papyron makes food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p>
         <p>Our range covers three families. Cake and pastry bases carry cakes and slices to the counter and into the box. Drum boards hold heavy and tiered cakes. Kraft and white paper containers are for packing and delivering food.</p>
       </div>
       <div className="facts">{FACTS.map(([b, s]) => <div key={b}><b>{b}</b><span>{s}</span></div>)}</div>

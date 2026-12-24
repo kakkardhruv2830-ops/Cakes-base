@@ -103,7 +103,7 @@ Still missing: **usable portrait (mobile) animation clips**. Until they exist, p
 M01 to the landscape frames (shown full-width, nothing cropped). M02–M04 are not used.
 
 ## 9. Sign-in pages: optional product-composition photo (Dec 2026)
-The sign-in pages (`#/login`, `#/signup`, `#/login/ADMIN`) currently build their product scene from separate genuine cut-outs on CSS "stone" platforms. If the owner wants it closer to the approved mockups, please supply **one real photograph** of HAWK products arranged together:
+The sign-in pages (`#/login`, `#/signup`, `#/login/ADMIN`) currently build their product scene from separate genuine cut-outs on CSS "stone" platforms. If the owner wants it closer to the approved mockups, please supply **one real photograph** of PAPYRON products arranged together:
 - round and square cake bases in gold and black, a pastry base with handle, a drum board, kraft and white paper containers with clear lids, all fully in frame;
 - warm cream/ivory backdrop, soft daylight;
 - landscape about 1600 × 1100 for desktop, plus (ideally) a tighter version about 1000 × 700 for phones.

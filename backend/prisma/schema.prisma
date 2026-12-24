@@ -1,4 +1,4 @@
-// HAWK storefront — database schema.
+// PAPYRON storefront — database schema.
 // PostgreSQL (local: a private cluster on port 5440, see backend/README). Money is stored as integer paise.
 
 generator client {
@@ -210,6 +210,7 @@ model ProductImage {
   productId Int
   url       String // bare catalogue name (served from frontend/public/assets/<name>.webp) or /uploads/<file>
   colourKey String  @default("") // set = main photo for that colour; empty = gallery photo
+  sizeLabel String  @default("") // set = shown only while this size is chosen, before the shared photos
   caption   String  @default("")
   alt       String  @default("")
   fill      Boolean @default(false)
@@ -247,7 +248,7 @@ model PriceTier {
   sizeLabel         String
   qty               Int
   unitPricePaise    Int
-  // freight add-on per piece by delivery zone (see src/zones.js); null = not given, freight is then quoted by HAWK
+  // freight add-on per piece by delivery zone (see src/zones.js); null = not given, freight is then quoted by PAPYRON
   freightNcrPaise   Int?
   freightNorthPaise Int?
   freightRestPaise  Int?

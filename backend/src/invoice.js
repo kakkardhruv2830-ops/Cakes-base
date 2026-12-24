@@ -95,8 +95,8 @@ export function renderPdf(invoice, preview = false) {
   doc.rect(0, 0, doc.page.width, 74).fill(GREEN);
   doc.rect(0, 74, doc.page.width, 3).fill(GOLD);
   const logo = localFile(pr.logoUrl);
-  if (logo) { try { doc.image(logo, 40, 14, { fit: [120, 46] }); } catch { doc.fill("#fff").font("Helvetica-Bold").fontSize(20).text("HAWK", 40, 26); } }
-  else doc.fill("#fff").font("Helvetica-Bold").fontSize(20).text("HAWK", 40, 26);
+  if (logo) { try { doc.image(logo, 40, 14, { fit: [120, 46] }); } catch { doc.fill("#fff").font("Helvetica-Bold").fontSize(20).text("PAPYRON", 40, 26); } }
+  else doc.fill("#fff").font("Helvetica-Bold").fontSize(20).text("PAPYRON", 40, 26);
   doc.fill("#fff").font("Helvetica-Bold").fontSize(14).text(s.seller.gstin ? "TAX INVOICE" : "INVOICE", 40, 30, { width: W, align: "right" });
   if (preview) { doc.save().rotate(-30, { origin: [300, 420] }).fill("#e9e2cf").font("Helvetica-Bold").fontSize(64).text("PREVIEW", 110, 390, { width: 400, align: "center" }).restore(); }
   doc.fill(GREEN).font("Helvetica-Bold").fontSize(10).text(s.seller.legalName || "", 40, 90);

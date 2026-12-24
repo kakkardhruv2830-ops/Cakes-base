@@ -11,10 +11,10 @@ import { esc, layout, sendMail } from "./mail.js";
 import { UPLOAD_DIR } from "./invoice.js";
 
 export const TEMPLATES = {
-  order_confirmed: { subject: n => `Order ${n} confirmed — HAWK`, title: "Thank you for your order!" },
-  order_in_progress: { subject: n => `Order ${n} is being prepared — HAWK`, title: "Your order is being prepared." },
-  order_out_for_delivery: { subject: n => `Order ${n} has been dispatched — HAWK`, title: "Your order is on its way!" },
-  order_delivered: { subject: n => `Order ${n} has been delivered — HAWK`, title: "Delivered with care." },
+  order_confirmed: { subject: n => `Order ${n} confirmed — PAPYRON`, title: "Thank you for your order!" },
+  order_in_progress: { subject: n => `Order ${n} is being prepared — PAPYRON`, title: "Your order is being prepared." },
+  order_out_for_delivery: { subject: n => `Order ${n} has been dispatched — PAPYRON`, title: "Your order is on its way!" },
+  order_delivered: { subject: n => `Order ${n} has been delivered — PAPYRON`, title: "Delivered with care." },
 };
 
 const day = d => new Date(d).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
@@ -44,7 +44,7 @@ const H = t => `<h2 style="margin:24px 0 8px;font-size:16px;color:#184735">${esc
 const facts = rows => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;background:#f7f4ec;border-radius:10px;margin:0 0 16px">${rows.map(([k, v]) =>
   `<tr><td style="padding:9px 14px;font-size:14px;color:#556;vertical-align:top;width:44%">${esc(k)}</td><td style="padding:9px 14px;font-size:14px;font-weight:600;word-break:break-word">${esc(v)}</td></tr>`).join("")}</table>`;
 const button = (url, label, ghost) => `<p style="margin:20px 0"><a href="${esc(url)}" style="display:inline-block;${ghost ? "border:1px solid #184735;color:#184735" : "background:#184735;border:1px solid #184735;color:#fff"};padding:12px 22px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:600">${esc(label)}</a></p>`;
-const sign = `<p style="margin:22px 0 0;font-size:15px;line-height:1.55">Warm regards,<br><b>Team HAWK</b></p><p style="margin:14px 0 0;font-size:13px;font-style:italic;color:#667">Crafted for cakes, packed for perfection.</p>`;
+const sign = `<p style="margin:22px 0 0;font-size:15px;line-height:1.55">Warm regards,<br><b>Team PAPYRON</b></p><p style="margin:14px 0 0;font-size:13px;font-style:italic;color:#667">Crafted for cakes, packed for perfection.</p>`;
 const addrLines = o => { const s = JSON.parse(o.shippingAddress); return [s.name, s.company, s.line1, s.line2, s.landmark && `Near ${s.landmark}`, `${s.city}, ${s.state} ${s.pincode}`, s.phone && `Mobile: ${s.phone}`].filter(Boolean); };
 const address = o => P(addrLines(o).map(esc).join("<br>"), "font-size:14px");
 
@@ -63,45 +63,45 @@ export async function orderMail(type, o, { inv = null, pdf = null, note = "", in
   if (incl) o = { ...o, items: o.items.map(i => ({ ...i, lineTotalPaise: i.lineTotalPaise + (i.freightPaise || 0) })), subtotalPaise: o.subtotalPaise + o.shippingPaise, shippingPaise: 0 };
   const T = TEMPLATES[type], track = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}/track`, view = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}`;
   const paid = o.paymentStatus === "PAID", quote = o.freightStatus === "PENDING";
-  const hi = `Hi ${o.customerName || "there"},`, noteHtml = note ? P(`<b>Note from HAWK:</b> ${esc(note)}`) : "";
+  const hi = `Hi ${o.customerName || "there"},`, noteHtml = note ? P(`<b>Note from PAPYRON:</b> ${esc(note)}`) : "";
   const attachments = [];
   let body = "", cta, after = "", text = [];
   if (type === "order_confirmed") {
     const pics = await photos(o.items);
-    if (!inline) pics.forEach((b, k) => attachments.push({ filename: `product-${k + 1}.jpg`, content: b, cid: `product-${k}@hawk`, contentType: "image/jpeg", contentDisposition: "inline" }));
-    const lead = paid ? "We've received your payment and your HAWK order has been successfully placed." : "Your HAWK order has been successfully placed.";
+    if (!inline) pics.forEach((b, k) => attachments.push({ filename: `product-${k + 1}.jpg`, content: b, cid: `product-${k}@papyron`, contentType: "image/jpeg", contentDisposition: "inline" }));
+    const lead = paid ? "We've received your payment and your PAPYRON order has been successfully placed." : "Your PAPYRON order has been successfully placed.";
     const pay = paid ? "Paid" : o.paymentMethod === "COD" ? "Pay on delivery" : "Awaiting payment";
     const sums = [["Items subtotal", rupees(o.subtotalPaise)], ...(o.discountPaise ? [["Discount", `−${rupees(o.discountPaise)}`]] : []),
       ["Delivery charges", quote ? "To be confirmed" : incl ? "Included in prices" : o.shippingPaise ? rupees(o.shippingPaise) : "Free"], ["Applicable taxes", o.taxAddedPaise ? rupees(o.taxAddedPaise) : "Included in prices"]];
     const total = [paid ? "Total paid" : "Order total", `${rupees(o.totalPaise)}${quote ? " + delivery" : ""}`];
     const invoice = pdf ? "Your PDF invoice is attached to this email and is also available under My Orders." : quote ? "We will confirm the delivery charge with you. Your invoice will be emailed once it is confirmed." : "Your invoice will be available under My Orders once it is issued.";
     const f = [["Order ID", o.number], ["Order date", day(o.placedAt)], ["Payment status", pay], ["Estimated delivery", estimate(o)]];
-    body = P(esc(hi)) + P(lead) + P("Our team will begin preparing your products shortly.") + H("Order details") + facts(f) + H("Your ordered products") + products(o, pics, k => inline ? `data:image/jpeg;base64,${pics[k].toString("base64")}` : `cid:product-${k}@hawk`)
+    body = P(esc(hi)) + P(lead) + P("Our team will begin preparing your products shortly.") + H("Order details") + facts(f) + H("Your ordered products") + products(o, pics, k => inline ? `data:image/jpeg;base64,${pics[k].toString("base64")}` : `cid:product-${k}@papyron`)
       + H("Payment summary") + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px">${sums.map(([k, v]) => `<tr><td style="padding:5px 0;color:#556">${k}</td><td style="padding:5px 0;text-align:right">${v}</td></tr>`).join("")}<tr><td style="padding:10px 0;font-size:16px;border-top:1px solid #ddd"><b>${total[0]}</b></td><td style="padding:10px 0;font-size:16px;text-align:right;border-top:1px solid #ddd"><b>${total[1]}</b></td></tr></table>`
       + (o.containsSample ? P("Some prices are SAMPLE prices; we will confirm the final price with you before dispatch.", "font-size:13px;color:#556") : "") + H("Delivery address") + address(o);
-    cta = [track, "Track Your Order"]; after = P(invoice) + P("Thank you for choosing HAWK.");
+    cta = [track, "Track Your Order"]; after = P(invoice) + P("Thank you for choosing PAPYRON.");
     text = [lead, "Our team will begin preparing your products shortly.", f.map(r => r.join(": ")).join("\n"), o.items.map(i => `${i.productName}, ${i.sizeLabel !== ONE_SIZE ? `${i.sizeLabel}, ` : ""}${i.colourName}${i.custom ? ", with your logo" : ""}: ${i.qty} pcs, ${rupees(i.lineTotalPaise)}${i.priceIsSample ? " (SAMPLE price)" : ""}`).join("\n"),
-      [...sums, total].map(r => r.join(": ")).join("\n"), `Delivery address:\n${addrLines(o).join("\n")}`, `Track your order: ${track}`, invoice, "Thank you for choosing HAWK."];
+      [...sums, total].map(r => r.join(": ")).join("\n"), `Delivery address:\n${addrLines(o).join("\n")}`, `Track your order: ${track}`, invoice, "Thank you for choosing PAPYRON."];
     if (pdf && inv) attachments.push({ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf });
   } else if (type === "order_in_progress") {
     const f = [["Order ID", o.number], ["Current status", "In Progress"], ["Estimated delivery", estimate(o)]];
-    const a = ["Great news! Our team has started preparing your HAWK order.", "Your products are being prepared and packed for dispatch."], b = "We'll let you know as soon as your order is dispatched.", z = "Thank you for choosing HAWK for your packaging needs.";
+    const a = ["Great news! Our team has started preparing your PAPYRON order.", "Your products are being prepared and packed for dispatch."], b = "We'll let you know as soon as your order is dispatched.", z = "Thank you for choosing PAPYRON for your packaging needs.";
     body = P(esc(hi)) + a.map(x => P(x)).join("") + facts(f) + noteHtml + P(b); cta = [track, "Track Your Order"]; after = P(z);
     text = [...a, f.map(r => r.join(": ")).join("\n"), note, b, `Track your order: ${track}`, z];
   } else if (type === "order_out_for_delivery") {
     const f = [["Order ID", o.number], ["Courier partner", o.trackingCarrier], ["Tracking number", o.trackingNumber], ["Expected delivery", o.expectedDeliveryAt ? day(o.expectedDeliveryAt) : o.deliveryEstimate]].filter(r => r[1]);
-    const a = "Your HAWK order has been dispatched and is on its way to your address.", b = "Please ensure someone is available to receive your order.", z = "We look forward to delivering your packaging products.", link = o.trackingUrl || track;
+    const a = "Your PAPYRON order has been dispatched and is on its way to your address.", b = "Please ensure someone is available to receive your order.", z = "We look forward to delivering your packaging products.", link = o.trackingUrl || track;
     body = P(esc(hi)) + P(a) + H("Delivery details") + facts(f) + H("Delivering to") + address(o) + noteHtml + P(b); cta = [link, "Track Your Delivery"]; after = P(z);
     text = [a, f.map(r => r.join(": ")).join("\n"), `Delivering to:\n${addrLines(o).join("\n")}`, note, b, `Track your delivery: ${link}`, z];
   } else {
     const f = [["Order ID", o.number], ["Delivery date", day(o.deliveredAt || new Date())], ["Order status", "Delivered"]];
-    const a = ["Your HAWK order has been successfully delivered.", "We hope you're delighted with your products and look forward to supporting your business again."], shop = `${PUBLIC_URL}/#/products`;
+    const a = ["Your PAPYRON order has been successfully delivered.", "We hope you're delighted with your products and look forward to supporting your business again."], shop = `${PUBLIC_URL}/#/products`;
     const b = "Need more packaging for your next creation?", c = "If you have any questions about your order, our support team is here to help.";
-    body = P(esc(hi)) + a.map(x => P(x)).join("") + facts(f) + noteHtml; cta = [view, "View Your Order"]; after = P(b) + button(shop, "Shop Again", true) + P(c) + P("Thank you for choosing HAWK.");
-    text = [...a, f.map(r => r.join(": ")).join("\n"), note, `View your order: ${view}`, `${b} ${shop}`, c, "Thank you for choosing HAWK."];
+    body = P(esc(hi)) + a.map(x => P(x)).join("") + facts(f) + noteHtml; cta = [view, "View Your Order"]; after = P(b) + button(shop, "Shop Again", true) + P(c) + P("Thank you for choosing PAPYRON.");
+    text = [...a, f.map(r => r.join(": ")).join("\n"), note, `View your order: ${view}`, `${b} ${shop}`, c, "Thank you for choosing PAPYRON."];
   }
   return { subject: T.subject(o.number), html: layout(T.title, body + button(...cta) + after + sign), attachments: attachments.length ? attachments : undefined,
-    text: [T.title, hi, ...text, "Warm regards,\nTeam HAWK", "Crafted for cakes, packed for perfection."].filter(Boolean).join("\n\n") };
+    text: [T.title, hi, ...text, "Warm regards,\nTeam PAPYRON", "Crafted for cakes, packed for perfection."].filter(Boolean).join("\n\n") };
 }
 
 /* build and send. kind defaults to the template; sendMail skips it when the type is switched off */

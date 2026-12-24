@@ -53,22 +53,31 @@ export function priceLine(p, size, colour, qty, custom = false) {
 
 /* default choice shown on cards: first size for real price lists, else the 4th size of long ranges (as before) */
 const defaultSize = p => (p.priceMode === "TIERED" || p.sizes.length <= 4 ? p.sizes[0] : p.sizes[3])?.label;
+/* cake bases start on 8", the common cake size, or 10" when 8" can't be bought (owner, 24 Dec 2026) */
+const START_SIZES = { "Cake Bases": ['8"', '10"'] };
+const startSizes = p => [...(START_SIZES[p.category.name] || []).filter(l => p.sizes.some(s => s.label === l)), defaultSize(p)];
 
 export function publicProduct(p) {
-  const size = defaultSize(p);
   const steps = {};
   for (const s of p.sizes) steps[s.label] = stepsFor(p, s.label);
-  const firstN = steps[size]?.[0] ?? p.minQty;
   let entry = null;
-  try { const l = priceLine(p, size, p.mixedColours ? "mixed" : p.colours[0]?.colourKey, firstN); entry = { size, n: firstN, u: l.unitPaise / 100, total: l.lineTotalPaise / 100 }; }
-  catch { /* no price at the entry point */ }
-  const img = {}, more = [];
-  /* the first photo of a colour is its main photo; its other photos go in the gallery as [url, caption, fill, colour] */
-  for (const i of p.images) { if (i.colourKey && !img[i.colourKey]) img[i.colourKey] = i.url; else more.push([i.url, i.caption, i.fill ? 1 : 0, i.colourKey]); }
+  for (const size of startSizes(p)) {
+    const firstN = steps[size]?.[0] ?? p.minQty;
+    try { const l = priceLine(p, size, p.mixedColours ? "mixed" : p.colours[0]?.colourKey, firstN); entry = { size, n: firstN, u: l.unitPaise / 100, total: l.lineTotalPaise / 100 }; break; }
+    catch { /* no price at this size: try the next */ }
+  }
+  const img = {}, more = [], bySize = {}, labels = new Set(p.sizes.map(s => s.label));
+  /* the first photo of a colour is its main photo; its other photos go in the gallery as [url, caption, fill, colour];
+     photos of one size are shown while that size is chosen, ahead of the shared ones */
+  for (const i of p.images) {
+    const sized = labels.has(i.sizeLabel), first = i.colourKey && !img[i.colourKey], row = [i.url, i.caption, i.fill ? 1 : 0, i.colourKey];
+    if (first) img[i.colourKey] = i.url;
+    if (sized) (bySize[i.sizeLabel] ??= []).push(row); else if (!first) more.push(row);
+  }
   return {
     id: p.slug, cat: p.category.name, name: p.name, short: p.short, desc: p.description, range: p.rangeText,
     sizes: p.sizes.map(s => [s.label, s.sub]), colours: p.colours.map(c => c.colourKey), mixed: p.mixedColours || undefined,
-    logo: p.logoPrint, shape: p.shape || undefined, material: p.material || undefined, img, more,
+    logo: p.logoPrint, shape: p.shape || undefined, material: p.material || undefined, img, more, bySize: Object.keys(bySize).length ? bySize : undefined,
     tiered: p.priceMode === "TIERED", sample: p.priceIsSample, gstIncl: p.pricesIncludeGst,
     from: entry?.u ?? (p.priceMode === "FLAT" && p.flatPricePaise != null ? p.flatPricePaise / 100 : null),
     steps, minQty: p.minQty, maxQty: p.maxQty || undefined, inc: p.qtyIncrement > 1 ? p.qtyIncrement : undefined, entry,
@@ -128,10 +137,10 @@ export function taxOf(lines) {
 }
 export const stripPrivate = q => ({ ...q, lines: q.lines.map(({ _p, _l, ...rest }) => rest) });
 
-/* photo for each order line: the variant's own, else the first in its colour, else the product's first */
+/* photo for each order line: the variant's own, else the first of its size, else the first in its colour, else the product's first */
 export const thumbs = async items => {
   const ids = [...new Set(items.map(i => i.productId).filter(Boolean))], vids = [...new Set(items.map(i => i.variantId).filter(Boolean))];
   const [ps, vs] = await Promise.all([db.product.findMany({ where: { id: { in: ids } }, include: { images: { orderBy: { sortOrder: "asc" } } } }), db.productVariant.findMany({ where: { id: { in: vids } } })]);
   const P = Object.fromEntries(ps.map(p => [p.id, p])), V = Object.fromEntries(vs.map(v => [v.id, v]));
-  return i => { const v = V[i.variantId], p = P[i.productId]; return v?.imageUrl || p?.images.find(x => x.colourKey && x.colourKey === v?.colourKey)?.url || p?.images.find(x => x.colourKey)?.url || p?.images[0]?.url || ""; };
+  return i => { const v = V[i.variantId], p = P[i.productId]; return v?.imageUrl || p?.images.find(x => v && x.sizeLabel === v.sizeLabel && (!x.colourKey || x.colourKey === v.colourKey))?.url || p?.images.find(x => x.colourKey && x.colourKey === v?.colourKey)?.url || p?.images.find(x => x.colourKey)?.url || p?.images[0]?.url || ""; };
 };

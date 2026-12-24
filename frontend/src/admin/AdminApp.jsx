@@ -12,7 +12,7 @@ import { InventoryArea } from "./pages/Inventory.jsx";
 import { SettingsArea } from "./pages/Settings.jsx";
 export { useAdmin, go, PORTAL };
 
-/* HAWK admin panel. Sign-in at "/#/login/ADMIN" (AdminPortal); the panel lives at /admin/<area>/<sub>.
+/* PAPYRON admin panel. Sign-in at "/#/login/ADMIN" (AdminPortal); the panel lives at /admin/<area>/<sub>.
    Five areas: Dashboard, Orders (+ invoices), Customers, Inventory (+ products, categories) and Settings.
    Every rule is enforced by the server; the menu only hides what a role can't open. */
 const NAV = [
@@ -33,7 +33,7 @@ export default function AdminApp() {
   const [noti, setNoti] = useState({ items: [], ordersBadge: 0 });
 
   useEffect(() => {
-    document.title = "HAWK Admin";
+    document.title = "PAPYRON Admin";
     const on = () => { const p = here(); setPath(o => { if (o.split("?")[0] !== p.split("?")[0]) scrollTo(0, 0); return p; }); setNavOpen(false); };
     addEventListener("popstate", on); addEventListener("adminnav", on);
     api("admin/auth/me").then(r => { setMe(r.user); setPerms(r.perms); }).catch(() => setMe(null));
@@ -72,7 +72,7 @@ export default function AdminApp() {
   const logout = async () => { await call("auth/logout", { method: "POST" }).catch(() => {}); location.replace(PORTAL); };
   const ctx = { me, setMe, perms, setPerms, can, call, notify, confirm, path, refreshNoti };
   let body;
-  if (me === undefined) body = <div className="ad-boot"><img src={ROOT + "assets/logo-nav.png"} alt="" width="40" height="43" /><p>Loading…</p></div>;
+  if (me === undefined) body = <div className="ad-boot"><img src={ROOT + "assets/logo-emblem.png"} alt="" width="40" height="44" /><p>Loading…</p></div>;
   else if (!me) body = <div className="ad-boot"><p>Opening the sign-in page…</p></div>;
   else if (me.mustChangePassword) body = <div className="ad-boot"><ChangePassword forced /></div>;
   else {
@@ -84,8 +84,8 @@ export default function AdminApp() {
     body = (
       <div className={`ad-shell${navOpen ? " nav-on" : ""}`}>
         <aside className="ad-side" aria-label="Admin navigation">
-          <a className="ad-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="HAWK admin — dashboard">
-            <img src={ROOT + "assets/logo-emblem.png"} alt="" width="48" height="42" /><span><b>HAWK</b><small>Bakery &amp; Food Packaging</small></span></a>
+          <a className="ad-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="PAPYRON admin — dashboard">
+            <img src={ROOT + "assets/logo-emblem.png"} alt="" width="48" height="42" /><span><b>PAPYRON</b><small>Bakery &amp; Food Packaging</small></span></a>
           <nav className="ad-nav">
             {NAV.filter(n => can(n[3])).map(([h, l, ic]) => <a key={h} href={BASE + h} data-nav={h} aria-current={bare.startsWith(h) ? "page" : undefined}>
               <Ico n={ic} s={21} /><span>{l}</span>{h === "/orders" && noti.ordersBadge > 0 && <b className="ad-badge" aria-label={`${noti.ordersBadge} orders need action`}>{noti.ordersBadge}</b>}</a>)}
@@ -103,7 +103,7 @@ export default function AdminApp() {
         <div className="ad-work">
           <header className="ad-top">
             <button className="ad-ibtn ad-burger" type="button" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(o => !o)}><Ico n="menu" s={22} /></button>
-            <a className="ad-top-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="HAWK admin"><img src={ROOT + "assets/logo-emblem.png"} alt="" width="32" height="28" /><b>HAWK</b></a>
+            <a className="ad-top-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="PAPYRON admin"><img src={ROOT + "assets/logo-emblem.png"} alt="" width="32" height="28" /><b>PAPYRON</b></a>
             <GlobalSearch />
             <div className="ad-top-r">
               <a className="ad-btn ghost sm ad-site" href={ROOT} target="_blank" rel="noopener"><Ico n="ext" s={17} /><span>View Website</span></a>
@@ -222,11 +222,11 @@ function Account() {
 export function AdminPortal() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    document.title = "Administrator Login — HAWK";
+    document.title = "Administrator Login — PAPYRON";
     api("admin/auth/me").then(r => { if (r.user) location.replace(ROOT + "admin/dashboard"); else setReady(true); }).catch(() => setReady(true));
   }, []);
   return (
-    <main className="adp" aria-label="HAWK administrator login">
+    <main className="adp" aria-label="PAPYRON administrator login">
       {ready ? <PortalLogin /> : <p className="adp-wait" role="status">Loading…</p>}
     </main>
   );
@@ -249,16 +249,16 @@ function PortalLogin() {
   };
   return (
     <div className="adp-grid">
-      <div className="adp-brand"><img src={AUTH_ASSETS + "logo.webp"} alt="HAWK — Bakery & Food Packaging" width="420" height="375" /></div>
+      <div className="adp-brand"><img src={AUTH_ASSETS + "logo.webp"} alt="PAPYRON — Bakery & Food Packaging" width="720" height="501" /></div>
       <div className="adp-show">
-        <h2>HAWK Administrator <span>Control Panel</span></h2>
+        <h2>PAPYRON Administrator <span>Control Panel</span></h2>
         <p className="adp-tags"><span>Manage products</span><i>|</i><span>Inventory</span><i>|</i><span>Orders</span><i>|</i><span>Invoices</span></p>
         <AuthScene />
       </div>
       <form className="adp-card" ref={formRef} noValidate onSubmit={submit} aria-labelledby="adp-h">
         <span className="adp-shield" aria-hidden="true"><ShieldLock size={46} /></span>
         <h1 id="adp-h">Administrator Login</h1>
-        <p className="adp-sub">HAWK Admin Panel</p>
+        <p className="adp-sub">PAPYRON Admin Panel</p>
         {err.form && <p className="adp-err" role="alert">{err.form}</p>}
         <div className={`adp-fld${err.email ? " bad" : ""}`}>
           <label htmlFor="adp-e">Admin Email</label>

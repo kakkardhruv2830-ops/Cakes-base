@@ -95,7 +95,7 @@ function General({ s }) {
     <Card title="Business *details*">
       {err && <p className="ad-err" role="alert">{err}</p>}
       <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
-        <div className="ad-row"><Field label="Registered business name" req><input {...inp("legalName")} /></Field><Field label="Brand name" hint="Shown on the website, e.g. HAWK"><input {...inp("brand")} /></Field></div>
+        <div className="ad-row"><Field label="Registered business name" req><input {...inp("legalName")} /></Field><Field label="Brand name" hint="Shown on the website, e.g. PAPYRON"><input {...inp("brand")} /></Field></div>
         <Field label="Address"><textarea rows={3} {...inp("address")} /></Field>
         <div className="ad-row"><Field label="GSTIN" hint="Leave blank until registered — invoices show it only when set."><input {...inp("gstin")} onChange={e => form.set("gstin", e.target.value.toUpperCase())} maxLength={15} /></Field>
           <div className="ad-row" style={{ "--c": 2 }}><Field label="State"><input {...inp("state")} /></Field><Field label="State code"><input {...inp("stateCode")} maxLength={4} /></Field></div></div>
@@ -147,7 +147,7 @@ function ImageSlot({ kind, url, fallback, ro, done, hint, dark, small }) {
     <div style={{ display: "grid", gap: 8 }}>
       <div className="ad-logoprev">{src ? <img src={src} alt="Current image" style={small ? { width: 64, height: 64 } : undefined} onError={e => { e.currentTarget.style.display = "none"; }} /> : <Ico n="image" s={32} />}</div>
       {dark && <div className="ad-logoprev dark" style={{ aspectRatio: 2.4 }}>{src && <img src={src} alt="" style={{ maxHeight: 56, filter: url ? undefined : "brightness(0) invert(1)" }} />}</div>}
-      <small className="ad-muted">{url ? "Uploaded image" : "Default HAWK image"}</small>
+      <small className="ad-muted">{url ? "Uploaded image" : "Default PAPYRON image"}</small>
     </div>
     <div>
       {!ro && <div className={`ad-drop${over ? " on" : ""}`} role="button" tabIndex={0} onClick={() => ref.current.click()} onKeyDown={e => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), ref.current.click())}
@@ -179,7 +179,7 @@ function Appearance({ s, all }) {
     if (r.error?.data?.problems && await confirm({ title: "Save hard-to-read colours?", body: <><p>{r.error.message}</p><p>Low contrast makes the website harder to read, especially on phones outdoors.</p></>, ok: "Save anyway", danger: true })) r = await save("?force=1");
     if (r.settings) commit(r.settings.theme);
   };
-  const restore = async () => { if (await confirm({ title: "Restore the default HAWK forest-green theme?", body: <p>The form is filled with the default colours. Nothing changes on the website until you save.</p>, ok: "Restore defaults" })) form.setF({ ...all.defaults.theme }); };
+  const restore = async () => { if (await confirm({ title: "Restore the default PAPYRON forest-green theme?", body: <p>The form is filled with the default colours. Nothing changes on the website until you save.</p>, ok: "Restore defaults" })) form.setF({ ...all.defaults.theme }); };
   return <div className="ad-sgrid">
     <Card title="Colours *& style*" actions={!ro && <Btn kind="ghost sm" icon="reset" onClick={restore}>Restore default</Btn>}>
       <div className="ad-colors">{COLORS.map(([k, l]) => <label key={k} className="ad-color">
@@ -199,7 +199,7 @@ function Appearance({ s, all }) {
     </Card>
     <Card title="Live *preview*">
       <div className="ad-tprev" style={{ background: f.background, color: f.text }}>
-        <header style={{ background: f.primaryDark, color: "#fff" }}><img src={ROOT + "assets/logo-emblem.png"} alt="" width="27" height="24" style={{ filter: "brightness(0) invert(1)" }} /><b style={{ fontFamily: "var(--serif)" }}>HAWK</b></header>
+        <header style={{ background: f.primaryDark, color: "#fff" }}><img src={ROOT + "assets/logo-emblem.png"} alt="" width="27" height="24" style={{ filter: "brightness(0) invert(1)" }} /><b style={{ fontFamily: "var(--serif)" }}>PAPYRON</b></header>
         <div className="bd">
           <h4 style={{ fontFamily: f.headingFont === "serif" ? "var(--serif)" : "var(--sans)", fontWeight: f.headingFont === "serif" ? 400 : 750, color: f.text }}>Crafted for cakes, <span style={{ color: f.primary, fontStyle: f.headingFont === "serif" ? "italic" : "normal" }}>packed for perfection.</span></h4>
           <p>Food-grade cake bases and paper containers for bakeries.</p>
@@ -265,7 +265,7 @@ function Email({ s, reload }) {
         </div>
         {sm.hasPassword && <label className="ad-check"><input type="checkbox" checked={f.clearPassword} onChange={e => set("clearPassword", e.target.checked)} /> Remove the saved password</label>}
         <div className="ad-row" style={{ "--c": 3 }}>
-          <Field label="Sender name"><input {...inp("fromName")} placeholder="HAWK" /></Field>
+          <Field label="Sender name"><input {...inp("fromName")} placeholder="PAPYRON" /></Field>
           <Field label="Sender email"><input type="email" {...inp("fromEmail")} /></Field>
           <Field label="Reply-to email"><input type="email" {...inp("replyTo")} /></Field>
         </div>
@@ -402,7 +402,7 @@ function Shipping({ s }) {
 }
 function Checkout({ s }) {
   const pay = useForm(s.payments || { COD: { enabled: false, label: "" }, BANK_TRANSFER: { enabled: false, label: "", details: "" }, RAZORPAY: { enabled: false, label: "" } });
-  const ord = useForm(s.orders || { requireVerifiedEmail: true, shippingNote: "", pendingPaymentHoldHours: 48, invoicePrefix: "HAWK" });
+  const ord = useForm(s.orders || { requireVerifiedEmail: true, shippingNote: "", pendingPaymentHoldHours: 48, invoicePrefix: "PAP" });
   const ps = useSaver("payments", pay), os = useSaver("orders", ord);
   const setM = (m, k, v) => pay.setF(x => ({ ...x, [m]: { ...x[m], [k]: v } }));
   return <>
@@ -441,7 +441,7 @@ function Invoice({ s, reload }) {
       {err && <p className="ad-err" role="alert">{err}</p>}
       <p className="ad-note"><Ico n="info" s={18} /><span>Changes apply to invoices issued from now on. Issued invoices keep their stored PDF and number.</span></p>
       <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
-        <div className="ad-row"><Field label="Registered business name" hint={`Blank = ${s.business.legalName}`}><input {...inp("legalName")} /></Field><Field label="Invoice number prefix" hint="e.g. HAWK → HAWK/2026-27/0001"><input {...inp("prefix")} onChange={e => set("prefix", e.target.value.toUpperCase())} maxLength={12} /></Field></div>
+        <div className="ad-row"><Field label="Registered business name" hint={`Blank = ${s.business.legalName}`}><input {...inp("legalName")} /></Field><Field label="Invoice number prefix" hint="e.g. PAPYRON → PAPYRON/2026-27/0001"><input {...inp("prefix")} onChange={e => set("prefix", e.target.value.toUpperCase())} maxLength={12} /></Field></div>
         <Field label="Address on invoices" hint="Blank = the business address from General."><textarea rows={3} {...inp("address")} /></Field>
         <Field label="GSTIN on invoices" hint="Blank = the GSTIN from General. Never shown if neither is set."><input {...inp("gstin")} onChange={e => set("gstin", e.target.value.toUpperCase())} maxLength={15} /></Field>
         <Field label="Bank details"><textarea rows={3} {...inp("bankDetails")} maxLength={800} /></Field>

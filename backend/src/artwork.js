@@ -323,11 +323,11 @@ export async function isLightArt(cleanBuf) {
 const MM_PT = 72 / 25.4;
 /* a PDF page exactly the printed size, holding the artwork (transparent PNG, 600 dpi) and nothing else:
    no product photo, border or watermark. proof: white artwork on a black page with a 4 mm margin, for checking only. */
-export async function printPdf(maskBuf, ink, wMm, hMm, { proof = false, title = "HAWK print file" } = {}) {
+export async function printPdf(maskBuf, ink, wMm, hMm, { proof = false, title = "PAPYRON print file" } = {}) {
   const { default: PDFDocument } = await import("pdfkit");
   const png = proof ? await printFileRgb(maskBuf, [255, 255, 255], wMm) : await printFile(maskBuf, ink, wMm);
   const m = proof ? 4 : 0, W = (wMm + 2 * m) * MM_PT, H = (hMm + 2 * m) * MM_PT;
-  const doc = new PDFDocument({ size: [W, H], margin: 0, info: { Title: title, Producer: "HAWK" } }), out = [];
+  const doc = new PDFDocument({ size: [W, H], margin: 0, info: { Title: title, Producer: "PAPYRON" } }), out = [];
   doc.on("data", b => out.push(b));
   const done = new Promise(ok => doc.on("end", ok));
   if (proof) doc.rect(0, 0, W, H).fill("#000000");

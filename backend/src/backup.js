@@ -14,7 +14,7 @@ export function listBackups() {
 export async function backupNow(tag = "auto") {
   if (!sqlite()) throw new Error("Automatic backups here cover SQLite only. Use your PostgreSQL host's backups.");
   mkdirSync(BACKUP_DIR, { recursive: true });
-  const name = `hawk-${new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19)}-${tag}.db`;
+  const name = `papyron-${new Date().toISOString().replace(/[:T]/g, "-").slice(0, 19)}-${tag}.db`;
   await db.$executeRawUnsafe(`VACUUM INTO '${path.join(BACKUP_DIR, name).replace(/\\/g, "/").replace(/'/g, "''")}'`);
   for (const old of listBackups().slice(14)) { try { unlinkSync(path.join(BACKUP_DIR, old.name)); } catch { /* ignore */ } }
   return listBackups().find(b => b.name === name);

@@ -10,7 +10,7 @@ import { lineImg } from "./Checkout.jsx";
 import { ArrowR, BagIco, CalIco, CheckCircle, ChevRight, CopyIco, DownloadIco, PackageIco, PinIco, SupportIco, TickBig, Truck, XCircle } from "../icons.jsx";
 
 /* Track Order (owner's design, 19 Dec 2026). Everything shown comes from the saved order: the stages and
-   their times are its real status history, and nothing is filled in before HAWK enters it. */
+   their times are its real status history, and nothing is filled in before PAPYRON enters it. */
 const day = d => new Date(d).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 const short = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
 const full = d => { const x = new Date(d); return `${x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}, ${x.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase()}`; };
@@ -95,7 +95,7 @@ export function Track({ number }) {
           <h2>Order Details</h2>
           <div className="tk-items"><h3>Ordered Products ({o.items.length})</h3>
             <ul>{o.items.map((i, k) => (
-              <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour) || undefined} alt="" loading="lazy" />
+              <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size) || undefined} alt="" loading="lazy" />
                 <div><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b>
                   <small>{hasSize(i.size) && <>Size: {i.size}<i> | </i></>}Colour: {i.colour}{i.custom ? " | Custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
                   {i.sku && <small>SKU: {i.sku}</small>}{i.sample && <span className="sample">SAMPLE</span>}</div>

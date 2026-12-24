@@ -316,20 +316,20 @@
    "shape": "square",
    "more": [
     [
-     "hw-prect-white",
-     "White rectangle pastry base",
+     "hw-prect-white-photo-1",
+     "White rectangle pastry base, photo 1",
+     0,
+     "white"
+    ],
+    [
+     "hw-prect-white-photo-2",
+     "White rectangle pastry base, photo 2",
      0,
      "white"
     ],
     [
      "hw-prect-white-studio",
      "White rectangle pastry base",
-     1,
-     "white"
-    ],
-    [
-     "hw-prect-white-photo",
-     "White rectangle pastry base, studio photo",
      1,
      "white"
     ]
@@ -402,6 +402,18 @@
      "Gold round pastry base",
      0,
      "gold"
+    ],
+    [
+     "hw-pround-gold-photo-1",
+     "Gold round pastry base, photo 1",
+     0,
+     "gold"
+    ],
+    [
+     "hw-pround-gold-photo-2",
+     "Gold round pastry base, photo 2",
+     0,
+     "gold"
     ]
    ],
    "img": {
@@ -431,9 +443,16 @@
    "from": 3,
    "logo": false,
    "shape": "square",
-   "more": [],
+   "more": [
+    [
+     "hw-ptri-gold-photo-2",
+     "Gold triangle pastry base, photo 2",
+     0,
+     "gold"
+    ]
+   ],
    "img": {
-    "gold": "hw-ptri-gold",
+    "gold": "hw-ptri-gold-photo-1",
     "white": "hw-ptri-white",
     "black": "hw-ptri-black"
    }
@@ -476,7 +495,32 @@
    "mixed": true,
    "from": 35,
    "logo": false,
-   "more": [],
+   "more": [
+    [
+     "hw-drum-colours",
+     "Gold, silver and rose gold drum boards",
+     0,
+     ""
+    ],
+    [
+     "hw-drum-silver-angle",
+     "Silver drum board, side view",
+     0,
+     ""
+    ],
+    [
+     "hw-drum-rosegold-angle",
+     "Rose gold drum board, side view",
+     0,
+     ""
+    ],
+    [
+     "hw-drum-gold-angle",
+     "Gold drum board, side view",
+     0,
+     ""
+    ]
+   ],
    "img": {
     "rosegold": "hw-drum-rosegold",
     "gold": "hw-drum-gold",

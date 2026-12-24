@@ -2271,12 +2271,20 @@
      "sortOrder": 2
     },
     {
-     "url": "hw-prect-white",
+     "url": "hw-prect-white-photo-1",
      "colourKey": "white",
-     "caption": "White rectangle pastry base",
+     "caption": "White rectangle pastry base, photo 1",
      "alt": "",
      "fill": false,
-     "sortOrder": 100
+     "sortOrder": 98
+    },
+    {
+     "url": "hw-prect-white-photo-2",
+     "colourKey": "white",
+     "caption": "White rectangle pastry base, photo 2",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 99
     },
     {
      "url": "hw-prect-white-studio",
@@ -2285,14 +2293,6 @@
      "alt": "",
      "fill": true,
      "sortOrder": 101
-    },
-    {
-     "url": "hw-prect-white-photo",
-     "colourKey": "white",
-     "caption": "White rectangle pastry base, studio photo",
-     "alt": "",
-     "fill": true,
-     "sortOrder": 102
     }
    ],
    "variants": [
@@ -2671,6 +2671,22 @@
      "alt": "",
      "fill": false,
      "sortOrder": 100
+    },
+    {
+     "url": "hw-pround-gold-photo-1",
+     "colourKey": "gold",
+     "caption": "Gold round pastry base, photo 1",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 101
+    },
+    {
+     "url": "hw-pround-gold-photo-2",
+     "colourKey": "gold",
+     "caption": "Gold round pastry base, photo 2",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 102
     }
    ],
    "variants": [
@@ -2830,9 +2846,9 @@
    ],
    "images": [
     {
-     "url": "hw-ptri-gold",
+     "url": "hw-ptri-gold-photo-1",
      "colourKey": "gold",
-     "caption": "",
+     "caption": "Gold triangle pastry base, photo 1",
      "alt": "",
      "fill": false,
      "sortOrder": 0
@@ -2852,6 +2868,14 @@
      "alt": "",
      "fill": false,
      "sortOrder": 2
+    },
+    {
+     "url": "hw-ptri-gold-photo-2",
+     "colourKey": "gold",
+     "caption": "Gold triangle pastry base, photo 2",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 102
     }
    ],
    "variants": [
@@ -3065,6 +3089,38 @@
      "alt": "",
      "fill": false,
      "sortOrder": 3
+    },
+    {
+     "url": "hw-drum-colours",
+     "colourKey": "",
+     "caption": "Gold, silver and rose gold drum boards",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 100
+    },
+    {
+     "url": "hw-drum-silver-angle",
+     "colourKey": "",
+     "caption": "Silver drum board, side view",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 101
+    },
+    {
+     "url": "hw-drum-rosegold-angle",
+     "colourKey": "",
+     "caption": "Rose gold drum board, side view",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 102
+    },
+    {
+     "url": "hw-drum-gold-angle",
+     "colourKey": "",
+     "caption": "Gold drum board, side view",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 103
     }
    ],
    "variants": [
@@ -3465,28 +3521,111 @@
    ],
    "images": [
     {
-     "url": "hw-white-closed",
+     "url": "hw-white-wide-1",
      "colourKey": "white",
-     "caption": "",
+     "sizeLabel": "250 ml",
+     "caption": "Wide white container with its transparent lid",
      "alt": "",
      "fill": false,
      "sortOrder": 0
     },
     {
-     "url": "hw-white-wide",
+     "url": "hw-white-wide-2",
      "colourKey": "white",
-     "caption": "Wide white container with transparent lid",
+     "sizeLabel": "250 ml",
+     "caption": "Wide white container with the lid on",
      "alt": "",
      "fill": false,
-     "sortOrder": 100
+     "sortOrder": 1
     },
     {
-     "url": "hw-white-set",
+     "url": "hw-white-low-1",
      "colourKey": "white",
-     "caption": "White containers in different shapes",
+     "sizeLabel": "350 ml",
+     "caption": "White container with its transparent lid",
      "alt": "",
      "fill": false,
-     "sortOrder": 101
+     "sortOrder": 2
+    },
+    {
+     "url": "hw-white-low-2",
+     "colourKey": "white",
+     "sizeLabel": "350 ml",
+     "caption": "Low round white container",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 3
+    },
+    {
+     "url": "hw-white-medium-1",
+     "colourKey": "white",
+     "sizeLabel": "500 ml",
+     "caption": "Round white container with its transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 4
+    },
+    {
+     "url": "hw-white-medium-2",
+     "colourKey": "white",
+     "sizeLabel": "500 ml",
+     "caption": "Round white container, inside view",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 5
+    },
+    {
+     "url": "hw-white-tall-1",
+     "colourKey": "white",
+     "sizeLabel": "750 ml",
+     "caption": "Tall white container",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 6
+    },
+    {
+     "url": "hw-white-tall-2",
+     "colourKey": "white",
+     "sizeLabel": "750 ml",
+     "caption": "Tall white container with its transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 7
+    },
+    {
+     "url": "hw-white-tall-lid",
+     "colourKey": "white",
+     "caption": "Tall white container with its transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 10,
+     "sizeLabel": "250 ml"
+    },
+    {
+     "url": "hw-white-tall-lid",
+     "colourKey": "white",
+     "caption": "Tall white container with its transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 11,
+     "sizeLabel": "350 ml"
+    },
+    {
+     "url": "hw-white-tall-lid",
+     "colourKey": "white",
+     "caption": "Tall white container with its transparent lid",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 12,
+     "sizeLabel": "500 ml"
+    },
+    {
+     "url": "hw-white-range",
+     "colourKey": "white",
+     "caption": "White containers in different sizes",
+     "alt": "",
+     "fill": false,
+     "sortOrder": 102
     }
    ],
    "variants": [
@@ -3645,7 +3784,7 @@
  "settings": {
   "business": {
    "legalName": "Shree Balaji Agro Industries",
-   "brand": "HAWK Bakery & Food Packaging",
+   "brand": "PAPYRON Bakery & Food Packaging",
    "address": "Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)",
    "phone": "+91 98118 64847",
    "email": "balajiagroinds@gmail.com",
@@ -3672,7 +3811,7 @@
    "requireVerifiedEmail": true,
    "shippingNote": "Delivery cost depends on your city and order size. We confirm it with you before dispatch.",
    "pendingPaymentHoldHours": 24,
-   "invoicePrefix": "HAWK"
+   "invoicePrefix": "PAP"
   },
   "shipping": {
    "mode": "ZONE",
