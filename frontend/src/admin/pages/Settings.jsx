@@ -21,7 +21,7 @@ const FREIGHT = { ZONE: "Freight by zone", FIXED: "Fixed charge", FREE: "Free sh
 function statusOf(k, d) {
   const s = d?.settings; if (!s) return null;
   const mail = s.smtp, pays = Object.values(s.payments || {}).filter(p => p?.enabled).length;
-  return { general: s.business.gstin ? ["green", "GSTIN added"] : ["amber", "GSTIN not added"], brand: [s.brand.logoUrl ? "green" : "grey", s.brand.logoUrl ? "Own logo uploaded" : "Default logo"],
+  return { general: ["green", "GSTIN on invoices"], brand: [s.brand.logoUrl ? "green" : "grey", s.brand.logoUrl ? "Own logo uploaded" : "Default logo"],
     email: !d.env?.smtp ? ["amber", "Sending is off"] : mail.lastTestOk === false ? ["red", "Last test failed"] : ["green", "Sending is on"],
     shipping: ["grey", FREIGHT[s.shipping.mode] || "Not set"], payments: pays ? ["green", `${pays} method${pays > 1 ? "s" : ""} on`] : ["amber", "No method on"],
     invoice: s.invoice.prefix ? ["grey", `Prefix ${s.invoice.prefix}`] : ["amber", "No prefix set"] }[k] || null;
@@ -97,7 +97,7 @@ function General({ s }) {
       <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
         <div className="ad-row"><Field label="Registered business name" req><input {...inp("legalName")} /></Field><Field label="Brand name" hint="Shown on the website, e.g. PAPYRON"><input {...inp("brand")} /></Field></div>
         <Field label="Address"><textarea rows={3} {...inp("address")} /></Field>
-        <div className="ad-row"><Field label="GSTIN" hint="Leave blank until registered — invoices show it only when set."><input {...inp("gstin")} onChange={e => form.set("gstin", e.target.value.toUpperCase())} maxLength={15} /></Field>
+        <div className="ad-row"><Field label="GSTIN" hint="Blank = 06ABSFS9754Q1ZU, which is on every invoice."><input {...inp("gstin")} onChange={e => form.set("gstin", e.target.value.toUpperCase())} maxLength={15} /></Field>
           <div className="ad-row" style={{ "--c": 2 }}><Field label="State"><input {...inp("state")} /></Field><Field label="State code"><input {...inp("stateCode")} maxLength={4} /></Field></div></div>
       </fieldset>
     </Card>
@@ -443,8 +443,8 @@ function Invoice({ s, reload }) {
       <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
         <div className="ad-row"><Field label="Registered business name" hint={`Blank = ${s.business.legalName}`}><input {...inp("legalName")} /></Field><Field label="Invoice number prefix" hint="e.g. PAPYRON → PAPYRON/2026-27/0001"><input {...inp("prefix")} onChange={e => set("prefix", e.target.value.toUpperCase())} maxLength={12} /></Field></div>
         <Field label="Address on invoices" hint="Blank = the business address from General."><textarea rows={3} {...inp("address")} /></Field>
-        <Field label="GSTIN on invoices" hint="Blank = the GSTIN from General. Never shown if neither is set."><input {...inp("gstin")} onChange={e => set("gstin", e.target.value.toUpperCase())} maxLength={15} /></Field>
-        <Field label="Bank details"><textarea rows={3} {...inp("bankDetails")} maxLength={800} /></Field>
+        <Field label="GSTIN on invoices" hint="Blank = the GSTIN from General, or 06ABSFS9754Q1ZU."><input {...inp("gstin")} onChange={e => set("gstin", e.target.value.toUpperCase())} maxLength={15} /></Field>
+        <Field label="Bank details" hint="One per line, for example  IFSC: …  and  Branch: …"><textarea rows={4} {...inp("bankDetails")} maxLength={800} /></Field>
         <Field label="Terms & conditions"><textarea rows={4} {...inp("terms")} maxLength={1500} /></Field>
         <Field label="Footer note"><input {...inp("footer")} maxLength={200} /></Field>
       </fieldset>

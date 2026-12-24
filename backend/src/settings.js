@@ -41,6 +41,8 @@ export const DEFAULT_THEME = {
   background: "#ffffff", surface: "#f6fafc", text: "#15241e", buttonText: "#ffffff",
   headingFont: "serif", buttonStyle: "rounded",
 };
+/* the company's GSTIN (owner, 24 Dec 2026): on every invoice, unless Admin → Settings holds another one */
+export const SELLER_GSTIN = "06ABSFS9754Q1ZU";
 export const DEFAULTS = {
   business: { legalName: "", brand: "", address: "", phone: "", email: "", gstin: "", state: "", stateCode: "",
     whatsapp: "", supportEmail: "", supportPhone: "", supportHours: "", social: { instagram: "", facebook: "", youtube: "", linkedin: "", x: "" } },

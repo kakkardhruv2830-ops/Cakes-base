@@ -97,9 +97,8 @@ export function Dashboard() {
           <L to="/customers"><small>Customers</small><b>{num(d.stats.customers)}</b></L>
           <L to="/orders"><small>Freight to quote</small><b>{num(d.stats.freightPending)}</b></L>
         </div>}
-        {d && (!d.config.smtp || !d.config.gstin) && <div className="ad-note warn" style={{ marginTop: 14, marginBottom: 0 }}><Ico n="info" s={18} />
-          <span>{!d.config.smtp && <>Email isn’t set up, so customers get no order emails. <L to="/settings/email">Set up SMTP</L>. </>}
-            {!d.config.gstin && <>No GSTIN is saved yet, so invoices show none. <L to="/settings/general">Add it in Settings</L>.</>}</span></div>}
+        {d && !d.config.smtp && <div className="ad-note warn" style={{ marginTop: 14, marginBottom: 0 }}><Ico n="info" s={18} />
+          <span>Email isn’t set up, so customers get no order emails. <L to="/settings/email">Set up SMTP</L>.</span></div>}
       </Card>
       <Card title="Best *Sellers*">
         {!d ? <Skel rows={4} /> : !d.best.length ? <Empty icon="star" title="No sales in this range" />

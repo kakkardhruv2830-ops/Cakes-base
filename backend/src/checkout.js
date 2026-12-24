@@ -407,13 +407,10 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
   return res;
 }
 
-/* invoice (when the seller's GSTIN is set) and the confirmation email — once per order */
+/* invoice and the confirmation email — once per order */
 async function afterConfirmed(orderId) {
   let inv = null;
-  const business = await getSetting("business") || {}, invCfg = await getSetting("invoice") || {};
-  if ((invCfg.gstin || business.gstin || "").trim()) {
-    try { inv = await issueInvoice(orderId); } catch (e) { console.error("auto invoice", e.message); }
-  }
+  try { inv = await issueInvoice(orderId); } catch (e) { console.error("auto invoice", e.message); }
   const o = await db.order.findUnique({ where: { id: orderId }, include: { items: true } });
   const sent = await db.emailLog.findFirst({ where: { orderId, kind: "order_confirmed", status: "SENT" } });
   if (sent) return;

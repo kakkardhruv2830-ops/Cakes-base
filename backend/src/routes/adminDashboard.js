@@ -1,7 +1,7 @@
 // Dashboard and sales reports: every number is read from the database (Asia/Kolkata calendar, INR).
 // Revenue = payments actually received (manual records or verified online payments) minus refunds.
 import { Router } from "express";
-import { db, getSetting, h } from "../core.js";
+import { db, h } from "../core.js";
 import { requireAdmin } from "../auth.js";
 import { ACTIVE, GROUP, isNew, newWhere, PRIMARY } from "../orders.js";
 import { smtpConfigured } from "../mail.js";
@@ -62,7 +62,6 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
     best[k].pieces += i.qty; best[k].sales += i.lineTotalPaise; best[k].orders.add(o.id);
     const c = p?.category?.name || "Other"; (byCat[c] ||= { name: c, pieces: 0, sales: 0 }); byCat[c].pieces += i.qty; byCat[c].sales += i.lineTotalPaise;
   }
-  const business = await getSetting("business");
   res.json({
     range: { key: r.key, label: r.label, from: r.fromKey, to: r.toKey },
     kpi: {
@@ -83,7 +82,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
     recent: recent.map(o => ({ id: o.id, number: o.number, customer: o.customerName || o.user.name || o.email, email: o.email, total: money(o.totalPaise), status: o.status, stage: PRIMARY[o.status], isNew: isNew(o), paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, placedAt: o.placedAt, items: o._count.items })),
     lowStock: [...out, ...low].sort((a, b) => avail(a) - avail(b)).slice(0, 6).map(v => ({ id: v.id, productId: v.product.id, name: v.product.name, size: v.sizeLabel, colour: v.colourKey, sku: v.sku, available: avail(v), stock: v.stock, reserved: v.reserved, lowStockAt: v.lowStockAt, image: v.imageUrl || v.product.images[0]?.url || "" })),
     trackedVariants: variants.length,
-    config: { smtp: smtpConfigured(), razorpay: razorpayConfigured(), gstin: !!business?.gstin },
+    config: { smtp: smtpConfigured(), razorpay: razorpayConfigured() },
   });
 }));
 
