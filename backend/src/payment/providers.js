@@ -11,6 +11,7 @@
 //
 // Which provider is active:
 //   PAYMENT_PROVIDER=test   isolated test provider (development only; refused when NODE_ENV=production)
+//   PAYMENT_PROVIDER=cashfree   live Cashfree UPI QR (see cashfree.js for the .env keys)
 //   anything else / unset   none: "Payment service is not configured yet". Nothing can be paid or confirmed.
 //
 // To add a live provider later: implement the interface above in its own file, register it in
@@ -19,6 +20,7 @@
 // server-side fetchStatus() call, never from anything the browser says.
 import crypto from "node:crypto";
 import { isProd } from "../core.js";
+import { cashfreeConfigured, cashfreeProvider } from "./cashfree.js";
 
 /* ---------- test provider (development only) ---------- */
 /* Simulates a provider that signs its webhooks. The simulate endpoint builds an event, signs it with
@@ -49,7 +51,7 @@ const testProvider = {
   },
 };
 
-const PROVIDERS = { test: testProvider };
+const PROVIDERS = { test: testProvider, cashfree: cashfreeProvider };
 
 /* the active provider, or null when payments are not configured */
 export function activeProvider() {
@@ -58,6 +60,7 @@ export function activeProvider() {
     if (isProd) { warnOnce("PAYMENT_PROVIDER=test is ignored in production."); return null; }
     return testProvider;
   }
+  if (id === "cashfree" && !cashfreeConfigured()) { warnOnce("PAYMENT_PROVIDER=cashfree but CASHFREE_APP_ID / CASHFREE_SECRET_KEY are not set: payments stay off."); return null; }
   return PROVIDERS[id] && !PROVIDERS[id].testMode ? PROVIDERS[id] : null;
 }
 export const providerById = id => Object.values(PROVIDERS).find(p => p.id === id && (!p.testMode || !isProd)) || null;
