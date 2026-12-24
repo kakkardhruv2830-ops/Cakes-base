@@ -10,9 +10,13 @@ import { activeProvider, providerById } from "../payment/providers.js";
 
 export const checkout = Router();
 const item = z.object({ id: z.string().max(100), size: z.string().max(40), colour: z.string().max(40), qty: z.coerce.number().int().min(1).max(MAX_QTY), custom: z.boolean().optional(), customId: z.string().max(40).optional() });
-const limit = rateLimit({ windowMs: 10 * 6e4, limit: 120, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Please wait a moment." } });
+const tooMany = { error: "Too many requests. Please wait a moment." };
+/* the payment page asks for the status every 3 seconds (200 times in 10 minutes), so that has its own, higher limit */
+const isPoll = req => req.method === "GET" && /^\/payment\/[^/]+$/.test(req.path);
+const limit = rateLimit({ windowMs: 10 * 6e4, limit: 120, standardHeaders: true, legacyHeaders: false, message: tooMany, skip: isPoll });
+const pollLimit = rateLimit({ windowMs: 10 * 6e4, limit: 600, standardHeaders: true, legacyHeaders: false, message: tooMany, skip: req => !isPoll(req) });
 
-checkout.use("/checkout", loadCustomer, requireCustomer, limit);
+checkout.use("/checkout", loadCustomer, requireCustomer, limit, pollLimit);
 
 /* start: the whole cart, or one "Buy now" item (the cart is left as it is) */
 checkout.post("/checkout", h(async (req, res) => {

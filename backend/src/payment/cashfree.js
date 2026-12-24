@@ -46,6 +46,10 @@ function qrImage(resp) {
   return "";
 }
 
+/* The longest QR life this Cashfree account accepts, learned from its answer (the docs say 5 minutes to 5 days,
+   the sandbox allows 1 to 3 minutes). 0 = not limited so far. */
+let qrMaxMs = 0;
+
 const lastCheck = new Map();   /* the page polls every 3 s; Cashfree is asked at most every 5 s per payment */
 
 export const cashfreeProvider = {
@@ -63,11 +67,20 @@ export const cashfreeProvider = {
       customer_details: { customer_id: who, customer_phone: phone, ...(customer?.name ? { customer_name: String(customer.name).slice(0, 100) } : {}), ...(customer?.email ? { customer_email: customer.email } : {}) },
       order_expiry_time: orderExpiry.toISOString(), order_note: String(description || "PAPYRON order").slice(0, 100),
       ...(notify.startsWith("https://") ? { order_meta: { notify_url: notify } } : {}) } });
-    const pay = await call("POST", "/orders/sessions", { extra: { "x-client-device": "desktop", "x-client-os": "others", "x-client-browser": "others" }, body: {
-      payment_session_id: order.payment_session_id, payment_method: { upi: { channel: "qrcode" } }, transaction_expiry_time: expiresAt.toISOString() } });
+    const askQr = until => call("POST", "/orders/sessions", { extra: { "x-client-device": "desktop", "x-client-os": "others", "x-client-browser": "others" }, body: {
+      payment_session_id: order.payment_session_id, payment_method: { upi: { channel: "qrcode" } }, transaction_expiry_time: until.toISOString() } });
+    const allowed = () => (qrMaxMs ? new Date(Math.min(expiresAt.getTime(), Date.now() + qrMaxMs)) : expiresAt);
+    let until = allowed(), pay;
+    try { pay = await askQr(until); }
+    catch (e) {
+      const max = /transaction expiry time must be between .* and (\d+) minutes?/i.exec(e.message);
+      if (!max) throw e;
+      qrMaxMs = Number(max[1]) * 6e4 - 1e4;      /* 10 s less, so a small clock difference is not refused */
+      until = allowed(); pay = await askQr(until);
+    }
     const qr = qrImage(pay);
     if (!qr) throw new Error("Cashfree did not return a QR code. Check that the seamless (S2S) Order Pay API is enabled on the account.");
-    return { providerRef: String(order.cf_order_id || reference), qrPayload: qr, upiIntent: "" };
+    return { providerRef: String(order.cf_order_id || reference), qrPayload: qr, upiIntent: "", expiresAt: until };
   },
 
   async fetchStatus(session) {

@@ -4,7 +4,7 @@
 // A provider object:
 //   id, label, testMode
 //   createSession({ reference, amountPaise, currency, expiresAt, description, customer })
-//       → { providerRef, qrPayload, upiIntent }       (qrPayload "" = the provider gives no QR)
+//       → { providerRef, qrPayload, upiIntent, expiresAt? }   (qrPayload "" = the provider gives no QR; expiresAt = it allows less time)
 //   fetchStatus(session) → { status: "PENDING"|"PAID"|"FAILED"|"EXPIRED", providerPaymentId?, amountPaise?, currency? } | null
 //   verifyWebhook(rawBody: Buffer, headers) → { ok, events: [{ eventId, reference, type, amountPaise, currency, providerPaymentId, payload }] }
 //   cancelSession(session) → void

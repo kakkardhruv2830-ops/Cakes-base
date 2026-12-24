@@ -23,7 +23,8 @@ import { mailOrderPlaced, notifyAdmins, orderNumber } from "./orders.js";
 import { activeProvider, providerById } from "./payment/providers.js";
 
 const CHECKOUT_TTL = 6 * 36e5;           // an unpaid checkout lasts 6 hours
-const PAYMENT_TTL = 15 * 6e4;            // one QR / payment request lasts 15 minutes
+const PAYMENT_TTL = 15 * 6e4;            // one QR / payment request lasts 15 minutes, or less if the provider says so
+const PAYMENT_GRACE = 15e3;              // keep checking a little after that, for a payment made in the last seconds
 const keyOf = i => [i.id, i.size, i.colour, !!i.custom, i.custom ? i.customId || "" : ""].join("|");
 const json = s => { try { return JSON.parse(s || "null"); } catch { return null; } };
 /* what was printed, kept with the order line (the design itself stays in the Customization table) */
@@ -180,7 +181,7 @@ export async function startPayment(user, cs) {
     const expiresAt = new Date(Date.now() + PAYMENT_TTL);
     const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "PAPYRON order", customer: { email: user.email, name: user.name, phone: json(cs.shipping)?.phone || user.phone || "" } });
     p = await db.paymentSession.create({ data: { reference, checkoutId: cs.id, provider: prov.id, amountPaise: total, currency: "INR", providerRef: r.providerRef || "",
-      qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", expiresAt } });
+      qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", expiresAt: r.expiresAt || expiresAt } });     // the provider may allow less time
   }
   return { configured: true, changed, payment: paymentView(p) };
 }
@@ -261,7 +262,7 @@ export async function paymentStatus(user, reference) {
     if (s && s.status !== "PENDING") {
       await handleEvent(prov, { eventId: `poll_${p.reference}_${s.status}`, reference: p.reference, type: s.status === "PAID" ? "PAID" : "FAILED",
         amountPaise: s.amountPaise, currency: s.currency, providerPaymentId: s.providerPaymentId || "", payload: s });
-    } else if (p.expiresAt < new Date()) {
+    } else if (p.expiresAt.getTime() + PAYMENT_GRACE < Date.now()) {
       await db.paymentSession.updateMany({ where: { id: p.id, status: "PENDING" }, data: { status: "EXPIRED" } });
     }
     p = await db.paymentSession.findUnique({ where: { id: p.id }, include: { checkout: { include: { order: true } } } });
@@ -412,7 +413,7 @@ async function afterConfirmed(orderId) {
 /* housekeeping: close unpaid checkouts and payment requests that ran out (they were never orders) */
 export async function expireCheckouts() {
   const now = new Date();
-  await db.paymentSession.updateMany({ where: { status: "PENDING", expiresAt: { lt: now } }, data: { status: "EXPIRED" } });
+  await db.paymentSession.updateMany({ where: { status: "PENDING", expiresAt: { lt: new Date(now.getTime() - PAYMENT_GRACE) } }, data: { status: "EXPIRED" } });
   await db.checkoutSession.updateMany({ where: { stage: { in: ["ADDRESS", "PAYMENT"] }, orderId: null, expiresAt: { lt: now } }, data: { stage: "EXPIRED" } });
 }
 export const emailReady = smtpConfigured;
