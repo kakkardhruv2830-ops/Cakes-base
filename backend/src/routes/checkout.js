@@ -25,7 +25,7 @@ checkout.post("/checkout", h(async (req, res) => {
   const cs = await createCheckout(req.user, b.source, b.items);
   res.status(201).json({ checkout: await checkoutView(req.user, cs) });
 }));
-checkout.get("/checkout/:id", h(async (req, res) => res.json({ checkout: await checkoutView(req.user, await myCheckout(req.user, req.params.id)) })));
+checkout.get("/checkout/:id", h(async (req, res) => res.json({ checkout: await checkoutView(req.user, await myCheckout(req.user, req.params.id), { addressId: req.query.addressId, zone: req.query.zone }) })));
 checkout.post("/checkout/:id/address", h(async (req, res) => {
   const b = parse(z.object({ addressId: z.number().int().positive("Please choose a delivery address."), billingAddressId: z.number().int().positive().nullable().optional(),
     gstin: z.string().trim().toUpperCase().max(15).optional() }), req.body);

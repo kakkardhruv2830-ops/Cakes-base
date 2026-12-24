@@ -15,6 +15,7 @@ import crypto from "node:crypto";
 import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { freightFor, roundOffOf, roundTotal, withFreight } from "./freight.js";
+import { ZONES } from "./zones.js";
 import { shippingSettings } from "./settings.js";
 import { smtpConfigured } from "./mail.js";
 import { sendOrderMail } from "./orderMails.js";
@@ -90,9 +91,15 @@ export function addressSnapshot(a) {
 }
 
 /* view for the customer's checkout pages */
-export async function checkoutView(user, cs) {
-  const addr = cs.addressId ? await db.address.findFirst({ where: { id: cs.addressId, userId: user.id } }) : null;
-  const { q: raw, fr, est, total, roundOff } = await priceCheckout(cs, addr || json(cs.shipping));
+export async function checkoutView(user, cs, hint = {}) {
+  /* On the address step the page may ask what the order costs for another address of the customer's (addressId), or for the delivery zone
+     of the pincode they gave on the website (zone) when there is no address yet. Read-only: nothing is saved. Once the address is chosen
+     (payment step) the chosen address always decides. */
+  const ask = cs.stage === "ADDRESS" ? hint : {};
+  const askId = Number.isInteger(+ask.addressId) && +ask.addressId > 0 ? +ask.addressId : null;
+  const addr = (askId || cs.addressId) ? await db.address.findFirst({ where: { id: askId || cs.addressId, userId: user.id } }) : null;
+  const zoneOnly = !addr && !json(cs.shipping) && ZONES[ask.zone] ? { zone: String(ask.zone) } : null;
+  const { q: raw, fr, est, total, roundOff } = await priceCheckout(cs, addr || json(cs.shipping) || zoneOnly);
   /* customers see prices with delivery folded in (owner, 21 Dec 2026); the order keeps the two apart */
   const q = withFreight(raw, fr), inc = q.deliveryIncluded;
   const pay = await db.paymentSession.findFirst({ where: { checkoutId: cs.id }, orderBy: { id: "desc" } });

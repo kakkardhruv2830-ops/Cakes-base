@@ -2,7 +2,7 @@ import { sizeDot, spSize } from "../size.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "../api.js";
 import { Logo } from "../logo.jsx";
-import { byId, COLOURS, imgOf, inr2 } from "../data.js";
+import { byId, COLOURS, imgOf, inr2, LOC } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
 import { goUp, upLink } from "../nav.js";
 import { designText, previewUrl } from "../components/CustomLine.jsx";
@@ -142,6 +142,17 @@ function AddressStage() {
     setPick(p => (addrs.some(a => a.id === p) ? p : (addrs.find(a => a.id === cv?.addressId) || deliverTo || addrs[0]).id));
   }, [addrs, cv?.addressId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const a = addrs?.find(x => x.id === pick); if (a && !gstin) setGstin(a.gstin || ""); }, [pick]); // eslint-disable-line react-hooks/exhaustive-deps
+  /* the order summary follows the chosen address (its delivery zone sets the delivered price); with no address yet it uses the
+     zone of the pincode given at the start of the site. Prices only: nothing is saved until "Continue to Payment". */
+  const cvId = cv?.id, cvStage = cv?.stage;
+  useEffect(() => {
+    if (!cvId || cvStage !== "ADDRESS" || addrs == null) return;
+    const q = pick ? `addressId=${pick}` : LOC?.zone ? `zone=${encodeURIComponent(LOC.zone)}` : "";
+    if (!q) return;
+    let off = false;
+    api(`checkout/${encodeURIComponent(cvId)}?${q}`).then(r => { if (!off && r.checkout.stage === "ADDRESS") setCv(r.checkout); }).catch(() => {});
+    return () => { off = true; };
+  }, [pick, cvId, cvStage, addrs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (form) setTimeout(() => formRef.current?.scrollIntoView({ block: "start", behavior: REDUCE_UI() ? "auto" : "smooth" }), 30); }, [form]);
 
   if (err?.empty) return <><Head at={0} back="#/cart" /><div className="ck-empty"><p>Your cart is empty.</p><a className="btn btn-p" href="#/products">Explore Products</a></div></>;

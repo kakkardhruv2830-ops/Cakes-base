@@ -52,12 +52,14 @@ export function StoreProvider({ children }) {
   /* confirm({ title, body, ok, danger }) → Promise<boolean>, shown as a PAPYRON-styled modal */
   const confirm = useCallback(opts => new Promise(res => setDialog({ ...opts, done: v => { setDialog(null); res(v); } })), []);
 
-  /* sign-in: merge the guest cart and saved list into the account's copies */
-  const signedIn = useCallback(async u => {
+  /* sign-in: merge the guest cart and saved list into the account's copies.
+     restore = the page was just loaded with a session that already existed (not a login): the server's copy is the truth,
+     so take it as it is. Merging the browser's old copy here would put items that were already paid for back in the cart. */
+  const signedIn = useCallback(async (u, { restore = false } = {}) => {
     setUser(u);
     if (!u) { synced.current = false; return; }
     try {
-      const [c, w] = await Promise.all([
+      const [c, w] = await Promise.all(restore ? [api("cart"), api("wishlist")] : [
         api("cart/merge", { method: "POST", body: { items: toServer(load("sb-cart", valid)) } }),
         api("wishlist/merge", { method: "POST", body: { ids: load("sb-wish", byId) } }),
       ]);
@@ -68,7 +70,7 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    api("auth/me").then(r => signedIn(r.user)).catch(() => {}).finally(() => setAuthReady(true));
+    api("auth/me").then(r => signedIn(r.user, { restore: true })).catch(() => {}).finally(() => setAuthReady(true));
   }, [signedIn]);
 
   /* push changes to the server copy (debounced) while signed in */

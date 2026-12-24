@@ -11,6 +11,7 @@ import { thumbs } from "../catalog.js";
 import { invoiceLink, invoicePdf, issueInvoice, previewPdf } from "../invoice.js";
 import { roundOffOf } from "../freight.js";
 import { esc, layout, sendMail, smtpConfigured } from "../mail.js";
+import { gstPaiseOf } from "../freight.js";
 import { id, istKey, istRange, paise, sendRows } from "./adminUtil.js";
 
 export const orders = Router();
@@ -38,7 +39,7 @@ const row = (o, paid) => ({
   placedAt: o.placedAt, lines: o.items.length, pieces: o.items.reduce((s, i) => s + i.qty, 0), subtotal: money(o.subtotalPaise), discount: money(o.discountPaise),
   /* the stored subtotal holds the printing charge too: shown apart, so subtotal + logo = the stored subtotal (never counted twice) */
   logo: money(o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)), productSubtotal: money(o.subtotalPaise - o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)),
-  freight: money(o.shippingPaise), freightPending: o.freightStatus === "PENDING", tax: money(o.taxPaise), taxAdded: money(o.taxAddedPaise), roundOff: money(roundOffOf(o)), total: money(o.totalPaise),
+  freight: money(o.shippingPaise), freightPending: o.freightStatus === "PENDING", tax: money(gstPaiseOf(o)), taxAdded: money(o.taxAddedPaise), roundOff: money(roundOffOf(o)), total: money(o.totalPaise),
   paid: money(paid ?? 0), paymentMethod: o.paymentMethod, paymentStatus: o.paymentStatus, status: o.status, stage: PRIMARY[o.status], isNew: isNew(o), containsSample: o.containsSample,
   invoice: o.invoice ? { id: o.invoice.id, number: o.invoice.number, issuedAt: o.invoice.issuedAt, sentAt: o.invoice.sentAt, sentTo: o.invoice.sentTo, emailStatus: o.invoice.emailStatus, sendCount: o.invoice.sendCount } : null,
 });
@@ -75,7 +76,7 @@ orders.get(["/orders/export.csv", "/orders/export.xlsx"], requireAdmin("orders:r
     "products_inr", "discount_inr", "freight_inr", "freight_pending", "gst_inr", "total_inr", "paid_inr", "outstanding_inr", "sample_prices", "invoice", "courier", "tracking", "ship_city", "ship_state", "ship_pincode", "invoice_link"],
     ...os.map(o => { const a = JSON.parse(o.shippingAddress), paid = pm[o.id] || 0; return [o.number, new Date(o.placedAt.getTime() + 330 * 6e4).toISOString().replace("T", " ").slice(0, 16), o.customerName || o.user.name, o.customerCompany, o.email, o.customerPhone,
       o.status, PRIMARY[o.status], o.paymentMethod, o.paymentStatus, o.items.length, o.items.reduce((s, i) => s + i.qty, 0), r2(o.subtotalPaise), r2(o.discountPaise), r2(o.shippingPaise), o.freightStatus === "PENDING" ? 1 : 0,
-      r2(o.taxPaise), r2(o.totalPaise), r2(paid), r2(Math.max(0, o.totalPaise - paid)), o.containsSample ? 1 : 0, o.invoice?.number || "", o.trackingCarrier, o.trackingNumber, a.city, a.state, a.pincode, invoiceLink(o.invoice)]; })]);
+      r2(gstPaiseOf(o)), r2(o.totalPaise), r2(paid), r2(Math.max(0, o.totalPaise - paid)), o.containsSample ? 1 : 0, o.invoice?.number || "", o.trackingCarrier, o.trackingNumber, a.city, a.state, a.pincode, invoiceLink(o.invoice)]; })]);
 }));
 
 orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {

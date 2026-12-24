@@ -4,6 +4,7 @@ import { Router } from "express";
 import { db, h } from "../core.js";
 import { requireAdmin } from "../auth.js";
 import { ACTIVE, GROUP, isNew, newWhere, PRIMARY } from "../orders.js";
+import { gstPaiseOf } from "../freight.js";
 import { smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
 import { daysOf, istKey, istMonthStart, istRange, todayKey, istDayStart } from "./adminUtil.js";
@@ -94,7 +95,7 @@ dashboard.get("/reports", requireAdmin("reports"), h(async (req, res) => {
   const count = (arr, f) => arr.reduce((m, o) => { const k = f(o); m[k] = (m[k] || 0) + 1; return m; }, {});
   const sales = live.reduce((s, o) => s + o.totalPaise, 0), received = await revenueBetween(r.from, r.to);
   res.json({ range: { key: r.key, label: r.label, from: r.fromKey, to: r.toKey }, orders: live.length, cancelled: os.length - live.length,
-    sales: money(sales), received: money(received), freight: money(live.reduce((s, o) => s + o.shippingPaise, 0)), tax: money(live.reduce((s, o) => s + o.taxPaise, 0)),
+    sales: money(sales), received: money(received), freight: money(live.reduce((s, o) => s + o.shippingPaise, 0)), tax: money(live.reduce((s, o) => s + gstPaiseOf(o), 0)),
     avgOrder: live.length ? money(sales / live.length) : 0, pieces: live.reduce((s, o) => s + o.items.reduce((t, i) => t + i.qty, 0), 0),
     newCustomers: await db.user.count({ where: { role: "CUSTOMER", createdAt: { gte: r.from, lte: r.to } } }),
     byStatus: count(os, o => PRIMARY[o.status]), byPayment: count(live, o => o.paymentMethod) });

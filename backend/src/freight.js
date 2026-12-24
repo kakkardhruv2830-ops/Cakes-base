@@ -85,3 +85,7 @@ export function foldFreight(o) {
   return { ...o, items: lines, subtotalPaise: o.subtotalPaise + ship, shippingPaise: 0, deliveryFree: true,
     taxPaise: known ? lines.reduce((s, i) => s + i.lineTotalPaise - Math.round(i.lineTotalPaise / (1 + i.gstRatePct / 100)), 0) : o.taxPaise };
 }
+
+/* the GST of an order, worked out the same way as on its invoice (freight is taxed at the goods' rate), for admin screens,
+   the dashboard and exports. The stored tax is on the goods alone, before delivery was added, so it is lower. */
+export const gstPaiseOf = o => foldFreight(o).taxPaise;
