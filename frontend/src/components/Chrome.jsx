@@ -184,7 +184,7 @@ export function Footer() {
         </div>
         <div className="fgrid">
           <div className="fb">
-            <a className="fbrand" href="#/"><img src="assets/logo-emblem.png" alt="" width="47" height="52" loading="lazy" /><span><b>PAPYRON</b><small>BAKERY & FOOD PACKAGING SOLUTIONS</small></span></a>
+            <a className="fbrand" href="#/"><img src="assets/logo-dark-bg.svg" alt="PAPYRON — Bakery &amp; Food Packaging Solutions" width="2760" height="615" loading="lazy" /></a>
             <p>Food-grade paper and board products for bakeries and food businesses.</p>
           </div>
           <nav aria-label="Products"><h4>Products</h4><ul>

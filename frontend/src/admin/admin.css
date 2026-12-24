@@ -40,11 +40,8 @@ html.ad-lock { overflow: hidden; }
 .nav-on .ad-side { transform: none; box-shadow: 0 0 60px rgba(0, 0, 0, .35); }
 .ad-scrim-nav { position: fixed; inset: 0; z-index: 55; background: rgba(10, 25, 17, .45); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .nav-on .ad-scrim-nav { opacity: 1; pointer-events: auto; }
-.ad .ad-logo { display: flex; align-items: center; gap: 12px; padding: 24px 22px 22px; color: #fff; text-decoration: none; }
-.ad-logo img { width: 46px; height: 46px; filter: brightness(0) invert(1); object-fit: contain; }
-.ad-logo span { border-left: 1.5px solid rgba(255, 255, 255, .45); padding-left: 11px; }
-.ad-logo b { display: block; font: 400 27px/1 var(--serif); letter-spacing: .06em; }
-.ad-logo small { display: block; font-size: 9.5px; line-height: 1.35; letter-spacing: .08em; text-transform: uppercase; opacity: .7; margin-top: 4px; }
+.ad .ad-logo { display: block; padding: 24px 22px 22px; color: #fff; text-decoration: none; }
+.ad-logo img { display: block; width: 100%; max-width: 228px; height: auto; }
 .ad-nav { display: grid; gap: 4px; padding: 8px 14px; }
 .ad-nav a {
   display: flex; align-items: center; gap: 13px; min-height: 48px; padding: 0 16px; border-radius: 12px; color: var(--sb-ink); text-decoration: none;
@@ -73,7 +70,7 @@ html.ad-lock { overflow: hidden; }
   background: rgba(246, 241, 230, .9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line);
 }
 .ad-top-logo { display: flex; align-items: center; gap: 7px; text-decoration: none; color: var(--sb); }
-.ad-top-logo b { font: 400 21px/1 var(--serif); letter-spacing: .05em; }
+.ad-top-logo img { display: block; width: clamp(84px, calc(100vw - 236px), 160px); height: auto; }
 .ad-top-r { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .ad-site span { display: none; }
 .ad-gsearch { display: none; position: relative; flex: 1; max-width: 520px; align-items: center; }
@@ -98,7 +95,6 @@ html.ad-lock { overflow: hidden; }
 
 @media (min-width: 640px) {
   .ad-gsearch { display: flex; }
-  .ad-top-logo b { display: none; }
   .ad-site span { display: inline; }
   .ad-main { padding: 24px 22px 70px; }
 }
@@ -655,10 +651,8 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
   .ad-tbl td > a:not(.ad-btn), .ad-tbl a.ad-strong, .ad-ocard a.ad-strong { display: inline-flex; align-items: center; min-height: 44px; }
 }
 .ad-top-r > * { flex: none; }
-@media (max-width: 359px) { .ad-top-logo b { display: none; } }
 
 /* ---------- customers + invoice popup ---------- */
-.ad .ad-logo img { width: 48px; height: 42px; }
 .ad-side-me .ad-av { flex: none; }
 .ad-ctbl .em { overflow-wrap: anywhere; min-width: 150px; max-width: 260px; }
 .ad-cust-d { display: none; }

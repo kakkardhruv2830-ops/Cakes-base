@@ -11,6 +11,7 @@ import { payments, razorpayWebhook } from "./payments.js";
 import { autoProgress, expireUnpaid } from "./orders.js";
 import { purgeOtps } from "./otp.js";
 import { reloadMail } from "./mail.js";
+import { restoreImages } from "./settingImages.js";
 import { scheduleBackups } from "./backup.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
 import { customize, customizeAdmin } from "./routes/customize.js";
@@ -73,6 +74,7 @@ app.use((err, req, res, _next) => {
 });
 
 await reloadMail();
+await restoreImages().catch(e => console.error("restoreImages", e.message));
 scheduleBackups();
 const port = +(process.env.PORT || 4310);
 const host = process.env.HOST || "127.0.0.1";   // 0.0.0.0 on a hosting service

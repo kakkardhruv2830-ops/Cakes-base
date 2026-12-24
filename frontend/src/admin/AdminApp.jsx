@@ -72,7 +72,7 @@ export default function AdminApp() {
   const logout = async () => { await call("auth/logout", { method: "POST" }).catch(() => {}); location.replace(PORTAL); };
   const ctx = { me, setMe, perms, setPerms, can, call, notify, confirm, path, refreshNoti };
   let body;
-  if (me === undefined) body = <div className="ad-boot"><img src={ROOT + "assets/logo-emblem.png"} alt="" width="40" height="44" /><p>Loading…</p></div>;
+  if (me === undefined) body = <div className="ad-boot"><img src={ROOT + "assets/logo-nav.svg?v=2"} alt="" width="215" height="48" /><p>Loading…</p></div>;
   else if (!me) body = <div className="ad-boot"><p>Opening the sign-in page…</p></div>;
   else if (me.mustChangePassword) body = <div className="ad-boot"><ChangePassword forced /></div>;
   else {
@@ -85,7 +85,7 @@ export default function AdminApp() {
       <div className={`ad-shell${navOpen ? " nav-on" : ""}`}>
         <aside className="ad-side" aria-label="Admin navigation">
           <a className="ad-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="PAPYRON admin — dashboard">
-            <img src={ROOT + "assets/logo-emblem.png"} alt="" width="48" height="42" /><span><b>PAPYRON</b><small>Bakery &amp; Food Packaging Solutions</small></span></a>
+            <img src={ROOT + "assets/logo-dark-bg.svg"} alt="" width="2760" height="615" /></a>
           <nav className="ad-nav">
             {NAV.filter(n => can(n[3])).map(([h, l, ic]) => <a key={h} href={BASE + h} data-nav={h} aria-current={bare.startsWith(h) ? "page" : undefined}>
               <Ico n={ic} s={21} /><span>{l}</span>{h === "/orders" && noti.ordersBadge > 0 && <b className="ad-badge" aria-label={`${noti.ordersBadge} orders need action`}>{noti.ordersBadge}</b>}</a>)}
@@ -103,7 +103,7 @@ export default function AdminApp() {
         <div className="ad-work">
           <header className="ad-top">
             <button className="ad-ibtn ad-burger" type="button" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(o => !o)}><Ico n="menu" s={22} /></button>
-            <a className="ad-top-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="PAPYRON admin"><img src={ROOT + "assets/logo-emblem.png"} alt="" width="32" height="28" /><b>PAPYRON</b></a>
+            <a className="ad-top-logo" href={BASE + "/dashboard"} data-nav="/dashboard" aria-label="PAPYRON admin"><img src={ROOT + "assets/logo-nav.svg?v=2"} alt="" width="2760" height="615" /></a>
             <GlobalSearch />
             <div className="ad-top-r">
               <a className="ad-btn ghost sm ad-site" href={ROOT} target="_blank" rel="noopener"><Ico n="ext" s={17} /><span>View Website</span></a>

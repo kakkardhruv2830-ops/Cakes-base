@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC_URL, setSetting } from "../core.js";
 import { ADMIN_ROLES, ALL_PERMS, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
-import { esc, layout, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
+import { esc, inlineLogo, layout, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
 import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
 import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
@@ -14,6 +14,7 @@ import { backupNow, listBackups } from "../backup.js";
 import { dashboard } from "./adminDashboard.js";
 import { orders } from "./adminOrders.js";
 import { catalog } from "./adminCatalog.js";
+import { forgetImage, keepImage } from "../settingImages.js";
 import { id, memUpload, paise, removeUpload, saveImage, UPLOAD_DIR } from "./adminUtil.js";
 
 export { UPLOAD_DIR };
@@ -126,13 +127,14 @@ admin.post("/settings/images/:kind", requireAdmin("settings:write"), memUpload(1
   const t = IMG[req.params.kind]; if (!t) throw notFound();
   if (!req.file) throw bad("Choose an image first.");
   const url = await saveImage(req.file.buffer, t[2]);
-  const cur = await get(t[0]); removeUpload(cur[t[1]]);
+  await keepImage(url);
+  const cur = await get(t[0]); removeUpload(cur[t[1]]); await forgetImage(cur[t[1]]);
   await setSetting(t[0], { ...cur, [t[1]]: url }); await logActivity(req, "settings.image", "setting", req.params.kind);
   res.json({ ok: true, url, settings: await allSettings() });
 }));
 admin.delete("/settings/images/:kind", requireAdmin("settings:write"), h(async (req, res) => {
   const t = IMG[req.params.kind]; if (!t) throw notFound();
-  const cur = await get(t[0]); removeUpload(cur[t[1]]);
+  const cur = await get(t[0]); removeUpload(cur[t[1]]); await forgetImage(cur[t[1]]);
   await setSetting(t[0], { ...cur, [t[1]]: "" }); await logActivity(req, "settings.image_remove", "setting", req.params.kind);
   res.json({ ok: true, settings: await allSettings() });
 }));
@@ -182,7 +184,7 @@ admin.post("/settings-smtp/test-email", requireAdmin("settings:smtp"), testLimit
 const template = req => { const t = req.params.type; if (!Object.hasOwn(TEMPLATES, t)) throw notFound("Unknown email template"); return t; };
 admin.get("/settings-emails/:type/preview", requireAdmin("settings:read"), h(async (req, res) => {
   const { subject, html } = await orderMail(template(req), await sampleOrder(), { inline: true });
-  res.json({ subject, html });
+  res.json({ subject, html: inlineLogo(html) });
 }));
 admin.post("/settings-emails/:type/test", requireAdmin("settings:smtp"), testLimit, h(async (req, res) => {
   const t = template(req), b = parse(z.object({ to: z.string().trim().toLowerCase().email("Please enter a valid email address.") }), req.body);

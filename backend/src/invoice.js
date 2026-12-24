@@ -87,12 +87,12 @@ export async function previewPdf(orderId) {
 }
 
 /* ---------- the PDF ----------
-   Laid out like the tax invoice the owner already uses (24 Dec 2026): blue ruled boxes, customer details on the left,
-   invoice details on the right, item table, totals, amount in words, bank details, terms and a signature box.
+   The owner's template 2, "Classic Black Ledger" (25 Dec 2026): black ruled boxes inside a double border, seller and brand on top,
+   customer on the left, six invoice details on the right, item table, amount in words, bank details, terms, totals and a signature box.
    Left out on purpose: the per-piece rate (owner, 19 Dec 2026) and the e-invoice IRN / QR, which only the
    government's e-invoice portal can issue. Bank details, terms and GSTIN come from Admin → Settings, never from here. */
 const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
-const BLUE = "#0070c0", TINT = "#e8f2fc", INK = "#111111", MUT = "#555555";
+const RULE = "#111111", TINT = "#efefef", INK = "#1a1a1a", MUT = "#5f6670", FOOT = "#8a8f96";
 const num = p => p == null ? "—" : (p / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const localFile = url => { if (!url?.startsWith("/uploads/")) return null; const f = path.join(UPLOAD_DIR, path.basename(url)); return existsSync(f) && /\.(png|jpe?g)$/i.test(f) ? f : null; };
 const day = d => new Date(d).toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }).replace(/ /g, "-");
@@ -129,90 +129,80 @@ export function renderPdf(invoice, preview = false) {
   const done = new Promise((ok, no) => { doc.on("end", () => ok(Buffer.concat(chunks))); doc.on("error", no); });
   doc.registerFont("R", path.join(ASSETS, "inter-400.woff")).registerFont("B", path.join(ASSETS, "inter-600.woff"));
 
-  const L = 31, R = 564, W = R - L, BOTTOM = 802;
+  const L = 38, R = 557, W = R - L, TOP = 52, END = 806;
   const font = (f, size, colour = INK) => doc.font(f).fontSize(size).fillColor(colour);
-  /* text at a fixed place; never starts a new page by itself */
-  const put = (str, x, y, w, o = {}) => doc.text(String(str), x, y, { width: w, lineGap: 0.5, ...o });
-  const high = (str, w) => doc.heightOfString(String(str), { width: w, lineGap: 0.5 });
-  const line = (x1, y1, x2, y2) => doc.moveTo(x1, y1).lineTo(x2, y2).lineWidth(1).strokeColor(BLUE).stroke();
-  const box = (x, y, w, h) => doc.rect(x, y, w, h).lineWidth(1).strokeColor(BLUE).stroke();
+  /* text at a fixed place; never starts a new page by itself; returns the y under it */
+  const put = (str, x, y, w, o = {}) => { doc.text(String(str), x, y, { width: w, lineGap: 1, ...o }); return doc.y; };
+  const high = (str, w) => doc.heightOfString(String(str), { width: w, lineGap: 1 });
+  /* one line only: the size goes down a little when a long amount would not fit */
+  const fit = (f, size, str, x, y, w, align, colour) => { font(f, size, colour); const k = Math.min(1, w / doc.widthOfString(String(str))); if (k < 1) font(f, size * k * 0.99, colour); put(str, x, y + (size - size * k) / 2, w, { align, lineBreak: false }); };
+  const rule = (x1, y1, x2, y2) => doc.moveTo(x1, y1).lineTo(x2, y2).lineWidth(0.7).strokeColor(RULE).stroke();
   const tint = (x, y, w, h) => doc.rect(x, y, w, h).fill(TINT);
+  const outline = (y0, y1) => { doc.rect(L, y0, W, y1 - y0).lineWidth(0.9).strokeColor(RULE).stroke(); doc.rect(L - 3, y0 - 3, W + 6, y1 - y0 + 6).lineWidth(0.5).strokeColor(RULE).stroke(); };
+  const label = (str, x, y, w = 150) => { font("R", 7.4, MUT); put(str, x, y, w); };
+  /* bold label, then its value; returns the y under the last row */
+  const pairs = (rows, x, y, kw, vw, gap, colon = "") => { for (const [k, v] of rows) { font("B", 8.2); const a = put(k, x, y, kw - 4); font("R", 8.2); y = Math.max(a, put(`${colon}${v || "-"}`, x + kw, y, vw)) + gap; } return y; };
 
-  /* ----- seller, top left; brand, top right ----- */
-  font("B", 17); put((s.seller.legalName || "").toUpperCase(), L, 30, 300);
-  let y = doc.y + 4;
-  font("R", 8.5); put(s.seller.address || "", L, y, 250); y = doc.y + 3;
-  for (const [k, v] of [["Phone", s.seller.phone], ["Email", s.seller.email]]) if (v) {
-    font("B", 8); put(k, L, y, 34); font("R", 8.5); put(`: ${v}`, L + 32, y - 0.4, 250); y += 13;
-  }
+  /* ----- title, then the seller on the left and the brand on the right ----- */
+  font("B", 13); put("TAX INVOICE", L, 28, W, { align: "center" });
+  font("R", 7.6); put("ORIGINAL FOR RECIPIENT", R - 160, 33, 160, { align: "right" });
+  const MID = L + W * 0.54, name = (s.seller.legalName || "").toUpperCase();
+  font("B", 12); let y = put(name, L + 8, TOP + 9, MID - L - 14) + 1;
+  font("R", 8.2); y = put(s.seller.address || "", L + 8, y, MID - L - 16) + 4;
+  y = pairs([["GSTIN", s.seller.gstin || SELLER_GSTIN], ["Phone", s.seller.phone], ["Email", s.seller.email]].filter(r => r[1]), L + 8, y, 42, MID - L - 58, 2, ": ");
+  const y1 = Math.max(TOP + 100, y + 6);
   const own = localFile(pr.logoUrl), mark = path.join(ASSETS, "invoice-logo.png");
-  try { doc.image(own || mark, R - 205, 34, { fit: [205, 70], align: "right" }); }
-  catch { font("B", 18, BLUE); put("PAPYRON", R - 160, 40, 160, { align: "right" }); }
-  y = Math.max(y + 6, 130);
+  try { doc.image(own || mark, MID + 18, TOP + (y1 - TOP - 60) / 2 - 4, { fit: [R - MID - 36, 60], align: "center", valign: "center" }); }
+  catch { font("B", 18); put("PAPYRON", MID, TOP + 38, R - MID, { align: "center" }); }
+  rule(L, y1, R, y1);
 
-  /* ----- GSTIN / title bar ----- */
-  box(L, y, W, 21);
-  font("B", 9.5); put("GSTIN :", L + 5, y + 5, 45); font("R", 10); put(s.seller.gstin || SELLER_GSTIN, L + 48, y + 4.6, 150);
-  font("B", 13.5, BLUE); put("TAX INVOICE", L + 190, y + 2.6, W - 380, { align: "center" });
-  font("B", 7.5); put("ORIGINAL FOR RECIPIENT", R - 175, y + 6.6, 170, { align: "right" });
-  y += 21;
-
-  /* ----- customer (left) and invoice details (right) ----- */
-  const MID = L + 214, top = y;
-  font("B", 7.8); put("Customer Detail", L, y + 4, MID - L, { align: "center" }); line(L, y + 15, MID, y + 15);
+  /* ----- customer on the left, six invoice details on the right ----- */
   const b = s.buyer.billing, d = s.buyer.shipping;
   const place = a => `${[a.line1, a.line2, a.landmark].filter(Boolean).join(", ")}\n${a.city}, ${a.state} - ${a.pincode}`;
   const who = a => a.company ? `${a.company}${a.name && a.name !== a.company ? ` (${a.name})` : ""}` : a.name || s.buyer.name;
-  const pairs = (rows, x, y0, kw, vw) => { let yy = y0; for (const [k, v, bold] of rows) {
-    font("B", 8); const hk = high(k, kw - 4); put(k, x, yy, kw - 4);
-    font(bold ? "B" : "R", 8.2); const hv = high(v || "-", vw); put(v || "-", x + kw, yy, vw); yy += Math.max(hk, hv) + 4; } return yy; };
   const gstin = (s.buyer.gstin || "").toUpperCase();
   /* one customer section (owner, 24 Dec 2026); a different delivery address is an extra row in it */
   const sameAddr = `${who(b)}\n${place(b)}`.toLowerCase() === `${who(d)}\n${place(d)}`.toLowerCase();
-  const yl = pairs([["M/S", who(b)], ["Address", place(b)], ["Phone", d.phone || b.phone || s.buyer.phone], ["Email", s.buyer.email],
-    ...(gstin ? [["GSTIN", gstin], ["PAN", gstin.slice(2, 12)]] : [["GSTIN", "-"]]), ["Place of Supply", placeOfSupply(b.state)], ...(sameAddr ? [] : [["Deliver To", `${who(d)}\n${place(d)}`]])], L + 5, y + 19, 46, MID - L - 56);
-  const x2 = MID + 5, vw = R - x2 - 80;
+  label("Customer Detail", L + 8, y1 + 6);
+  font("B", 10); y = put(who(b) || "-", L + 8, y1 + 18, MID - L - 16) + 3;
+  y = pairs([["Address", place(b)], ["Phone", d.phone || b.phone || s.buyer.phone], ["Email", s.buyer.email], ...(gstin ? [["GSTIN", gstin], ["PAN", gstin.slice(2, 12)]] : [["GSTIN", "-"]]),
+    ["Place of Supply", placeOfSupply(b.state)], ...(sameAddr ? [] : [["Deliver To", `${who(d)}\n${place(d)}`]])], L + 8, y, 52, MID - L - 68, 2.5);
+  const y2 = Math.max(y1 + 128, y + 4);
   const paid = { PAID: "Paid", UNPAID: "Unpaid", PENDING: "Unpaid", REFUNDED: "Refunded" }[s.paymentStatus] || s.paymentStatus;
   const method = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", ONLINE: "Online" }[s.paymentMethod] || String(s.paymentMethod || "").replace(/_/g, " ");
-  const yr = pairs([["Invoice No.", preview ? "Preview — not issued" : invoice.number, true], ["Invoice Date", day(invoice.issuedAt)], ["Order No.", s.orderNumber], ["Order Date", day(s.orderDate)],
-    ["Payment", [method, paid].filter(Boolean).join(" · ")]], x2, y + 5, 76, vw);
-  y = Math.max(yl, yr) + 3;
-  box(L, top, W, y - top); line(MID, top, MID, y);
-  y += 11;
+  const cw = (R - MID) / 2, ch = (y2 - y1) / 3;
+  [["Invoice No.", preview ? "Not issued yet" : invoice.number], ["Invoice Date", day(invoice.issuedAt)], ["Order No.", s.orderNumber], ["Order Date", day(s.orderDate)],
+    ["Payment", [method, paid].filter(Boolean).join(" · ")], ["Place of Supply", placeOfSupply(b.state)]].forEach(([k, v], i) => {
+    const x = MID + (i % 2) * cw, yy = y1 + Math.floor(i / 2) * ch;
+    label(k, x + 7, yy + 7, cw - 12); font("B", 8.4); put(v, x + 7, yy + 19, cw - 12);
+    if (i && i % 2 === 0) rule(MID, yy, R, yy);
+  });
+  rule(MID + cw, y1, MID + cw, y2); rule(MID, TOP, MID, y2);
+  y = y2;
 
-  /* ----- item table: columns depend on IGST (other state) or CGST + SGST (same state) ----- */
+  /* ----- item table: IGST for another state, CGST and SGST for the same state ----- */
   const same = s.sameState, taxes = same ? [["CGST", "cgst"], ["SGST", "sgst"]] : [["IGST", "igst"]];
-  const widths = same ? [22, 0, 50, 56, 60, 28, 48, 28, 48, 62] : [22, 0, 56, 62, 72, 32, 58, 72];
+  const widths = same ? [24, 0, 46, 52, 58, 25, 47, 25, 47, 58] : [0.05, 0, 0.105, 0.1, 0.135, 0.06, 0.1, 0.115].map(k => k * W);
   widths[1] = W - widths.reduce((a, c) => a + c, 0);
-  const xs = widths.reduce((a, w) => [...a, a.at(-1) + w], [L]);          /* column edges */
-  const last = widths.length - 1, HEAD = 31, TOTAL = 17;
-  const edges = xs.slice(1, -1);
-  const pct = n => n == null ? "—" : Number(n).toFixed(2);
-  const cell = (k, str, yy, align = "right") => put(str, xs[k] + 2, yy, widths[k] - 4, { align });
+  const xs = widths.reduce((a, w) => [...a, a.at(-1) + w], [L]), last = widths.length - 1, HEAD = 26, TOTAL = 20;
+  const cell = (f, size, k, str, yy, align = "right") => fit(f, size, str, xs[k] + (same ? 3 : 4), yy, widths[k] - (same ? 6 : 8), align);
+  const pct = n => n == null ? "—" : String(Number(n));
+  const nameW = widths[1] - 8;
   const head = yy => {
-    tint(L, yy, W, HEAD); font("B", 7.2);
-    const mid = (k, str) => put(str, xs[k] + 1, yy + 11, widths[k] - 2, { align: "center" });
-    put("Sr.", xs[0], yy + 6.5, widths[0], { align: "center" }); put("No.", xs[0], yy + 15.5, widths[0], { align: "center" }); mid(1, "Name of Product / Service"); mid(2, "HSN / SAC"); mid(3, "Qty"); mid(4, "Taxable Value"); mid(last, "Total");
-    taxes.forEach(([name], i) => { const k = 5 + i * 2;
-      put(name, xs[k], yy + 3.5, widths[k] + widths[k + 1], { align: "center" }); put("%", xs[k], yy + 19, widths[k], { align: "center" }); put("Amount", xs[k + 1], yy + 19, widths[k + 1], { align: "center" }); });
-  };
-  /* draw the ruled frame for one page's part of the table */
-  const frame = (y0, y1) => {
-    box(L, y0, W, y1 - y0); line(L, y0 + HEAD, R, y0 + HEAD);
-    const inner = taxes.map((_, i) => xs[6 + i * 2]);                       /* the % | Amount lines start under the tax name */
-    edges.forEach(x => line(x, y0 + (inner.includes(x) ? 15.5 : 0), x, y1));
-    taxes.forEach((_, i) => line(xs[5 + i * 2], y0 + 15.5, xs[7 + i * 2], y0 + 15.5));
+    tint(L, yy, W, HEAD);
+    [["Sr.", "center"], ["Name of Product / Service", "left"], ["HSN / SAC", "center"], ["Qty", "center"], ["Taxable Value", "right"], ...taxes.flatMap(([n]) => [["%", "center"], [n, "right"]]), ["Total", "right"]]
+      .forEach(([h, align], k) => cell("B", 7.4, k, h, yy + 8.5, align));
   };
   const rows = s.lines.map(l => {
-    const name = `${l.name} — ${l.size && l.size !== "One size" ? `${l.size}, ` : ""}${l.colour}${l.custom ? ", with logo" : ""}${l.sample ? " (SAMPLE price)" : ""}`;
-    font("B", 8); const hn = high(name, widths[1] - 6); font("R", 7); return { l, name, hn, h: hn + high(`SKU ${l.sku}`, widths[1] - 6) + 6 };
+    const title = `${l.name} — ${l.size && l.size !== "One size" ? `${l.size}, ` : ""}${l.colour}${l.custom ? ", with logo" : ""}${l.sample ? " (SAMPLE price)" : ""}`;
+    font("B", 8.3); const hn = high(title, nameW); font("R", 6.8); return { l, title, hn, h: hn + high(`SKU ${l.sku}`, nameW) + 12 };
   });
 
   /* ----- closing block: measured first, so the table knows where to stop ----- */
-  const FM = L + 320, lw = FM - L, rw = R - FM;
+  const FM = L + W * 0.58, lw = FM - L, rw = R - FM, SUM = 17, BIG = 25;
   const sums = [...(s.taxItemised ? [["Taxable Amount", t.taxable], ...taxes.map(([n, k]) => [`Add : ${n}`, t[k]]), ["Total Tax", (t.cgst || 0) + (t.sgst || 0) + (t.igst || 0)]] : [["Products", t.products]]),
-    ...(t.discount ? [["Discount", -t.discount]] : []), [s.deliveryFree ? "Delivery" : "Freight", s.deliveryFree ? "FREE" : t.shipping], ...(t.extra ? [["Other Charges", t.extra]] : []), ...(t.roundOff ? [["Round off Amount", t.roundOff]] : []),
-    [s.taxItemised ? "Total Amount After Tax" : "Total Amount", t.grand, true], ...(t.paid ? [["Amount Paid", t.paid], ["Balance Due", t.due]] : [])];
+    ...(t.discount ? [["Discount", -t.discount]] : []), [s.deliveryFree ? "Delivery" : "Freight", s.deliveryFree ? "FREE" : t.shipping], ...(t.extra ? [["Other Charges", t.extra]] : []), ...(t.roundOff ? [["Round off Amount", t.roundOff]] : [])];
+  const after = t.paid ? [["Amount Paid", t.paid], ["Balance Due", t.due]] : [];
   const words = rupeesInWords(t.grand);
   /* a line still holding its [placeholder] shows only in the preview, never on an issued invoice */
   const bank = (pr.bankDetails || "").split("\n").map(x => x.trim()).filter(x => x && (preview || !/\[[^\]]*\]/.test(x))).map(x => { const m = x.match(/^([^:]{1,24}):\s*(.+)$/); return m ? [m[1].trim(), m[2]] : ["", x]; });
@@ -220,78 +210,77 @@ export function renderPdf(invoice, preview = false) {
   if (!s.taxItemised) notes.push("GST is not itemised on this invoice because a GST rate has not been configured for every item. Prices marked as including GST are shown as charged.");
   if (s.containsSample) notes.push("Items marked SAMPLE carry sample prices pending confirmation by the seller.");
   const terms = [pr.terms, notes.join("\n")].filter(Boolean).join("\n");
-  font("R", 7.8);
-  const hWords = high(words, lw - 20) + 14;
-  const bankRow = ([k, v]) => Math.max(high(v, k ? lw - 100 : lw - 16), 10) + 4;
-  const hBank = bank.length ? bank.reduce((a, r) => a + bankRow(r), 0) + 8 : 0;
-  font("R", 7.5); const hTerms = terms ? high(terms, lw - 10) + 8 : 0;
-  const BAR = 15, SUM = 15.5, SIGN = 54;
-  const hl = BAR + hWords + (hBank ? BAR + hBank : 0) + (hTerms ? BAR + hTerms : 0);
-  const hr = sums.length * SUM + 13 + 32 + SIGN + BAR;
-  const hEnd = Math.max(hl, hr), GAP = 11;
+  font("B", 8); const hWords = Math.max(40, 17 + high(words, lw - 16) + 8);
+  font("R", 8.2); const bankH = ([k, v]) => high(k ? `: ${v}` : v, k ? lw - 90 : lw - 16) + 2.5;
+  const hBank = bank.length ? 18 + bank.reduce((a, r) => a + bankH(r), 0) + 3 : 0;
+  font("R", 7.8); const hTerms = terms ? 18 + high(terms, lw - 14) + 6 : 0;
+  /* the signature box takes 110 pt when there is room, 80 when that keeps the invoice on one page */
+  const closing = sign => Math.max(sign === 110 ? 234 : 0, hWords + hBank + hTerms, (sums.length + after.length) * SUM + BIG + sign);
 
   /* ----- fill the pages ----- */
-  const need = HEAD + 4, fullEnd = BOTTOM, lastEnd = BOTTOM - hEnd - GAP - TOTAL;
-  let i = 0;
+  let i = 0, top = TOP;
   for (;;) {
-    const y0 = y; let yy = y0 + need, n = i;
-    const sumTo = k => rows.slice(i, k).reduce((a, r) => a + r.h, 0);
-    const fitsLast = yy + sumTo(rows.length) <= lastEnd;
-    if (fitsLast) n = rows.length;
-    else { while (n < rows.length && yy + sumTo(n + 1) <= fullEnd - 14) n++; if (n === rows.length && n - i > 1) n--; if (n === i) n = i + 1; }
-    const y1 = fitsLast ? lastEnd : fullEnd - 14;
-    [4, last].forEach(k => tint(xs[k], y0 + HEAD, widths[k], y1 - y0 - HEAD));
+    const y0 = y, first = y0 + HEAD;
+    const sumTo = n => rows.slice(i, n).reduce((a, r) => a + r.h, 0);
+    const stop = [110, 80].map(k => END - closing(k) - TOTAL).find(e => first + sumTo(rows.length) <= e), closes = stop !== undefined;
+    let n = rows.length;
+    /* the last page always keeps at least one item with the totals */
+    if (!closes) { n = i; while (n < rows.length - 1 && first + sumTo(n + 1) <= END) n++; n = Math.max(n, Math.min(i + 1, rows.length - 1)); }
+    const yEnd = closes ? stop : END;
     head(y0);
-    for (; i < n; i++) {
-      const { l, name, hn, h } = rows[i];
-      font("R", 8); cell(0, i + 1, yy, "center"); cell(2, l.hsn || "-", yy, "center"); cell(3, `${l.qty.toLocaleString("en-IN")} PCS`, yy, "center");
-      cell(4, l.known ? num(l.taxable) : "—", yy); cell(last, num(l.total), yy);
-      taxes.forEach(([, k], j) => { cell(5 + j * 2, l.known ? pct(same ? l.gstRatePct / 2 : l.gstRatePct) : "—", yy, "center"); cell(6 + j * 2, l.known ? num(l[k]) : "—", yy); });
-      font("B", 8); put(name, xs[1] + 3, yy, widths[1] - 6); font("R", 7, MUT); put(`SKU ${l.sku}`, xs[1] + 3, yy + hn + 0.5, widths[1] - 6);
+    for (let yy = first; i < n; i++) {
+      const { l, title, hn, h } = rows[i];
+      cell("R", 8.2, 0, i + 1, yy + 8, "center"); cell("R", 8.2, 2, l.hsn || "-", yy + 8, "center"); cell("R", 8.2, 3, `${l.qty.toLocaleString("en-IN")} PCS`, yy + 8, "center");
+      cell("R", 8.2, 4, l.known ? num(l.taxable) : "—", yy + 8); cell("R", 8.2, last, num(l.total), yy + 8);
+      taxes.forEach(([, k], j) => { cell("R", 8.2, 5 + j * 2, l.known ? pct(same ? l.gstRatePct / 2 : l.gstRatePct) : "—", yy + 8, "center"); cell("R", 8.2, 6 + j * 2, l.known ? num(l[k]) : "—", yy + 8); });
+      font("B", 8.3); put(title, xs[1] + 4, yy + 7, nameW); font("R", 6.8, MUT); put(`SKU ${l.sku}`, xs[1] + 4, yy + 8 + hn, nameW);
       yy += h;
     }
-    frame(y0, y1);
-    if (fitsLast) { y = y1; break; }
-    font("R", 7.5, MUT); put("Continued on the next page", L, fullEnd - 10, W, { align: "right" });
-    doc.addPage(); y = 44;
-    font("B", 9); put(preview ? "Invoice preview" : `Invoice ${invoice.number}`, L, 28, 300); font("R", 8, MUT); put(`Order ${s.orderNumber}`, R - 200, 28.5, 200, { align: "right" });
+    if (closes) {
+      tint(L, yEnd, W, TOTAL); const ty = yEnd + 5.5;
+      cell("B", 8.2, 1, "Total", ty, "left"); cell("B", 8.2, 3, `${(s.pieces ?? s.lines.reduce((a, l) => a + l.qty, 0)).toLocaleString("en-IN")} PCS`, ty, "center"); cell("B", 8.2, 4, s.taxItemised ? num(t.taxable) : "—", ty);
+      taxes.forEach(([, k], j) => cell("B", 8.2, 6 + j * 2, s.taxItemised ? num(t[k]) : "—", ty)); cell("B", 8.2, last, num(s.lines.reduce((a, l) => a + l.total, 0)), ty);
+      rule(L, yEnd, R, yEnd); rule(L, yEnd + TOTAL, R, yEnd + TOTAL);
+    }
+    rule(L, y0, R, y0); rule(L, y0 + HEAD, R, y0 + HEAD); xs.slice(1, -1).forEach(x => rule(x, y0, x, yEnd + (closes ? TOTAL : 0)));
+    outline(top, END);
+    if (closes) { y = yEnd + TOTAL; break; }
+    font("R", 7, FOOT); put("Continued on the next page", L, 823, 200);
+    doc.addPage(); y = top = TOP;
+    font("B", 9); put(preview ? "Invoice preview" : `Invoice ${invoice.number}`, L, 32, 300); font("R", 8, MUT); put(`Order ${s.orderNumber}`, R - 200, 33, 200, { align: "right" });
   }
 
-  /* total row */
-  tint(L, y, W, TOTAL); font("B", 8.2); const ty = y + 4;
-  put("Total", L, ty, xs[2] - L - 4, { align: "right" }); cell(3, `${(s.pieces ?? s.lines.reduce((a, l) => a + l.qty, 0)).toLocaleString("en-IN")} PCS`, ty, "center");
-  cell(4, s.taxItemised ? num(t.taxable) : "—", ty); taxes.forEach(([, k], j) => cell(6 + j * 2, s.taxItemised ? num(t[k]) : "—", ty));
-  cell(last, num(s.lines.reduce((a, l) => a + l.total, 0)), ty);
-  box(L, y, W, TOTAL); edges.filter(x => x !== xs[1]).forEach(x => line(x, y, x, y + TOTAL));
-  y += TOTAL + GAP;
-
-  /* left: words, bank, terms */
-  const e0 = y; let yy = y;
-  const bar = title => { font("B", 8.2); put(title, L, yy + 3, lw, { align: "center" }); line(L, yy + BAR, FM, yy + BAR); if (yy > e0) line(L, yy, FM, yy); yy += BAR; };
-  bar("Total in words"); font("R", 7.8); put(words, L + 10, yy + 7, lw - 20, { align: "center" }); yy += hWords;
-  if (hBank) { bar("Bank Details"); yy += 5; for (const r of bank) { const h = bankRow(r); font("R", 7.8); if (r[0]) { put(r[0], L + 8, yy, 88); put(r[1], L + 92, yy, lw - 100); } else put(r[1], L + 8, yy, lw - 16); yy += h; } yy += 3; }
-  if (hTerms) { bar(pr.terms ? "Terms and Conditions" : "Notes"); font("R", 7.5); put(terms, L + 5, yy + 4, lw - 10); yy += hTerms; }
-  if (yy < e0 + hEnd - 1 && !hTerms) line(L, yy, FM, yy);
+  /* left: amount in words, bank details, terms */
+  let yy = y;
+  label("Total in words", L + 8, yy + 6); font("B", 8); put(words, L + 8, yy + 17, lw - 16); yy += hWords;
+  if (hBank) {
+    rule(L, yy, FM, yy); label("Bank Details", L + 8, yy + 6); let ry = yy + 18;
+    for (const r of bank) { const h = bankH(r); if (r[0]) { font("B", 8.2); put(r[0], L + 8, ry, 70); } font("R", 8.2); put(r[0] ? `: ${r[1]}` : r[1], L + (r[0] ? 80 : 8), ry, r[0] ? lw - 90 : lw - 16); ry += h; }
+    yy += hBank;
+  }
+  if (hTerms || hBank) rule(L, yy, FM, yy);
+  if (hTerms) { label(pr.terms ? "Terms and Conditions" : "Notes", L + 8, yy + 6); font("R", 7.8); put(terms, L + 8, yy + 18, lw - 14); }
 
   /* right: totals, certificate, signature */
-  let ry = e0;
-  sums.forEach(([,, big], j) => { if (j % 2 === 0 || big) tint(FM, e0 + j * SUM, rw, SUM); });
-  sums.forEach(([k, v, big]) => { font("B", 7.8); put(k, FM + 5, ry + 3.6, 120); font("B", big ? 10 : 8); put(typeof v === "string" ? v : `${big ? "₹" : ""}${num(v)}`, FM + 100, ry + (big ? 2 : 3.4), rw - 105, { align: "right" }); ry += SUM; line(FM, ry, R, ry); });
-  font("B", 7); put("(E & O.E.)", FM, ry + 2.6, rw - 5, { align: "right" }); ry += 13; line(FM, ry, R, ry);
-  font("B", 6.2); put("Certified that the particulars given above are true and correct.", FM, ry + 4, rw, { align: "center" });
-  font("B", 8.4); put(`For ${(s.seller.legalName || "").toUpperCase()}`, FM + 3, ry + 16, rw - 6, { align: "center" }); ry += 32; line(FM, ry, R, ry);
-  const signY = e0 + hEnd - BAR, sig = localFile(pr.signatureUrl);
-  if (sig) try { doc.image(sig, FM + 30, ry + 4, { fit: [rw - 60, signY - ry - 8], align: "center", valign: "center" }); } catch { /* unreadable image */ }
-  line(FM, signY, R, signY); font("B", 6.8); put("Authorised Signatory", FM, signY + 4, rw, { align: "center" });
-  box(L, e0, W, hEnd); line(FM, e0, FM, e0 + hEnd);
-  font("R", 7.5, MUT); put(pr.footer || "Thank you for your order.", L, BOTTOM + 8, W, { align: "center" });
+  let ry = y;
+  const sumRow = ([k, v]) => { font("B", 8.2); put(k, FM + 8, ry + 4.5, rw * 0.6); fit("R", 8.4, typeof v === "string" ? v : num(v), FM + rw * 0.45, ry + 4.5, rw * 0.55 - 8, "right"); ry += SUM; rule(FM, ry, R, ry); };
+  sums.forEach(sumRow);
+  tint(FM + 0.35, ry + 0.35, rw - 0.35, BIG - 0.35); font("B", 8.8); put(s.taxItemised ? "Total Amount After Tax" : "Total Amount", FM + 8, ry + BIG / 2 - 5, rw * 0.52);
+  fit("B", 12.5, `₹${num(t.grand)}`, FM + rw * 0.53, ry + BIG / 2 - 7.5, rw * 0.47 - 8, "right"); ry += BIG; rule(FM, ry, R, ry);
+  after.forEach(sumRow);
+  font("R", 6.7); put("(E & O.E.)", FM + 8, ry + 4, rw - 16, { align: "right" }); put("Certified that the particulars given above are true and correct.", FM + 4, ry + 16, rw - 8, { align: "center" });
+  font("B", 8.3); const sy = put(`For ${name}`, FM + 4, ry + 28, rw - 8, { align: "center" }), signY = END - 17, sig = localFile(pr.signatureUrl);
+  if (sig) try { doc.image(sig, FM + 30, sy + 3, { fit: [rw - 60, signY - sy - 6], align: "center", valign: "center" }); } catch { /* unreadable image */ }
+  rule(FM, signY, R, signY); font("B", 7.8); put("Authorised Signatory", FM, END - 12.5, rw, { align: "center" });
+  rule(FM, y, FM, END); outline(top, END);
+  font("R", 7, FOOT); put(pr.footer || "Thank you for your order.", L + 85, 823, W - 170, { align: "center" });
 
   /* watermark and page numbers */
   const { count } = doc.bufferedPageRange();
   for (let p = 0; p < count; p++) {
     doc.switchToPage(p);
-    if (preview) { doc.save().rotate(-35, { origin: [297, 421] }).fillOpacity(0.1); font("B", 96, BLUE); doc.text("PREVIEW", 0, 370, { width: 595, align: "center", lineBreak: false }).restore(); }
-    if (count > 1) { font("R", 7.5, MUT); put(`Page ${p + 1} of ${count}`, R - 80, BOTTOM + 8, 80, { align: "right" }); }
+    if (preview) { doc.save().rotate(-35, { origin: [297, 421] }).fillOpacity(0.05); font("B", 96, "#000000"); doc.text("PREVIEW", 0, 370, { width: 595, align: "center", lineBreak: false }).restore(); }
+    if (count > 1) { font("R", 7, FOOT); put(`Page ${p + 1} of ${count}`, R - 80, 823, 80, { align: "right" }); }
   }
   doc.end();
   return done;

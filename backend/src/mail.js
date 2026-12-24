@@ -4,6 +4,8 @@
 // Nothing is ever faked: without a working SMTP server the attempt is logged as
 // NOT_CONFIGURED or FAILED, and "SENT" is recorded only after the server accepted the message.
 import nodemailer from "nodemailer";
+import path from "node:path";
+import { readFileSync } from "node:fs";
 import { db, isProd, PUBLIC_URL } from "./core.js";
 import { get, open } from "./settings.js";
 import { gmailFromEnv, gmailTransport } from "./gmailApi.js";
@@ -49,11 +51,17 @@ export const connectionToTest = (smtp, env = process.env) => { const gmail = gma
 const tx = () => (transport ||= makeTransport(cfg));
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-/* branded HTML wrapper (forest green header) */
+/* the logo travels inside the email (inline attachment), so it shows even while the website is asleep */
+const LOGO = readFileSync(path.join(import.meta.dirname, "..", "assets", "invoice-logo.png")), LOGO_CID = "logo@papyron";
+export const withLogo = m => m.html?.includes(`cid:${LOGO_CID}`)
+  ? { ...m, attachments: [...(m.attachments || []), { filename: "papyron-logo.png", content: LOGO, cid: LOGO_CID, contentType: "image/png", contentDisposition: "inline" }] } : m;
+/* for the preview in the admin, where attachments do not exist */
+export const inlineLogo = html => html.replace(`cid:${LOGO_CID}`, `data:image/png;base64,${LOGO.toString("base64")}`);
+/* branded HTML wrapper: the logo on white */
 export function layout(title, bodyHtml, cta) {
   return `<!doctype html><html><body style="margin:0;background:#f7f4ec;font-family:Inter,Arial,sans-serif;color:#15241e">
 <div style="max-width:560px;margin:0 auto;background:#fff">
-<div style="background:#184735;color:#fff;padding:18px 24px;font-weight:700;letter-spacing:.08em">PAPYRON</div>
+<div style="background:#fff;padding:20px 24px 16px;border-bottom:1px solid #e3e7e6"><img src="cid:${LOGO_CID}" width="215" height="48" alt="PAPYRON — Bakery &amp; Food Packaging Solutions" style="display:block;width:215px;height:auto;border:0;color:#162540;font-weight:700"></div>
 <div style="padding:24px"><h1 style="font-size:20px;margin:0 0 12px">${esc(title)}</h1>${bodyHtml}
 ${cta ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="background:#184735;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">${esc(cta.label)}</a></p><p style="font-size:12px;color:#667">Or open: ${esc(cta.url)}</p>` : ""}
 </div><div style="padding:16px 24px;font-size:12px;color:#667;border-top:1px solid #eee">Shree Balaji Agro Industries · HSIDC Food Park, Rai, Sonipat, Haryana</div></div></body></html>`;
@@ -72,7 +80,7 @@ export async function sendMail({ to, subject, html, text, kind = "", attachments
     if (!isProd) console.log(`[mail not sent: SMTP not configured] to=${to} subject="${subject}"\n${text || ""}`);
   } else {
     try {
-      const info = await tx().sendMail({ from: cfg.from, replyTo: cfg.replyTo || undefined, to, subject, html, text, attachments, headers });
+      const info = await tx().sendMail({ from: cfg.from, replyTo: cfg.replyTo || undefined, to, subject, text, headers, ...withLogo({ html, attachments }) });
       messageId = info.messageId || "";
       if (!info.accepted?.length || info.rejected?.length) { status = "FAILED"; error = `Rejected by the mail server: ${(info.rejected || []).join(", ") || "no recipient accepted"}`; }
     } catch (e) { status = "FAILED"; error = e.message; console.error("mail failed", e.message); }

@@ -833,11 +833,8 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 .ft2 .bform .ok{color:#fff}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:30px 20px}
 .fgrid .fb,.fgrid .fc{grid-column:1/-1}
-.fbrand{display:inline-flex;align-items:center;gap:10px;min-height:44px}
-.fbrand span{border-left:1.5px solid rgba(255,255,255,.55);padding-left:11px}
-.fbrand b{display:block;font:800 21px/1.1 var(--sans);letter-spacing:.14em;color:#fff}
-.fbrand small{display:block;margin-top:5px;font:700 clamp(8px,2.5vw,10px)/1.2 var(--sans);letter-spacing:.06em;white-space:nowrap;color:#fff}
-.fbrand img{width:38px;height:38px;background:#fff;border-radius:6px;object-fit:cover;object-position:center 15%}
+.fbrand{display:inline-flex;align-items:center;min-height:44px}
+.fbrand img{width:250px;max-width:100%;height:auto}
 .ft2 .fb p{margin-top:14px;max-width:24em}
 .ft2 h4{font:700 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#fff;margin-bottom:6px}
 .ft2 ul{list-style:none;margin:0;padding:0}
@@ -918,6 +915,4 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 .boot-err b{font:400 23.5px/1.14 var(--serif);color:var(--g);letter-spacing:.04em}
 .boot-err p{max-width:34ch}
 
-/* footer logo: no box behind it, shown in white on the green (owner, 19 Dec 2026) */
-@media (min-width:1024px) and (max-width:1279px){.ft2 .fbrand{gap:8px}.ft2 .fbrand b{font-size:18px}.ft2 .fbrand small{font-size:8px;letter-spacing:.03em}}
-.ft2 .fbrand img{background:none;border-radius:0;padding:0;box-shadow:none;width:52px;height:52px;object-fit:contain;mix-blend-mode:normal;filter:brightness(0) invert(1)}
+/* footer logo: no box behind it (owner, 19 Dec 2026); logo-dark-bg.svg is the full logo with its navy parts in white */

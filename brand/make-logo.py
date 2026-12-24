@@ -39,6 +39,10 @@ if __name__ == "__main__":
     for n, s in FILES.items():
         p = os.path.join(HERE, n + ".svg"); open(p, "w", encoding="utf-8").write(s)
         if "<text" in s: subprocess.run([INK, p, "--export-type=svg", "--export-plain-svg", "--export-text-to-path", f"--export-filename={p}"], check=True, capture_output=True)
+    # for dark backgrounds (footer, admin menu): the same logo, navy parts in white and the teal a little lighter
+    dark = open(os.path.join(HERE, "papyron-logo.svg"), encoding="utf-8").read()
+    for a, b in ((NAVY, "#ffffff"), (TEAL, "#7db5ad"), (STAR, "#7db5ad")): dark = dark.replace(a, b)
+    for p in (os.path.join(HERE, "papyron-logo-dark-bg.svg"), os.path.join(OUT, "logo-dark-bg.svg")): open(p, "w", encoding="utf-8", newline="\n").write(dark)
     f, e = png("papyron-logo", 2760), png("papyron-emblem", 1240)
     a = lambda n: os.path.join(OUT, n)
     on(f, 1380, 308).save(a("logo.png"), optimize=True)
