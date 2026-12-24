@@ -55,7 +55,13 @@ const testProvider = {
 const PROVIDERS = { test: testProvider, cashfree: cashfreeProvider };
 
 /* the active provider, or null when payments are not configured */
-export function activeProvider() {
+/* `user`: the customer who wants to pay. CASHFREE_TEST_EMAILS (comma separated) names the accounts that may pay
+   with the Cashfree test keys on the live shop */
+const testAccount = user => {
+  const e = String(user?.email || "").trim().toLowerCase();
+  return !!e && String(process.env.CASHFREE_TEST_EMAILS || "").toLowerCase().split(",").some(x => x.trim() === e);
+};
+export function activeProvider(user) {
   const id = String(process.env.PAYMENT_PROVIDER || "").trim().toLowerCase();
   if (id === "test") {
     if (isProd) { warnOnce("PAYMENT_PROVIDER=test is ignored in production."); return null; }
@@ -63,7 +69,7 @@ export function activeProvider() {
   }
   if (id === "cashfree" && !cashfreeConfigured()) { warnOnce("PAYMENT_PROVIDER=cashfree but CASHFREE_APP_ID / CASHFREE_SECRET_KEY are not set: payments stay off."); return null; }
   /* sandbox payments are not real money: on the live shop they would become paid orders */
-  if (id === "cashfree" && isProd && cashfreeSandbox()) { warnOnce("CASHFREE_ENV=sandbox is ignored in production: payments stay off. Set CASHFREE_ENV=production with the live keys."); return null; }
+  if (id === "cashfree" && isProd && cashfreeSandbox() && !testAccount(user)) { warnOnce("CASHFREE_ENV=sandbox is ignored in production: payments stay off. Set CASHFREE_ENV=production with the live keys."); return null; }
   return PROVIDERS[id] && !PROVIDERS[id].testMode ? PROVIDERS[id] : null;
 }
 export const providerById = id => Object.values(PROVIDERS).find(p => p.id === id && (!p.testMode || !isProd)) || null;

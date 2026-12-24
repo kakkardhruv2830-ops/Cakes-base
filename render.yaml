@@ -48,6 +48,8 @@ services:
         value: cashfree
       - key: CASHFREE_ENV      # sandbox = test money. Change to production only together with the live keys.
         value: sandbox
+      - key: CASHFREE_TEST_EMAILS   # accounts that may pay with the test keys (comma separated). Set on Render; empty = none.
+        sync: false
       - key: CASHFREE_APP_ID   # Cashfree dashboard > Developers > API Keys. Fill in on Render, never in git.
         sync: false
       - key: CASHFREE_SECRET_KEY

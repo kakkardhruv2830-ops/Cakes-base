@@ -96,7 +96,7 @@ export async function checkoutView(user, cs) {
   /* customers see prices with delivery folded in (owner, 21 Dec 2026); the order keeps the two apart */
   const q = withFreight(raw, fr), inc = q.deliveryIncluded;
   const pay = await db.paymentSession.findFirst({ where: { checkoutId: cs.id }, orderBy: { id: "desc" } });
-  const prov = activeProvider();
+  const prov = activeProvider(user);
   return {
     id: cs.publicId, source: cs.source, stage: cs.stage, expiresAt: cs.expiresAt,
     order: cs.order ? { number: cs.order.number } : null,
@@ -179,7 +179,7 @@ export async function startPayment(user, cs, site = PUBLIC_URL) {
   const lk = await lockPrices(cs);
   cs = lk.cs; const { total, changed } = lk;
 
-  const prov = activeProvider();
+  const prov = activeProvider(user);
   if (!prov) return { configured: false, changed };
   let p = await db.paymentSession.findFirst({ where: { checkoutId: cs.id, status: "PENDING", provider: prov.id }, orderBy: { id: "desc" } });
   if (p && (p.expiresAt < new Date() || p.amountPaise !== total)) { await cancelOpenPayments(cs.id); p = null; }
@@ -362,6 +362,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
         const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
         if (!n) short.push(`${l.name}${spSize(l.size)}`); else l._reserved = true;
       }
+      const simulated = providerById(p.provider)?.testMode || (p.provider === "CASHFREE" && cashfreeSandbox());
       const num = orderNumber(await nextNumber(tx, "order-seq"));
       const order = await tx.order.create({ data: {
         number: num, userId: user.id, email: user.email, customerName: ship.name || user.name || "", customerPhone: ship.phone || user.phone || "", customerCompany: ship.company || bill.company || user.company || "",
@@ -374,11 +375,11 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
           sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0, logoPaise: l.logoPaise || 0, freightPaise: l.freightPaise || 0,
           priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "", customId: l.custom ? l.customId || null : null, customization: l.custom && l.design ? JSON.stringify(l.design) : null })) },
         history: { create: [
-          { status: "PENDING", note: `Order placed online — payment ${p.reference} verified${late}` },
+          { status: "PENDING", note: `${simulated ? "TEST PAYMENT, no money received. Do not dispatch. " : ""}Order placed online — payment ${p.reference} verified${late}` },
           ...(short.length ? [{ status: "PENDING", note: `Stock check needed: ${short.join(", ")} sold out while the customer was paying. Payment received; contact the customer.` }] : [{ status: "CONFIRMED", note: "Confirmed automatically after verified payment" }]),
         ] },
         payments: { create: { method: "UPI", provider: p.provider.toLowerCase(), providerOrderId: p.providerRef, providerPaymentId, amountPaise: p.amountPaise, status: "PAID", kind: "PAYMENT",
-          reference: p.reference, note: providerById(p.provider)?.testMode ? "TEST MODE — simulated payment, no money received" : "", paidAt: new Date() } },
+          reference: p.reference, note: simulated ? "TEST MODE — simulated payment, no money received" : "", paidAt: new Date() } },
       } });
       for (const l of items.filter(x => x._reserved)) {
         const nv = await tx.productVariant.findUnique({ where: { id: l.variantId } });
