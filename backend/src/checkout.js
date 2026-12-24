@@ -178,7 +178,7 @@ export async function startPayment(user, cs) {
   if (!p) {
     const reference = "PAPP" + crypto.randomBytes(5).toString("hex").toUpperCase();
     const expiresAt = new Date(Date.now() + PAYMENT_TTL);
-    const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "PAPYRON order", customer: { email: user.email, name: user.name } });
+    const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "PAPYRON order", customer: { email: user.email, name: user.name, phone: json(cs.shipping)?.phone || user.phone || "" } });
     p = await db.paymentSession.create({ data: { reference, checkoutId: cs.id, provider: prov.id, amountPaise: total, currency: "INR", providerRef: r.providerRef || "",
       qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", expiresAt } });
   }
