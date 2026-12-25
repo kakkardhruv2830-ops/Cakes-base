@@ -185,7 +185,7 @@ export function renderPdf(invoice, preview = false) {
 
   /* ----- item table: IGST for another state, CGST and SGST for the same state ----- */
   const same = s.sameState, taxes = same ? [["CGST", "cgst"], ["SGST", "sgst"]] : [["IGST", "igst"]];
-  const widths = same ? [24, 0, 46, 52, 58, 25, 47, 25, 47, 58] : [0.05, 0, 0.105, 0.1, 0.135, 0.06, 0.1, 0.115].map(k => k * W);
+  const widths = same ? [22, 0, 54, 46, 47, 52, 23, 43, 23, 43, 52] : [0.05, 0, 0.112, 0.105, 0.1, 0.125, 0.05, 0.1, 0.11].map(k => k * W);
   widths[1] = W - widths.reduce((a, c) => a + c, 0);
   const xs = widths.reduce((a, w) => [...a, a.at(-1) + w], [L]), last = widths.length - 1, HEAD = 26, TOTAL = 20;
   const cell = (f, size, k, str, yy, align = "right") => fit(f, size, str, xs[k] + (same ? 3 : 4), yy, widths[k] - (same ? 6 : 8), align);
@@ -193,12 +193,14 @@ export function renderPdf(invoice, preview = false) {
   const nameW = widths[1] - 8;
   const head = yy => {
     tint(L, yy, W, HEAD);
-    [["Sr.", "center"], ["Name of Product / Service", "left"], ["HSN / SAC", "center"], ["Qty", "center"], ["Taxable Value", "right"], ...taxes.flatMap(([n]) => [["%", "center"], [n, "right"]]), ["Total", "right"]]
+    [["Sr.", "center"], ["Name of Product / Service", "left"], ["Product Code", "center"], ["HSN / SAC", "center"], ["Qty", "center"], ["Taxable Value", "right"], ...taxes.flatMap(([n]) => [["%", "center"], [n, "right"]]), ["Total", "right"]]
       .forEach(([h, align], k) => cell("B", 7.4, k, h, yy + 8.5, align));
   };
+  /* orders placed before the 25 Dec 2026 codes carry a long one: it goes under the name, where it can wrap */
+  const longCode = l => (l.sku || "").length > 12 ? `Code: ${l.sku}` : "";
   const rows = s.lines.map(l => {
     const title = `${l.name} — ${l.size && l.size !== "One size" ? `${l.size}, ` : ""}${l.colour}${l.custom ? ", with logo" : ""}${l.sample ? " (SAMPLE price)" : ""}`;
-    font("B", 8.3); const hn = high(title, nameW); font("R", 6.8); return { l, title, hn, h: hn + high(`SKU ${l.sku}`, nameW) + 12 };
+    font("B", 8.3); const hn = high(title, nameW); font("R", 6.8); return { l, title, hn, h: hn + (longCode(l) ? high(longCode(l), nameW) : 0) + 14 };
   });
 
   /* ----- closing block: measured first, so the table knows where to stop ----- */
@@ -233,16 +235,16 @@ export function renderPdf(invoice, preview = false) {
     head(y0);
     for (let yy = first; i < n; i++) {
       const { l, title, hn, h } = rows[i];
-      cell("R", 8.2, 0, i + 1, yy + 8, "center"); cell("R", 8.2, 2, l.hsn || "-", yy + 8, "center"); cell("R", 8.2, 3, `${l.qty.toLocaleString("en-IN")} PCS`, yy + 8, "center");
-      cell("R", 8.2, 4, l.known ? num(l.taxable) : "—", yy + 8); cell("R", 8.2, last, num(l.total), yy + 8);
-      taxes.forEach(([, k], j) => { cell("R", 8.2, 5 + j * 2, l.known ? pct(same ? l.gstRatePct / 2 : l.gstRatePct) : "—", yy + 8, "center"); cell("R", 8.2, 6 + j * 2, l.known ? num(l[k]) : "—", yy + 8); });
-      font("B", 8.3); put(title, xs[1] + 4, yy + 7, nameW); font("R", 6.8, MUT); put(`SKU ${l.sku}`, xs[1] + 4, yy + 8 + hn, nameW);
+      cell("R", 8.2, 0, i + 1, yy + 8, "center"); cell("R", 8.2, 2, longCode(l) ? "-" : l.sku || "-", yy + 8, "center"); cell("R", 8.2, 3, l.hsn || "-", yy + 8, "center"); cell("R", 8.2, 4, `${l.qty.toLocaleString("en-IN")} PCS`, yy + 8, "center");
+      cell("R", 8.2, 5, l.known ? num(l.taxable) : "—", yy + 8); cell("R", 8.2, last, num(l.total), yy + 8);
+      taxes.forEach(([, k], j) => { cell("R", 8.2, 6 + j * 2, l.known ? pct(same ? l.gstRatePct / 2 : l.gstRatePct) : "—", yy + 8, "center"); cell("R", 8.2, 7 + j * 2, l.known ? num(l[k]) : "—", yy + 8); });
+      font("B", 8.3); put(title, xs[1] + 4, yy + 7, nameW); if (longCode(l)) { font("R", 6.8, MUT); put(longCode(l), xs[1] + 4, yy + 8 + hn, nameW); }
       yy += h;
     }
     if (closes) {
       tint(L, yEnd, W, TOTAL); const ty = yEnd + 5.5;
-      cell("B", 8.2, 1, "Total", ty, "left"); cell("B", 8.2, 3, `${(s.pieces ?? s.lines.reduce((a, l) => a + l.qty, 0)).toLocaleString("en-IN")} PCS`, ty, "center"); cell("B", 8.2, 4, s.taxItemised ? num(t.taxable) : "—", ty);
-      taxes.forEach(([, k], j) => cell("B", 8.2, 6 + j * 2, s.taxItemised ? num(t[k]) : "—", ty)); cell("B", 8.2, last, num(s.lines.reduce((a, l) => a + l.total, 0)), ty);
+      cell("B", 8.2, 1, "Total", ty, "left"); cell("B", 8.2, 4, `${(s.pieces ?? s.lines.reduce((a, l) => a + l.qty, 0)).toLocaleString("en-IN")} PCS`, ty, "center"); cell("B", 8.2, 5, s.taxItemised ? num(t.taxable) : "—", ty);
+      taxes.forEach(([, k], j) => cell("B", 8.2, 7 + j * 2, s.taxItemised ? num(t[k]) : "—", ty)); cell("B", 8.2, last, num(s.lines.reduce((a, l) => a + l.total, 0)), ty);
       rule(L, yEnd, R, yEnd); rule(L, yEnd + TOTAL, R, yEnd + TOTAL);
     }
     rule(L, y0, R, y0); rule(L, y0 + HEAD, R, y0 + HEAD); xs.slice(1, -1).forEach(x => rule(x, y0, x, yEnd + (closes ? TOTAL : 0)));

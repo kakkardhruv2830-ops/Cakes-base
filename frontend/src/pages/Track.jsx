@@ -98,7 +98,7 @@ export function Track({ number }) {
               <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size) || undefined} alt="" loading="lazy" />
                 <div><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b>
                   <small>{hasSize(i.size) && <>Size: {i.size}<i> | </i></>}Colour: {i.colour}{i.custom ? " | Custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
-                  {i.sku && <small>SKU: {i.sku}</small>}{i.sample && <span className="sample">SAMPLE</span>}</div>
+                  {i.sku && <small>Product code: {i.sku}</small>}{i.sample && <span className="sample">SAMPLE</span>}</div>
                 <span className="tk-q">Qty: {pcs(i.qty)}</span><b className="tk-p">{inr2(i.total)}</b></li>))}</ul></div>
           <dl>
             <div><dt>Items Subtotal</dt><dd>{inr2(o.subtotal)}</dd></div>

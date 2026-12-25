@@ -77,6 +77,8 @@ ${cta ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="background:#1
 /* email kind → its on/off switch in settings. Kinds that are not listed are always sent. */
 const SWITCH = { order_confirmed: "order_confirmed", order: "order_confirmed", order_in_progress: "order_in_progress", order_out_for_delivery: "order_out_for_delivery", order_delivered: "order_delivered",
   status: "order_updates", admin_order: "admin_orders" };
+/* the subject as the delivery log keeps and shows it: a one-time code is never readable there */
+export const logSubject = (kind, subject) => kind.startsWith("otp_") ? subject.replace(/\d{4,}/g, "••••••") : subject;
 /* returns { status: "SENT" | "NOT_CONFIGURED" | "FAILED" | "OFF", error?, messageId? } */
 export async function sendMail({ to, subject, html, text, kind = "", attachments, headers, orderId, invoiceId }) {
   let status = "SENT", error = "", messageId = "";
@@ -92,7 +94,7 @@ export async function sendMail({ to, subject, html, text, kind = "", attachments
       if (!info.accepted?.length || info.rejected?.length) { status = "FAILED"; error = `Rejected by the mail server: ${(info.rejected || []).join(", ") || "no recipient accepted"}`; }
     } catch (e) { status = "FAILED"; error = e.message; console.error("mail failed", e.message); }
   }
-  await db.emailLog.create({ data: { to, subject, kind, status, error: error.slice(0, 500), messageId, orderId: orderId ?? null, invoiceId: invoiceId ?? null } });
+  await db.emailLog.create({ data: { to, subject: logSubject(kind, subject), kind, status, error: error.slice(0, 500), messageId, orderId: orderId ?? null, invoiceId: invoiceId ?? null } });
   return { status, error, messageId };
 }
 

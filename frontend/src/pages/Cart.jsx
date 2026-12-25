@@ -115,7 +115,7 @@ function CartPage() {
                   <div className="cx-b">
                     <a className="cx-n" href={`#/product/${c.id}`}>{p.name}</a>
                     <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span></span>{c.custom && (c.customId ? <span className="cx-v"><span className="cx-dsg"><i>Custom print: </i><CartDesign id={c.customId} /></span></span> : <span className="cx-v"><span className="cx-dsg">Custom print: please <a href={`#/design/${c.id}`}>add your design again</a></span></span>)}
-                    {l?.sku && <span className="cx-sku">SKU: {l.sku}</span>}
+                    {l?.sku && <span className="cx-sku">Product code: {l.sku}</span>}
                     {!l?.error && <span className={`cx-st${out ? " no" : ""}`}>{out ? "Not enough stock" : <><Tick size={13} />{r.stock != null ? "In Stock" : "Available"}</>}</span>}
                     <span className="cx-u">{isReal(p) ? inclText(p, l?.freightPaise ? "incl" : null) && <small className="gst">{inclText(p, l?.freightPaise ? "incl" : null)}</small> : <span className="sample">SAMPLE</span>}</span>
                   </div>

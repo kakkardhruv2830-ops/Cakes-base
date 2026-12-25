@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { productCode } from "../src/productCode.js";
 
 const db = new PrismaClient();
 const src = JSON.parse(readFileSync(new URL("./catalogue-source.json", import.meta.url), "utf8"));
@@ -40,7 +41,7 @@ async function main() {
         ...Object.entries(p.img).map(([colourKey, url], k) => ({ url, colourKey, sortOrder: k })),
         ...(p.more || []).map(([url, caption, fill, colourKey], k) => ({ url, caption, fill: !!fill, colourKey: colourKey || "", sortOrder: 100 + k })),
       ] },
-      variants: { create: p.sizes.flatMap(([size]) => colours.map(c => ({ sizeLabel: size, colourKey: c, sku: `${p.id}-${slugify(size)}-${c}`.toUpperCase() }))) },
+      variants: { create: p.sizes.flatMap(([size]) => colours.map(c => ({ sizeLabel: size, colourKey: c, sku: productCode(p.id, size, c) || `${p.id}-${slugify(size)}-${c}`.toUpperCase() }))) },
       tiers: table ? { create: Object.entries(table.r).flatMap(([size, row]) => row.map((u, k) => u == null ? null : { sizeLabel: size, qty: table.q[k], unitPricePaise: paise(u) }).filter(Boolean)) } : undefined,
     } });
     console.log("product", p.id);

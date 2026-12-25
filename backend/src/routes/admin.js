@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC_URL, setSetting } from "../core.js";
 import { ADMIN_ROLES, ALL_PERMS, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
-import { esc, currentLogo, inlineLogo, layout, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
+import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
 import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
 import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
@@ -198,7 +198,9 @@ admin.post("/settings-emails/:type/test", requireAdmin("settings:smtp"), testLim
 // ---------- logs ----------
 admin.get("/emails", requireAdmin("emails:read"), h(async (req, res) => {
   const st = String(req.query.status || "");
-  res.json({ smtp: smtpConfigured(), emails: await db.emailLog.findMany({ where: st ? { status: st } : {}, orderBy: { id: "desc" }, take: 300 }) });
+  const emails = await db.emailLog.findMany({ where: st ? { status: st } : {}, orderBy: { id: "desc" }, take: 300 });
+  /* rows from before 25 Dec 2026 still hold the code in the subject */
+  res.json({ smtp: smtpConfigured(), emails: emails.map(e => ({ ...e, subject: logSubject(e.kind, e.subject) })) });
 }));
 admin.get("/activity", requireAdmin("activity:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), page = Math.max(1, +req.query.page || 1);

@@ -416,7 +416,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
   return res;
 }
 
-/* invoice and the confirmation email — once per order */
+/* invoice, the confirmation email and the new-order alert to the admins — once per order */
 async function afterConfirmed(orderId) {
   let inv = null;
   try { inv = await issueInvoice(orderId); } catch (e) { console.error("auto invoice", e.message); }
@@ -424,6 +424,8 @@ async function afterConfirmed(orderId) {
   const sent = await db.emailLog.findFirst({ where: { orderId, kind: "order_confirmed", status: "SENT" } });
   if (sent) return;
   const pdf = inv ? await invoicePdf(inv).catch(() => null) : null;
+  /* sent alongside the customer's email, so neither can hold up or stop the other */
+  notifyAdmins(o, inv, pdf).catch(e => console.error("new-order alert", e.message));
   const r = await sendOrderMail("order_confirmed", o, { inv, pdf });
   if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: r.status, sendCount: { increment: ["NOT_CONFIGURED", "OFF"].includes(r.status) ? 0 : 1 }, lastError: r.error || "",
     ...(r.status === "SENT" ? { sentAt: new Date(), sentTo: o.email } : {}) } });

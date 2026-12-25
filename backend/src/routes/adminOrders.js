@@ -36,6 +36,7 @@ function orderWhere(q, { skipTab } = {}) {
 }
 const row = (o, paid) => ({
   id: o.id, number: o.number, customer: o.customerName || o.user?.name || "", email: o.email, phone: o.customerPhone || o.user?.phone || "", company: o.customerCompany,
+  codes: [...new Set(o.items.map(i => i.sku).filter(Boolean))],
   placedAt: o.placedAt, lines: o.items.length, pieces: o.items.reduce((s, i) => s + i.qty, 0), subtotal: money(o.subtotalPaise), discount: money(o.discountPaise),
   /* the stored subtotal holds the printing charge too: shown apart, so subtotal + logo = the stored subtotal (never counted twice) */
   logo: money(o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)), productSubtotal: money(o.subtotalPaise - o.items.reduce((s, i) => s + (i.logoPaise || 0), 0)),
@@ -73,10 +74,10 @@ orders.get(["/orders/export.csv", "/orders/export.xlsx"], requireAdmin("orders:r
   await logActivity(req, "orders.export", "order", "", `${os.length} orders`);
   const r2 = p => (p / 100).toFixed(2);
   await sendRows(req, res, `papyron-orders-${istKey(new Date())}`, [["order", "placed_at_ist", "customer", "company", "email", "phone", "status", "stage", "payment_method", "payment_status", "lines", "pieces",
-    "products_inr", "discount_inr", "freight_inr", "freight_pending", "gst_inr", "total_inr", "paid_inr", "outstanding_inr", "sample_prices", "invoice", "courier", "tracking", "ship_city", "ship_state", "ship_pincode", "invoice_link"],
+    "products_inr", "discount_inr", "freight_inr", "freight_pending", "gst_inr", "total_inr", "paid_inr", "outstanding_inr", "sample_prices", "invoice", "courier", "tracking", "ship_city", "ship_state", "ship_pincode", "invoice_link", "product_codes"],
     ...os.map(o => { const a = JSON.parse(o.shippingAddress), paid = pm[o.id] || 0; return [o.number, new Date(o.placedAt.getTime() + 330 * 6e4).toISOString().replace("T", " ").slice(0, 16), o.customerName || o.user.name, o.customerCompany, o.email, o.customerPhone,
       o.status, PRIMARY[o.status], o.paymentMethod, o.paymentStatus, o.items.length, o.items.reduce((s, i) => s + i.qty, 0), r2(o.subtotalPaise), r2(o.discountPaise), r2(o.shippingPaise), o.freightStatus === "PENDING" ? 1 : 0,
-      r2(gstPaiseOf(o)), r2(o.totalPaise), r2(paid), r2(Math.max(0, o.totalPaise - paid)), o.containsSample ? 1 : 0, o.invoice?.number || "", o.trackingCarrier, o.trackingNumber, a.city, a.state, a.pincode, invoiceLink(o.invoice)]; })]);
+      r2(gstPaiseOf(o)), r2(o.totalPaise), r2(paid), r2(Math.max(0, o.totalPaise - paid)), o.containsSample ? 1 : 0, o.invoice?.number || "", o.trackingCarrier, o.trackingNumber, a.city, a.state, a.pincode, invoiceLink(o.invoice), o.items.map(i => `${i.sku || i.productName} x ${i.qty}`).join("; ")]; })]);
 }));
 
 orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {

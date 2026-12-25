@@ -83,8 +83,8 @@ function Orders() {
       {!d ? <div style={{ padding: 18 }}><Skel rows={8} h={22} /></div> : <>
         <div ref={box} className="ad-tblw ad-otblw" style={{ opacity: busy ? .6 : 1, transition: "opacity .2s" }}>
           <table className="ad-tbl ad-otbl">
-            <thead><tr><Th k="number">Order ID</Th><Th k="customer">Customer Name</Th><Th k="date">Date</Th><th className="num">Qty</th><th className="num">Subtotal</th><Th k="freight" cls="num">Freight</Th><th className="num">Logo Rates</th><Th k="total" cls="num">Grand Total</Th><th>Status</th></tr></thead>
-            <tbody>{!d.orders.length ? <tr><td colSpan={9} className="ad-otbl-empty">
+            <thead><tr><Th k="number">Order ID</Th><Th k="customer">Customer Name</Th><Th k="date">Date</Th><th>Product Code</th><th className="num">Qty</th><th className="num">Subtotal</th><Th k="freight" cls="num">Freight</Th><th className="num">Logo Rates</th><Th k="total" cls="num">Grand Total</Th><th>Status</th></tr></thead>
+            <tbody>{!d.orders.length ? <tr><td colSpan={10} className="ad-otbl-empty">
               <Empty icon="orders" title="No Orders Found" action={filtered || f.tab ? <Btn kind="ghost" icon="reset" onClick={() => set({ tab: "", q: "", range: "", from: "", to: "", payment: "" })}>Clear Filters</Btn> : null}>
                 {filtered || f.tab ? "No orders match these filters." : "Orders placed on the website will appear here."}</Empty></td></tr>
               : d.orders.map(o => <Fragment key={o.id}>
@@ -93,6 +93,7 @@ function Orders() {
                 <td className="nw"><b>{o.number}</b>{o.containsSample && <small>sample prices</small>}</td>
                 <td><span className="ad-ocust">{o.customer || o.email || "—"}</span>{o.company && <small>{o.company}</small>}</td>
                 <td className="nw">{dd(o.placedAt)}<small>{tm(o.placedAt)}</small></td>
+                <td className="ad-ocodes" title={o.codes.join(", ")}>{o.codes.slice(0, 2).map(c => <span key={c}>{c}</span>)}{o.codes.length > 2 && <small>+{o.codes.length - 2} more</small>}{!o.codes.length && "—"}</td>
                 <td className="num">{num(o.pieces)}</td>
                 <td className="num">{rs(o.productSubtotal)}</td>
                 <td className="num">{o.freightPending ? <span className="ad-pill amber">To quote</span> : rs(o.freight)}</td>
@@ -100,12 +101,12 @@ function Orders() {
                 <td className="num"><b>{rs(o.total)}</b></td>
                 <td><span className="ad-stcell"><StageSelect o={o} pick={to => setChg({ o, to })} />{o.isNew && <NewBadge />}</span></td>
               </tr>
-              <tr className="ad-exp" id={`od-${o.id}`}><td colSpan={9} className="ad-exp-c" style={open === o.id ? undefined : { borderBottom: 0 }}>
+              <tr className="ad-exp" id={`od-${o.id}`}><td colSpan={10} className="ad-exp-c" style={open === o.id ? undefined : { borderBottom: 0 }}>
                 <div className={`ad-exp-in${open === o.id ? " on" : ""}`}><div>{open === o.id && <OrderDetail id={o.id} status={o.status} onChange={reload} />}</div></div>
               </td></tr>
             </Fragment>)}</tbody>
             <tfoot><tr className="ad-otot" aria-label={`Totals of ${num(t.count)} matching orders`}>
-              <th scope="row">TOTAL</th><td /><td /><td />
+              <th scope="row">TOTAL</th><td /><td /><td /><td />
               <td className="num">{rs(t.subtotal)}</td><td className="num">{rs(t.freight)}</td><td className="num">{rs(t.logo)}</td><td className="num">{rs(t.total)}</td><td />
             </tr></tfoot>
           </table>
@@ -225,7 +226,8 @@ function OrderDetail({ id, status, onChange }) {
           <Thumb src={i.image} size={54} alt="" />
           <div><b>{i.name}</b>
             <small>{[hasSize(i.size) && i.size, i.colour, i.shape, i.thickness, `${num(i.qty)} pcs`].filter(Boolean).join(" · ")}</small>
-            <small>{num(i.qty)} × {rs(i.unit)}{i.sample ? " · sample price" : ""}{i.hsn ? ` · HSN ${i.hsn}` : ""}</small></div>
+            <small>{num(i.qty)} × {rs(i.unit)}{i.sample ? " · sample price" : ""}</small>
+            {(i.sku || i.hsn) && <small>{i.sku && <>Product code: {i.sku}</>}{i.sku && i.hsn && " · "}{i.hsn && <span className="nw">HSN {i.hsn}</span>}</small>}</div>
           <div className="r"><b>{rs(i.total)}</b>{i.logo > 0 && <small>incl. logo {rs(i.logo)}</small>}{i.freight > 0 && <small>+ freight {rs(i.freight)}</small>}</div>
         </div>
         {i.customId && <ArtRow i={i} />}

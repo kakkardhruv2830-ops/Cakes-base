@@ -60,9 +60,21 @@ test("three items with every extra row still fit on one page", async () => {
 });
 for (const count of [1, 8, 9, 10, 13, 14, 15, 16, 17, 18, 19, 20, 45]) test(`${count} items: every row once, inside the page, totals on the last page`, async () => {
   const r = await read({}, { count });
-  for (let n = 1; n <= count; n++) assert.equal(r.items.filter(i => i.str === `SKU SKU-${n}`).length, 1, `row ${n}`);
+  for (let n = 1; n <= count; n++) assert.equal(r.items.filter(i => i.str === `SKU-${n}`).length, 1, `row ${n}`);
   for (const i of r.items) assert.ok(i.x >= 30 && i.right <= 565 && i.y > 20 && i.y < 838, `${i.str} is off the page`);
   assert.equal(r.at("Authorised Signatory").page, r.pages);
   const last = r.items.filter(i => i.page === r.pages), total = last.find(i => i.str === "Total Tax").y;
-  assert.ok(last.filter(i => i.str.startsWith("SKU ")).length >= 1 && last.filter(i => i.str.startsWith("SKU ")).every(i => i.y < total - 20), "rows end above the totals");
+  assert.ok(last.filter(i => i.str.startsWith("SKU-")).length >= 1 && last.filter(i => i.str.startsWith("SKU-")).every(i => i.y < total - 20), "rows end above the totals");
+});
+for (const sameState of [false, true]) test(`product code and HSN have their own columns (${sameState ? "same state" : "other state"})`, async () => {
+  const r = await read({ sameState, lines: [item(1, { sku: "CB08SQGG", hsn: "44111200" }), item(2, { sku: "PC1250KR", hsn: "48236900" })] });
+  const code = r.at("Product Code"), hsn = r.at("HSN / SAC"); assert.ok(code && hsn && code.right < hsn.x, "code column is before the HSN column");
+  for (const [c, h] of [["CB08SQGG", "44111200"], ["PC1250KR", "48236900"]]) {
+    assert.ok(r.at(c) && r.at(h), `${c} and ${h} are printed whole`); assert.equal(Math.round(r.at(c).y), Math.round(r.at(h).y)); assert.ok(r.at(c).right < r.at(h).x, "no overlap");
+  }
+  assert.doesNotMatch(r.text, /SKU/);
+});
+test("an old order's long code stays readable under the product name", async () => {
+  const r = await read({ sameState: true, lines: [item(1, { sku: "CAKE-BASE-WITH-HANDLE-10IN-GOLD" })] });
+  assert.match(r.text.replace(/\s+/g, ""), /Code:CAKE-BASE-WITH-HANDLE-10IN-GOLD/);
 });

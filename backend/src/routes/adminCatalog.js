@@ -7,6 +7,7 @@ import { z } from "zod";
 import { bad, db, h, logActivity, notFound, parse } from "../core.js";
 import { requireAdmin } from "../auth.js";
 import { productInclude, stepsFor } from "../catalog.js";
+import { productCode } from "../productCode.js";
 import { id, memUpload, paise, removeUpload, saveImage, sendCsv, sendRows } from "./adminUtil.js";
 
 export const catalog = Router();
@@ -82,7 +83,7 @@ const freight0 = z.preprocess(v => v === "" || v === undefined ? null : v, z.coe
 const optInt = z.union([z.coerce.number().int().min(1).max(1e6), z.literal(""), z.null()]).optional().transform(v => v === "" || v == null ? null : v);
 const optMoney = z.union([z.literal(""), z.null(), money0]).optional().transform(v => v === "" || v == null ? null : v); // empty first: z.coerce turns "" and null into 0
 const variantSchema = z.object({ id: z.number().int().optional(), size: z.string().trim().min(1).max(30), colour: z.string().trim().min(1).max(30),
-  sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{0,60}$/, "SKU: capital letters, digits and dashes.").optional().default(""),
+  sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{0,60}$/, "Product code: capital letters, digits and dashes.").optional().default(""),
   price: optMoney, minQty: optInt, maxQty: optInt, active: z.boolean().optional().default(true), imageUrl: z.string().max(300).optional().default(""),
   attrs: z.record(z.string().max(40), z.string().max(60)).optional().default({}), trackStock: z.boolean().optional(), initialStock: z.coerce.number().int().min(0).max(1e7).optional(), lowStockAt: z.coerce.number().int().min(0).max(1e7).optional() });
 const productSchema = z.object({
@@ -93,7 +94,7 @@ const productSchema = z.object({
   minQty: z.coerce.number().int().min(1).max(100000).default(1), maxQty: optInt, qtyIncrement: z.coerce.number().int().min(1).max(100000).default(1),
   pricesIncludeGst: z.boolean().nullable().optional(), gstRatePct: z.union([z.literal(""), z.null(), z.coerce.number().min(0).max(28)]).optional().transform(v => v === "" || v == null ? null : v),
   hsnCode: z.string().trim().regex(/^([0-9]{4,8})?$/, "HSN code: 4–8 digits.").default(""), sortOrder: z.coerce.number().int().default(0),
-  sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{0,40}$/, "SKU: capital letters, digits and dashes.").default(""), colourText: z.string().trim().max(80).default(""),
+  sku: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{0,40}$/, "Product code: capital letters, digits and dashes.").default(""), colourText: z.string().trim().max(80).default(""),
   specs: z.array(z.tuple([z.string().trim().max(60), z.string().trim().max(200)])).max(30).default([]), features: z.array(z.string().trim().max(200)).max(20).default([]), usage: z.string().max(1000).default(""),
   available: z.boolean().default(true), featured: z.boolean().default(false), bestSeller: z.boolean().default(false),
   seoTitle: z.string().trim().max(70, "SEO title: up to 70 characters.").default(""), seoDescription: z.string().trim().max(170, "SEO description: up to 170 characters.").default(""),
@@ -128,7 +129,7 @@ async function saveProduct(req, existing) {
     if (v.maxQty && v.minQty && v.maxQty < v.minQty) throw bad(`${v.size} ${v.colour}: maximum is below the minimum.`);
   }
   const keys = wanted.map(v => `${v.size}|${v.colour}`); if (new Set(keys).size !== keys.length) throw bad("Two variants have the same size and colour.");
-  const skus = wanted.map(v => v.sku).filter(Boolean); if (new Set(skus).size !== skus.length) throw bad("Each variant needs its own SKU.");
+  const skus = wanted.map(v => v.sku).filter(Boolean); if (new Set(skus).size !== skus.length) throw bad("Each variant needs its own product code.");
   if (b.priceMode === "FLAT" && b.flatPrice == null && wanted.some(v => v.active && v.price == null)) throw bad("Enter a price per piece for the product, or for every variant.", { field: "flatPrice" });
   const data = { slug, name: b.name, categoryId: b.categoryId, short: b.short, description: b.description, rangeText: b.rangeText, material: b.material, shape: b.shape,
     logoPrint: b.logoPrint, mixedColours: b.mixedColours, priceMode: b.priceMode, priceIsSample: b.priceIsSample, flatPricePaise: b.flatPrice == null ? null : paise(b.flatPrice),
@@ -155,9 +156,9 @@ async function saveProduct(req, existing) {
     for (const v of vs) if (!keys.includes(`${v.sizeLabel}|${v.colourKey}`) && v.active) await tx.productVariant.update({ where: { id: v.id }, data: { active: false } });
     for (const w of wanted) {
       const ex = vs.find(v => v.sizeLabel === w.size && v.colourKey === w.colour);
-      let sku = w.sku || ex?.sku || `${b.sku || slug}-${slugify(w.size)}-${w.colour}`.toUpperCase().slice(0, 60);
+      let sku = w.sku || ex?.sku || productCode(slug, w.size, w.colour) || `${b.sku || slug}-${slugify(w.size)}-${w.colour}`.toUpperCase().slice(0, 60);
       const clash = await tx.productVariant.findUnique({ where: { sku } });
-      if (clash && clash.id !== ex?.id) { if (w.sku) throw bad(`SKU ${sku} is already used by another product.`); sku += "-" + crypto.randomBytes(2).toString("hex").toUpperCase(); }
+      if (clash && clash.id !== ex?.id) { if (w.sku) throw bad(`Product code ${sku} is already used by another product.`); sku += "-" + crypto.randomBytes(2).toString("hex").toUpperCase(); }
       const vd = { sku, active: w.active, pricePaise: w.price == null ? null : paise(w.price), minQty: w.minQty, maxQty: w.maxQty, imageUrl: w.imageUrl || "", attrs: Object.keys(w.attrs || {}).length ? JSON.stringify(w.attrs) : "",
         ...(w.lowStockAt != null ? { lowStockAt: w.lowStockAt } : {}), ...(w.trackStock != null ? { trackStock: w.trackStock } : {}) };
       if (ex) await tx.productVariant.update({ where: { id: ex.id }, data: vd });

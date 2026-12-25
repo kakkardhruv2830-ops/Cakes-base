@@ -102,7 +102,7 @@
    "minQty": 25,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "44111200",
    "sortOrder": 0,
    "sku": "",
    "colourText": "",
@@ -237,7 +237,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-6IN-GOLD",
+     "sku": "CB06RDGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -251,7 +251,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-6IN-WHITE",
+     "sku": "CB06RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -265,7 +265,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-6IN-BLACK",
+     "sku": "CB06RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -279,7 +279,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-7IN-GOLD",
+     "sku": "CB07RDGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -293,7 +293,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-7IN-WHITE",
+     "sku": "CB07RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -307,7 +307,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-7IN-BLACK",
+     "sku": "CB07RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -321,7 +321,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-8IN-GOLD",
+     "sku": "CB08RDGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -335,7 +335,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-8IN-WHITE",
+     "sku": "CB08RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -349,7 +349,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-8IN-BLACK",
+     "sku": "CB08RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -363,7 +363,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-9IN-GOLD",
+     "sku": "CB09RDGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -377,7 +377,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-9IN-WHITE",
+     "sku": "CB09RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -391,7 +391,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-9IN-BLACK",
+     "sku": "CB09RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -405,7 +405,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-10IN-GOLD",
+     "sku": "CB10RDGG",
      "active": true,
      "trackStock": true,
      "stock": 4500,
@@ -419,7 +419,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-10IN-WHITE",
+     "sku": "CB10RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -433,7 +433,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-10IN-BLACK",
+     "sku": "CB10RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -447,7 +447,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-12IN-GOLD",
+     "sku": "CB12RDGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -461,7 +461,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-12IN-WHITE",
+     "sku": "CB12RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -475,7 +475,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-12IN-BLACK",
+     "sku": "CB12RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -489,7 +489,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-14IN-GOLD",
+     "sku": "CB14RDGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -503,7 +503,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-14IN-WHITE",
+     "sku": "CB14RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -517,7 +517,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-14IN-BLACK",
+     "sku": "CB14RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -531,7 +531,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "gold",
-     "sku": "ROUND-CAKE-BASE-16IN-GOLD",
+     "sku": "CB16RDGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -545,7 +545,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "white",
-     "sku": "ROUND-CAKE-BASE-16IN-WHITE",
+     "sku": "CB16RDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -559,7 +559,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "black",
-     "sku": "ROUND-CAKE-BASE-16IN-BLACK",
+     "sku": "CB16RDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -809,7 +809,7 @@
    "minQty": 25,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "44111200",
    "sortOrder": 1,
    "sku": "",
    "colourText": "",
@@ -936,7 +936,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-6IN-GOLD",
+     "sku": "CB06SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -950,7 +950,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-6IN-WHITE",
+     "sku": "CB06SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -964,7 +964,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-6IN-BLACK",
+     "sku": "CB06SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -978,7 +978,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-7IN-GOLD",
+     "sku": "CB07SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -992,7 +992,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-7IN-WHITE",
+     "sku": "CB07SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1006,7 +1006,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-7IN-BLACK",
+     "sku": "CB07SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1020,7 +1020,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-8IN-GOLD",
+     "sku": "CB08SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1034,7 +1034,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-8IN-WHITE",
+     "sku": "CB08SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1048,7 +1048,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-8IN-BLACK",
+     "sku": "CB08SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1062,7 +1062,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-9IN-GOLD",
+     "sku": "CB09SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1076,7 +1076,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-9IN-WHITE",
+     "sku": "CB09SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1090,7 +1090,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-9IN-BLACK",
+     "sku": "CB09SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1104,7 +1104,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-10IN-GOLD",
+     "sku": "CB10SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1118,7 +1118,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-10IN-WHITE",
+     "sku": "CB10SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1132,7 +1132,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-10IN-BLACK",
+     "sku": "CB10SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1146,7 +1146,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-12IN-GOLD",
+     "sku": "CB12SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1160,7 +1160,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-12IN-WHITE",
+     "sku": "CB12SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1174,7 +1174,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-12IN-BLACK",
+     "sku": "CB12SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1188,7 +1188,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-14IN-GOLD",
+     "sku": "CB14SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1202,7 +1202,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-14IN-WHITE",
+     "sku": "CB14SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1216,7 +1216,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-14IN-BLACK",
+     "sku": "CB14SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1230,7 +1230,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "gold",
-     "sku": "SQUARE-CAKE-BASE-16IN-GOLD",
+     "sku": "CB16SQGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1244,7 +1244,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "white",
-     "sku": "SQUARE-CAKE-BASE-16IN-WHITE",
+     "sku": "CB16SQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1258,7 +1258,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "black",
-     "sku": "SQUARE-CAKE-BASE-16IN-BLACK",
+     "sku": "CB16SQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1508,7 +1508,7 @@
    "minQty": 25,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "44111200",
    "sortOrder": 2,
    "sku": "",
    "colourText": "",
@@ -1635,7 +1635,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-6IN-GOLD",
+     "sku": "CB06THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1649,7 +1649,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-6IN-WHITE",
+     "sku": "CB06THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1663,7 +1663,7 @@
     {
      "sizeLabel": "6\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-6IN-BLACK",
+     "sku": "CB06THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1677,7 +1677,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-7IN-GOLD",
+     "sku": "CB07THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1691,7 +1691,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-7IN-WHITE",
+     "sku": "CB07THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1705,7 +1705,7 @@
     {
      "sizeLabel": "7\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-7IN-BLACK",
+     "sku": "CB07THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1719,7 +1719,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-8IN-GOLD",
+     "sku": "CB08THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1733,7 +1733,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-8IN-WHITE",
+     "sku": "CB08THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1747,7 +1747,7 @@
     {
      "sizeLabel": "8\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-8IN-BLACK",
+     "sku": "CB08THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1761,7 +1761,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-9IN-GOLD",
+     "sku": "CB09THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1775,7 +1775,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-9IN-WHITE",
+     "sku": "CB09THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1789,7 +1789,7 @@
     {
      "sizeLabel": "9\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-9IN-BLACK",
+     "sku": "CB09THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1803,7 +1803,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-10IN-GOLD",
+     "sku": "CB10THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1817,7 +1817,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-10IN-WHITE",
+     "sku": "CB10THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1831,7 +1831,7 @@
     {
      "sizeLabel": "10\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-10IN-BLACK",
+     "sku": "CB10THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1845,7 +1845,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-12IN-GOLD",
+     "sku": "CB12THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1859,7 +1859,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-12IN-WHITE",
+     "sku": "CB12THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1873,7 +1873,7 @@
     {
      "sizeLabel": "12\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-12IN-BLACK",
+     "sku": "CB12THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1887,7 +1887,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-14IN-GOLD",
+     "sku": "CB14THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1901,7 +1901,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-14IN-WHITE",
+     "sku": "CB14THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1915,7 +1915,7 @@
     {
      "sizeLabel": "14\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-14IN-BLACK",
+     "sku": "CB14THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1929,7 +1929,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "gold",
-     "sku": "CAKE-BASE-WITH-HANDLE-16IN-GOLD",
+     "sku": "CB16THGG",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1943,7 +1943,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "white",
-     "sku": "CAKE-BASE-WITH-HANDLE-16IN-WHITE",
+     "sku": "CB16THWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -1957,7 +1957,7 @@
     {
      "sizeLabel": "16\"",
      "colourKey": "black",
-     "sku": "CAKE-BASE-WITH-HANDLE-16IN-BLACK",
+     "sku": "CB16THBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2207,7 +2207,7 @@
    "minQty": 2000,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "44111200",
    "sortOrder": 3,
    "sku": "",
    "colourText": "",
@@ -2299,7 +2299,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "gold",
-     "sku": "RECTANGLE-PASTRY-BASE-GOLD",
+     "sku": "PBRTGM",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2313,7 +2313,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "white",
-     "sku": "RECTANGLE-PASTRY-BASE-WHITE",
+     "sku": "PBRTWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2327,7 +2327,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "black",
-     "sku": "RECTANGLE-PASTRY-BASE-BLACK",
+     "sku": "PBRTBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2412,7 +2412,7 @@
    "minQty": 2000,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "44111200",
    "sortOrder": 4,
    "sku": "",
    "colourText": "",
@@ -2488,7 +2488,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "gold",
-     "sku": "SQUARE-PASTRY-BASE-GOLD",
+     "sku": "PBSQGM",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2502,7 +2502,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "white",
-     "sku": "SQUARE-PASTRY-BASE-WHITE",
+     "sku": "PBSQWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2516,7 +2516,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "black",
-     "sku": "SQUARE-PASTRY-BASE-BLACK",
+     "sku": "PBSQBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2601,7 +2601,7 @@
    "minQty": 1500,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "44111200",
    "sortOrder": 5,
    "sku": "",
    "colourText": "",
@@ -2693,7 +2693,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "gold",
-     "sku": "ROUND-PASTRY-BASE-GOLD",
+     "sku": "PBRDGM",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2707,7 +2707,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "white",
-     "sku": "ROUND-PASTRY-BASE-WHITE",
+     "sku": "PBRDWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2721,7 +2721,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "black",
-     "sku": "ROUND-PASTRY-BASE-BLACK",
+     "sku": "PBRDBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2806,7 +2806,7 @@
    "minQty": 2000,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "44111200",
    "sortOrder": 6,
    "sku": "",
    "colourText": "",
@@ -2882,7 +2882,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "gold",
-     "sku": "TRIANGLE-PASTRY-BASE-GOLD",
+     "sku": "PBTRGM",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2896,7 +2896,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "white",
-     "sku": "TRIANGLE-PASTRY-BASE-WHITE",
+     "sku": "PBTRWH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2910,7 +2910,7 @@
     {
      "sizeLabel": "One size",
      "colourKey": "black",
-     "sku": "TRIANGLE-PASTRY-BASE-BLACK",
+     "sku": "PBTRBK",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -2995,7 +2995,7 @@
    "minQty": 5,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "48239090",
    "sortOrder": 7,
    "sku": "",
    "colourText": "",
@@ -3127,7 +3127,7 @@
     {
      "sizeLabel": "20 cm",
      "colourKey": "mixed",
-     "sku": "CAKE-DRUM-BOARD-20-CM-MIXED",
+     "sku": "DB20WHRD",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3141,7 +3141,7 @@
     {
      "sizeLabel": "25 cm",
      "colourKey": "mixed",
-     "sku": "CAKE-DRUM-BOARD-25-CM-MIXED",
+     "sku": "DB25WHRD",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3155,7 +3155,7 @@
     {
      "sizeLabel": "30 cm",
      "colourKey": "mixed",
-     "sku": "CAKE-DRUM-BOARD-30-CM-MIXED",
+     "sku": "DB30WHRD",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3169,7 +3169,7 @@
     {
      "sizeLabel": "35 cm",
      "colourKey": "mixed",
-     "sku": "CAKE-DRUM-BOARD-35-CM-MIXED",
+     "sku": "DB35WHRD",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3183,7 +3183,7 @@
     {
      "sizeLabel": "40 cm",
      "colourKey": "mixed",
-     "sku": "CAKE-DRUM-BOARD-40-CM-MIXED",
+     "sku": "DB40WHRD",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3307,7 +3307,7 @@
    "minQty": 50,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "48236900",
    "sortOrder": 8,
    "sku": "",
    "colourText": "",
@@ -3372,7 +3372,7 @@
     {
      "sizeLabel": "750 ml",
      "colourKey": "kraft",
-     "sku": "KRAFT-PAPER-CONTAINER-750-ML-KRAFT",
+     "sku": "PC750KR",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3386,7 +3386,7 @@
     {
      "sizeLabel": "1250 ml",
      "colourKey": "kraft",
-     "sku": "KRAFT-PAPER-CONTAINER-1250-ML-KRAFT",
+     "sku": "PC1250KR",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3474,7 +3474,7 @@
    "minQty": 50,
    "pricesIncludeGst": true,
    "gstRatePct": 18,
-   "hsnCode": "",
+   "hsnCode": "48236900",
    "sortOrder": 9,
    "sku": "",
    "colourText": "",
@@ -3632,7 +3632,7 @@
     {
      "sizeLabel": "250 ml",
      "colourKey": "white",
-     "sku": "WHITE-PAPER-CONTAINER-250-ML-WHITE",
+     "sku": "PC250WH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3646,7 +3646,7 @@
     {
      "sizeLabel": "350 ml",
      "colourKey": "white",
-     "sku": "WHITE-PAPER-CONTAINER-350-ML-WHITE",
+     "sku": "PC350WH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3660,7 +3660,7 @@
     {
      "sizeLabel": "500 ml",
      "colourKey": "white",
-     "sku": "WHITE-PAPER-CONTAINER-500-ML-WHITE",
+     "sku": "PC500WH",
      "active": true,
      "trackStock": true,
      "stock": 5000,
@@ -3674,7 +3674,7 @@
     {
      "sizeLabel": "750 ml",
      "colourKey": "white",
-     "sku": "WHITE-PAPER-CONTAINER-750-ML-WHITE",
+     "sku": "PC750WH",
      "active": true,
      "trackStock": true,
      "stock": 5000,

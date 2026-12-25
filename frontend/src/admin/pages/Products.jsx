@@ -24,7 +24,7 @@ export function Products() {
       {can("products:write") && <L to="/inventory/products/new" className="ad-btn"><Ico n="plus" s={18} />Add Product</L>}
     </PageHead>
     <div className="ad-tools">
-      <Search value={q} onChange={setQ} placeholder="Search name, colour or SKU" />
+      <Search value={q} onChange={setQ} placeholder="Search name, colour or product code" />
       <select aria-label="Category" value={cat} onChange={e => setCat(e.target.value)}><option value="">All categories</option>{cats?.categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <select aria-label="Status" value={st} onChange={e => setSt(e.target.value)}><option value="">Published &amp; drafts</option><option value="PUBLISHED">Published</option><option value="DRAFT">Drafts</option><option value="ARCHIVED">Archived</option></select>
     </div>
@@ -181,7 +181,7 @@ function Basic({ f, set, inp, errs, cats, cat, id, pending, setPending, reloadIm
       <Field label="Product name" req error={errs.name}><input {...inp("name")} maxLength={120} placeholder="e.g. Round Cake Base" /></Field>
       <div className="ad-row">
         <Field label="Category" req error={errs.categoryId}><select {...inp("categoryId")}><option value="">Choose a category</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-        <Field label="Product SKU" error={errs.sku} hint="Variant SKUs are made from this."><input {...inp("sku")} onChange={e => set("sku", e.target.value.toUpperCase())} maxLength={40} placeholder="e.g. RCB" /></Field>
+        <Field label="Product code (main)" error={errs.sku} hint="Used to make codes for new products. Products on the approved list get theirs automatically."><input {...inp("sku")} onChange={e => set("sku", e.target.value.toUpperCase())} maxLength={40} placeholder="e.g. RCB" /></Field>
       </div>
       <Field label="Web address (slug)" error={errs.slug} hint={`Shown as …/#/product/${f.slug || slugAuto || "name"}${id ? ". Changing it breaks old links." : ""}`}><input {...inp("slug")} onChange={e => set("slug", e.target.value.toLowerCase())} placeholder={slugAuto} maxLength={80} /></Field>
       <Field label="Short description" hint={`${f.short.length}/200 · shown on product cards`}><input {...inp("short")} maxLength={200} /></Field>
@@ -334,13 +334,13 @@ function Variants({ f, set, inp, errs, colours, variantRows, setVar }) {
         <Field label="HSN code" error={errs.hsnCode}><input inputMode="numeric" {...inp("hsnCode")} maxLength={8} /></Field>
       </div>
     </Sec>
-    <Sec title="Variants" sub="One row per size and colour. Each variant gets its own SKU; price, minimum and maximum are optional overrides.">
+    <Sec title="Variants" sub="One row per size and colour. Each variant gets its own product code; price, minimum and maximum are optional overrides.">
       {!variantRows.length ? <p className="ad-muted">Add sizes and colours to create variants.</p> : <div className="ad-tblw"><table className="ad-tbl ad-vtbl">
-        <thead><tr><th>On</th><th>Variant</th><th>SKU</th>{f.priceMode === "FLAT" && <th>Price ₹</th>}<th>Min</th><th>Max</th><th>Photo</th></tr></thead>
+        <thead><tr><th>On</th><th>Variant</th><th>Product code</th>{f.priceMode === "FLAT" && <th>Price ₹</th>}<th>Min</th><th>Max</th><th>Photo</th></tr></thead>
         <tbody>{variantRows.map(v => <tr key={keyOf(v.size, v.colour)} style={{ opacity: v.active === false ? .55 : 1 }}>
           <td><Toggle small on={v.active !== false} label={`${v.size} ${cname(v.colour)} on sale`} onChange={x => setVar(v, "active", x)} /></td>
           <td className="nw"><b>{v.size}</b> · {cname(v.colour)}{v.isNew && <small>new</small>}</td>
-          <td><input className="w-s" value={v.sku || ""} placeholder="Auto" onChange={e => setVar(v, "sku", e.target.value.toUpperCase())} aria-label="SKU" /></td>
+          <td><input className="w-s" value={v.sku || ""} placeholder="Auto" onChange={e => setVar(v, "sku", e.target.value.toUpperCase())} aria-label="Product code" /></td>
           {f.priceMode === "FLAT" && <td><input className="w-xs" type="number" min="0" step="0.01" value={v.price} placeholder={f.flatPrice || "—"} onChange={e => setVar(v, "price", e.target.value)} aria-label="Price override" /></td>}
           <td><input className="w-xs" type="number" min="1" value={v.minQty} placeholder={String(f.minQty || 1)} onChange={e => setVar(v, "minQty", e.target.value)} aria-label="Minimum override" /></td>
           <td><input className="w-xs" type="number" min="1" value={v.maxQty} placeholder={f.maxQty || "—"} onChange={e => setVar(v, "maxQty", e.target.value)} aria-label="Maximum override" /></td>
@@ -356,7 +356,7 @@ function InvShip({ f, inp, variantRows, setVar, set }) {
       <label className="ad-check"><Toggle on={f.available} onChange={v => set("available", v)} label="Available to order" /> Available to order on the website</label>
       {!variantRows.length ? <p className="ad-muted">Add sizes and colours first.</p> : <div className="ad-tblw"><table className="ad-tbl ad-vtbl">
         <thead><tr><th>Variant</th><th>Track</th><th className="num">Stock</th><th className="num">Reserved</th><th>Low at</th></tr></thead>
-        <tbody>{variantRows.map(v => <tr key={keyOf(v.size, v.colour)}><td className="nw"><b>{v.size}</b> · {cname(v.colour)}<small>{v.sku || "SKU on save"}</small></td>
+        <tbody>{variantRows.map(v => <tr key={keyOf(v.size, v.colour)}><td className="nw"><b>{v.size}</b> · {cname(v.colour)}<small>{v.sku || "Code on save"}</small></td>
           {v.isNew ? <><td><Toggle small on={!!v.trackStock || +v.initialStock > 0} label="Track stock" onChange={x => setVar(v, "trackStock", x)} /></td>
             <td><input className="w-xs" type="number" min="0" inputMode="numeric" placeholder="Opening" value={v.initialStock ?? ""} onChange={e => setVar(v, "initialStock", e.target.value)} aria-label="Opening stock" /></td><td className="num">—</td>
             <td><input className="w-xs" type="number" min="0" value={v.lowStockAt ?? 100} onChange={e => setVar(v, "lowStockAt", e.target.value)} aria-label="Low-stock level" /></td></>

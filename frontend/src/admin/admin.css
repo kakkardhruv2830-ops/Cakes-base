@@ -758,11 +758,13 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
 /* ---------- Orders (approved design, 21 Dec 2026): 9 columns on every width (scrolls sideways on phones),
    a totals row that stays at the bottom of the table area, rows that open their details underneath ---------- */
 .ad-otblw { max-height: max(420px, calc(100vh - 250px)); overflow: auto; overscroll-behavior: contain; }
-.ad-otbl { min-width: 860px; border-collapse: separate; border-spacing: 0; }
+.ad-otbl { min-width: 950px; border-collapse: separate; border-spacing: 0; }
 .ad-otbl thead th { position: sticky; top: 0; z-index: 2; background: var(--card); box-shadow: inset 0 -1px 0 var(--line); }
 .ad-otbl tbody tr.ad-orow:hover > td { background: var(--sage); }
 .ad-otbl tbody tr.ad-orow:focus-visible { outline: none; }
 .ad-otbl tbody tr.ad-orow:focus-visible > td { box-shadow: inset 0 2px 0 var(--g), inset 0 -2px 0 var(--g); }
+.ad-otbl .ad-ocodes { min-width: 92px; max-width: 130px; }
+.ad-otbl .ad-ocodes span { display: block; overflow-wrap: anywhere; line-height: 1.35; }
 .ad-otbl .ad-ocust { font-weight: 600; color: var(--ink); }
 .ad-otbl td.num, .ad-otbl th.num { white-space: nowrap; }
 .ad-otbl tfoot .ad-otot > * { position: sticky; bottom: 0; z-index: 2; background: #e9efdf; border-top: 2px solid var(--g); font-weight: 750; color: var(--sb, var(--ink));
