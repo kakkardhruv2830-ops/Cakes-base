@@ -18,35 +18,8 @@
 .au-intro{display:none;text-align:center}
 .au-side{display:grid;justify-items:center;align-content:start;gap:16px;min-width:0}
 
-/* ---------- product composition (follows the approved mockup) ---------- */
-.au-scene{position:relative;width:clamp(264px,80vw,340px);aspect-ratio:10/6.6;margin:0 auto;isolation:isolate}
-.au-p{position:absolute;height:auto;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none;
-  filter:drop-shadow(0 12px 14px rgba(74,56,30,.18)) drop-shadow(0 2px 3px rgba(74,56,30,.16))}
-/* back row, standing */
-.s-drum{left:8%;bottom:31%;width:35%;z-index:1}
-.s-rbk{left:28%;bottom:33%;width:32%;z-index:2}
-.s-sqg{left:52%;bottom:38%;width:34%;z-index:1}
-/* containers on the stone blocks: kraft on the right block, white on the left block in front */
-.s-kraft{left:48%;bottom:31%;width:30%;z-index:5}
-.s-white{left:13%;bottom:22%;width:29%;z-index:7}
-/* front, lying flat */
-.s-pastry{left:-1%;bottom:0;width:30%;z-index:9}
-.s-pwhite{left:31%;bottom:-1%;width:17%;z-index:9}
-.s-rgf{left:59%;bottom:2%;width:32%;z-index:8}
-.au-sprig{position:absolute;right:1%;bottom:17%;width:13%;z-index:8;transform:rotate(-8deg);filter:drop-shadow(0 4px 4px rgba(60,80,30,.18))}
-/* cream stone blocks (pure CSS, so nothing is painted onto a product) */
-.au-stone{position:absolute;display:block;border-radius:3px 3px 5px 5px;
-  background:
-    radial-gradient(70% 60% at 25% 20%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),
-    linear-gradient(110deg,rgba(196,184,163,0) 38%,rgba(196,184,163,.32) 44%,rgba(196,184,163,0) 50%),
-    linear-gradient(180deg,#efe6d6 0%,#e0d3bd 100%);
-  box-shadow:0 18px 26px -14px rgba(92,72,42,.4),inset 0 -1px 0 rgba(150,128,96,.25)}
-.au-stone::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:34%;border-radius:3px 3px 0 0;
-  background:linear-gradient(180deg,#fbf7ef,#f0e8da);transform-origin:bottom;transform:skewX(-14deg) translateX(4%)}
-.st-a{left:0;bottom:12%;width:50%;height:14%;z-index:6}
-.st-b{left:42%;bottom:21%;width:45%;height:13%;z-index:4}
-.st-c{left:-8%;bottom:-2%;width:116%;height:14%;z-index:3;border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(120,92,52,.18),rgba(120,92,52,0) 70%);box-shadow:none}
-.st-c::before{display:none}
+/* ---------- product picture (owner, 26 Dec 2026) ---------- */
+.au-scene{display:block;width:clamp(264px,88vw,400px);height:auto;margin:6px auto 10px;user-select:none;-webkit-user-drag:none}
 
 /* ---------- card ---------- */
 .au-card{width:100%;max-width:520px;display:grid;justify-items:stretch;text-align:center;
@@ -125,7 +98,7 @@
 /* ---------- tablet ---------- */
 @media (min-width:600px){
   .au-card{padding:28px 32px 24px}
-  .au-scene{width:min(460px,70vw)}
+  .au-scene{width:min(560px,76vw)}
 }
 @media (min-width:768px){
   .au{padding:24px 0 34px}
@@ -165,7 +138,7 @@
 .adp-tags i{font-style:normal;margin:0 .45em;color:#b8ad98}
 .adp-tags span{white-space:nowrap}
 @media (max-width:399px){.adp-tags{letter-spacing:.12em;font-size:10.5px}}
-.adp-show .au-scene{width:clamp(200px,56vw,260px)}
+.adp-show .au-scene{width:clamp(240px,80vw,330px)}
 .adp-card{width:100%;max-width:520px;justify-self:center;background:var(--card);border:1px solid var(--edge);border-radius:22px;padding:22px 18px 18px;
   box-shadow:0 22px 50px -34px rgba(70,52,26,.42),0 2px 6px -3px rgba(70,52,26,.12);animation:au-card .55s var(--ease) both;display:grid;text-align:center}
 .adp-shield{justify-self:center;color:var(--g)}
@@ -194,7 +167,7 @@
 .adp-btn:disabled{opacity:.62;cursor:not-allowed}
 .adp-wait{display:grid;place-items:center;min-height:100svh;margin:0;color:var(--ink-2)}
 .adp-note{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--edge);font-size:14px;color:var(--ink-2)}
-@media (min-width:600px){.adp-card{padding:30px 36px 24px}.adp-show .au-scene{width:min(340px,60vw)}}
+@media (min-width:600px){.adp-card{padding:30px 36px 24px}.adp-show .au-scene{width:min(440px,64vw)}}
 @media (min-width:1000px){
   .adp{display:grid;align-items:center;padding:32px 0}
   .adp-grid{grid-template-columns:55fr 45fr;align-items:center;gap:clamp(16px,3vw,48px);padding:0 var(--pad)}
@@ -206,7 +179,7 @@
   .adp-show h2{font-size:clamp(26px,2.13vw,32px)}
   .adp-show h2 span{display:block}
   .adp-tags{font-size:13.5px;margin:12px 0 8px}
-  .adp-show .au-scene{width:min(100%,640px)}
+  .adp-show .au-scene{width:min(100%,760px)}
   .adp-card{grid-column:2;grid-row:2;padding:34px 44px 26px;max-width:540px}
   .adp-card h1{font-size:clamp(24.5px,1.91vw,28px)}
 }
