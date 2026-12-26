@@ -12,7 +12,7 @@
 // Prices, stock and freight are recalculated on the server at every stage; the browser only sends
 // product ids, sizes, colours and quantities.
 import crypto from "node:crypto";
-import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees, transact } from "./core.js";
+import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees, stockChanged, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { freightFor, roundOffOf, roundTotal, withFreight } from "./freight.js";
 import { ZONES } from "./zones.js";
@@ -226,6 +226,7 @@ async function createCodOrder(user, cs) {
     const short = [];
     for (const l of items) {
       if (!l.trackStock || !l.variantId) continue;
+      stockChanged(tx);
       const n = await tx.$executeRaw`UPDATE ProductVariant SET reserved = reserved + ${l.qty} WHERE id = ${l.variantId} AND trackStock = true AND stock - reserved >= ${l.qty}`;
       if (!n) short.push(`${l.name}${spSize(l.size)}`); l._reserved = !!n;
     }
@@ -370,6 +371,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
       const short = [];
       for (const l of items) {
         if (!l.trackStock || !l.variantId) continue;
+        stockChanged(tx);
         const n = await tx.$executeRaw`UPDATE ProductVariant SET reserved = reserved + ${l.qty} WHERE id = ${l.variantId} AND trackStock = true AND stock - reserved >= ${l.qty}`;
         if (!n) short.push(`${l.name}${spSize(l.size)}`); l._reserved = !!n;
       }

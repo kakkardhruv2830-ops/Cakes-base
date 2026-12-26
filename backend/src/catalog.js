@@ -2,6 +2,7 @@
 // The frontend never receives a price list: it gets quantity steps and asks /api/price for
 // the cost of the size and quantity the customer picked.
 import { db } from "./core.js";
+import { cached } from "./cache.js";
 
 export const productInclude = {
   category: true,
@@ -93,6 +94,14 @@ export function publicProduct(p) {
 export async function publishedProducts() {
   return db.product.findMany({ where: { status: "PUBLISHED", category: { active: true } }, include: productInclude, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
 }
+/* the same, from memory: for showing only. Carts and orders are always checked against the database (quoteItems). */
+export const shownProducts = () => cached("products", publishedProducts);
+/* everything the shop needs to start, as ready-made JSON */
+export const catalogJson = () => cached("catalog", async () => {
+  const [prods, cats, colours] = await Promise.all([publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
+  return JSON.stringify({ products: prods.map(publicProduct), categories: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ name: c.name, label: c.label })),
+    colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
+});
 
 /* price a list of {id(slug), size, colour, qty, custom} — used by the cart and by checkout.
    Returns lines (with error per line) and totals in paise. */

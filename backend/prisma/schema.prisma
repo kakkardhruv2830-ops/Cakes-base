@@ -500,6 +500,13 @@ model Counter {
   value Int    @default(0)
 }
 
+/// raised by every change that visitors can see (src/cache.js)
+model CacheState {
+  name      String   @id
+  version   Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
 model Setting {
   key       String   @id
   value     String   @db.LongText // JSON

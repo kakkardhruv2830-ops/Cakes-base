@@ -9,7 +9,7 @@
 // Money (whole paise): total = subtotal − discount + freight + GST added on top of prices that
 // exclude GST. Every later change to the money is an OrderAdjustment row (who, when, before, after).
 // Paid orders and orders with an issued invoice are never silently re-priced.
-import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees, lockOrder, transact } from "./core.js";
+import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees, lockOrder, stockChanged, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { foldFreight, freightFor, roundOffOf, roundTotal } from "./freight.js";
 import { esc, layout, sendMail } from "./mail.js";
@@ -63,6 +63,7 @@ export async function placeOrder(user, body) {
       const v = l._l.variant;
       if (!v.trackStock) continue;
       /* reserve only while stock − reserved covers it (guarded update: never oversells under concurrency) */
+      stockChanged(tx);
       const n = await tx.$executeRaw`UPDATE ProductVariant SET reserved = reserved + ${l.qty} WHERE id = ${v.id} AND trackStock = true AND stock - reserved >= ${l.qty}`;
       if (!n) throw new HttpError(409, `${l.name}${spSize(l.size)} just went out of stock.`);
     }
@@ -106,6 +107,7 @@ async function reservations(tx, orderId) {
 /* cancelled: give back what the order holds (once) */
 export async function releaseStock(tx, order, adminId) {
   if (order.stockReleasedAt) return;
+  stockChanged(tx);
   if (order.stockMode === "DEDUCTED") {
     const txs = await tx.inventoryTransaction.findMany({ where: { orderId: order.id, reason: "ORDER" } });
     for (const t of txs) {
@@ -125,6 +127,7 @@ export async function releaseStock(tx, order, adminId) {
 /* dispatched: take reserved pieces off the physical stock (exactly once) */
 async function deductStock(tx, order, adminId) {
   if (order.stockMode !== "RESERVED" || order.stockDeductedAt) return;
+  stockChanged(tx);
   for (const r of await reservations(tx, order.id)) {
     const n = await tx.$executeRaw`UPDATE ProductVariant SET stock = stock - ${r.qty}, reserved = GREATEST(0, reserved - ${r.qty}) WHERE id = ${r.variantId} AND stock >= ${r.qty}`;
     if (!n) throw new HttpError(409, "Not enough physical stock to dispatch this order. Check the stock count first.");

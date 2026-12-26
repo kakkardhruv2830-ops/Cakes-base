@@ -2,6 +2,7 @@
 import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
 import path from "node:path";
+import { changed } from "./cache.js";
 
 /* the stored invoice PDF is large: it is never read along with an order or a list, only by invoicePdf() */
 export const db = new PrismaClient({ omit: { invoice: { pdf: true } }, log: [{ emit: "event", level: "query" }] });
@@ -12,10 +13,14 @@ if (SLOW) db.$on("query", e => { if (e.duration >= SLOW) console.warn(`slow quer
    locks less. When two requests block each other MySQL cancels one; that one is simply run again.
    work = async tx => …, or () => [queries] for a plain batch. It may run more than once: no emails or files inside. */
 const clash = e => e?.code === "P2034" || ["1213", "1205"].includes(String(e?.meta?.code)) || /deadlock|write conflict/i.test(e?.message || "");
+const stock = new WeakSet();
+/* call inside a transaction that changes stock: visitors see the new number as soon as it is saved */
+export const stockChanged = tx => stock.add(tx);
 export async function transact(work, client = db) {
   const o = { isolationLevel: "ReadCommitted" };
+  let last;
   for (let i = 0; ; i++) {
-    try { return await (work.length ? client.$transaction(work, { ...o, timeout: 20e3, maxWait: 15e3 }) : client.$transaction(work(), o)); }
+    try { const r = await (work.length ? client.$transaction(tx => { last = tx; return work(tx); }, { ...o, timeout: 20e3, maxWait: 15e3 }) : client.$transaction(work(), o)); if (last && stock.has(last)) await changed(); return r; }
     catch (e) { if (i >= 5 || !clash(e)) throw e; await new Promise(r => setTimeout(r, 25 * 2 ** i + Math.random() * 50)); }
   }
 }

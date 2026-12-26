@@ -15,6 +15,7 @@ import { reloadMail } from "./mail.js";
 import { restoreImages } from "./settingImages.js";
 import { listenOn, trustProxy } from "./hosting.js";
 import { purgeSessions, runJobs } from "./jobs.js";
+import { changesShow } from "./cache.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
 import { customize, customizeAdmin } from "./routes/customize.js";
 import { expireCheckouts } from "./checkout.js";
@@ -47,6 +48,7 @@ app.use("/api", (req, res, next) => {
 });
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.use("/api/admin", changesShow);
 app.use("/api/admin", customizeAdmin);
 app.use("/api/admin", admin);
 app.use("/api/payments", payments);

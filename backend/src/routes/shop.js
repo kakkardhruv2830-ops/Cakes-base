@@ -3,7 +3,8 @@ import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, notFound, parse, transact } from "../core.js";
-import { MAX_QTY, priceLine, productInclude, publicProduct, publishedProducts, quoteItems, stripPrivate } from "../catalog.js";
+import { cached, sendPublic } from "../cache.js";
+import { catalogJson, MAX_QTY, priceLine, productInclude, quoteItems, shownProducts, stripPrivate } from "../catalog.js";
 import { deliveryEstimate } from "../checkout.js";
 import { ADMIN_ROLES, endSession, loadCustomer, publicUser, requireCustomer, startSession } from "../auth.js";
 import { checkOtp, requestOtp } from "../otp.js";
@@ -19,6 +20,10 @@ import { shippingSettings } from "../settings.js";
 import { publicSite } from "../settings.js";
 
 export const shop = Router();
+/* the same for everybody, so answered before the customer is looked up */
+shop.get("/catalog", h(async (_req, res) => { sendPublic(res, await catalogJson()); }));
+/* public business details, theme and shipping rules (no secrets) */
+shop.get("/site", h(async (_req, res) => { sendPublic(res, await cached("site", async () => JSON.stringify(await publicSite()))); }));
 shop.use(loadCustomer);
 
 
@@ -27,20 +32,13 @@ const item = z.object({ id: z.string().max(100), size: z.string().max(40), colou
 const items = z.array(item).max(100);
 
 // ---------- catalogue ----------
-shop.get("/catalog", h(async (_req, res) => {
-  const [prods, cats, colours] = await Promise.all([publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
-  res.set("Cache-Control", "no-store");
-  res.json({ products: prods.map(publicProduct), categories: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ name: c.name, label: c.label })),
-    colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
-}));
-
 /* cost of one size + quantity — the only way the site learns a price */
 shop.get("/price", h(async (req, res) => {
-  const p = await db.product.findUnique({ where: { slug: String(req.query.id || "") }, include: productInclude });
+  const slug = String(req.query.id || ""), p = (await shownProducts()).find(x => x.slug === slug) || await db.product.findUnique({ where: { slug }, include: productInclude });
   try {
     const l = priceLine(p, String(req.query.size || ""), String(req.query.colour || (p?.mixedColours ? "mixed" : p?.colours[0]?.colourKey) || ""), Number(req.query.qty), req.query.custom === "1");
     /* with the customer's delivery zone (from their pincode) the price includes delivery (owner, 21 Dec 2026) */
-    const zone = String(req.query.zone || ""), byZone = ZONES[zone] && (await shippingSettings()).mode === "ZONE";
+    const zone = String(req.query.zone || ""), byZone = ZONES[zone] && (await cached("shipping", shippingSettings)).mode === "ZONE";
     const f = byZone ? lineFreight(p, l.variant.sizeLabel, l.qty, zone) : null;
     const total = l.lineTotalPaise + (f || 0);
     res.json({ unit: Math.round(total / l.qty) / 100, total: total / 100, sample: p.priceIsSample, gstIncl: p.pricesIncludeGst,
@@ -65,9 +63,6 @@ shop.get("/zone", h(async (req, res) => {
   const zone = zoneOf({ state: st }, (await shippingSettings()).ncrCities);
   res.json({ state: st, zone, zoneName: ZONES[zone].name });
 }));
-
-/* public business details, theme and shipping rules (no secrets) */
-shop.get("/site", h(async (_req, res) => { res.set("Cache-Control", "no-store"); res.json(await publicSite()); }));
 
 shop.post("/cart/quote", h(async (req, res) => {
   const b = parse(z.object({ items, zone: z.string().max(10).optional(), state: z.string().trim().max(80).optional(), city: z.string().trim().max(80).optional() }), req.body);
