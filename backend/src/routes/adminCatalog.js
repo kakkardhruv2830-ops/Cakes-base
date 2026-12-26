@@ -8,6 +8,7 @@ import { bad, db, h, logActivity, notFound, parse, transact } from "../core.js";
 import { requireAdmin } from "../auth.js";
 import { productInclude, stepsFor } from "../catalog.js";
 import { productCode } from "../productCode.js";
+import { forgetPhoto, photosSoon } from "../photos.js";
 import { id, memUpload, paise, removeUpload, saveImage, sendCsv, sendRows } from "./adminUtil.js";
 
 export const catalog = Router();
@@ -219,14 +220,16 @@ catalog.post("/products/:id/images", requireAdmin("products:write"), memUpload(1
   if (p.images.length + req.files.length > MAX_PHOTOS) throw bad(`A product can have up to ${MAX_PHOTOS} photos.`);
   const alts = [].concat(req.body.alt || []), colourKey = String(req.body.colourKey || "");
   let order = Math.max(99, ...p.images.map(i => i.sortOrder)), first = !p.images.some(i => i.colourKey);
+  const added = [];
   for (const [k, f] of req.files.entries()) {
-    const url = await saveImage(f.buffer, "photo");
+    const url = await saveImage(f.buffer, "photo"); added.push(url);
     /* the first photo of a product without a primary photo becomes the primary one */
     const ck = colourKey || (first && k === 0 ? (p.mixedColours ? "mixed" : p.colours[0]?.colourKey || "") : "");
     /* becomes the colour's main photo; the colour's other photos stay with it, further down */
     if (ck) await db.productImage.updateMany({ where: { productId: p.id }, data: { sortOrder: { increment: 1 } } });
     await db.productImage.create({ data: { productId: p.id, url, colourKey: ck, alt: String(alts[k] || "").slice(0, 160), caption: String(req.body.caption || "").slice(0, 120), sortOrder: ck ? 0 : ++order } });
   }
+  photosSoon(added);
   await logActivity(req, "product.images_upload", "product", p.id, `${req.files.length} photo(s)`);
   res.status(201).json({ images: (await db.productImage.findMany({ where: { productId: p.id }, orderBy: { sortOrder: "asc" } })) });
 }));
@@ -250,7 +253,7 @@ catalog.delete("/images/:id", requireAdmin("products:write"), h(async (req, res)
   const img = await db.productImage.findUnique({ where: { id: id(req) } }); if (!img) throw notFound();
   await db.productImage.delete({ where: { id: img.id } });
   /* uploaded files go with their record; the original catalogue photos (bare names) live in the frontend and are never touched */
-  removeUpload(img.url);
+  if (await forgetPhoto(img.url)) removeUpload(img.url);
   await logActivity(req, "product.image_delete", "product", img.productId, img.url); res.json({ ok: true });
 }));
 

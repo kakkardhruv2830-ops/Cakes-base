@@ -6,6 +6,7 @@ import ExcelJS from "exceljs";
 import path from "node:path";
 import { mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { bad, DATA_DIR, notFound } from "../core.js";
+import { keepOriginal } from "../photos.js";
 
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -62,14 +63,15 @@ export const memUpload = (files = 10) => multer({ storage: multer.memoryStorage(
 const name = ext => crypto.randomBytes(12).toString("hex") + ext;
 /* kind: photo (webp ≤1600px) | logo (png ≤800px, keeps transparency; PDF-friendly) | favicon (png 64px square) | signature (png ≤600px) */
 export async function saveImage(buf, kind = "photo") {
-  let img;
-  try { img = sharp(buf, { failOn: "error" }); const m = await img.metadata(); if (!m.width || !m.height) throw new Error(); } catch { throw bad("That file isn't a readable image."); }
+  let img, format;
+  try { img = sharp(buf, { failOn: "error" }); const m = await img.metadata(); if (!m.width || !m.height) throw new Error(); format = m.format; } catch { throw bad("That file isn't a readable image."); }
   let out, ext;
   if (kind === "photo") { out = await img.rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(); ext = ".webp"; }
   else if (kind === "favicon") { out = await img.resize(64, 64, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer(); ext = ".png"; }
   else { out = await img.rotate().resize({ width: kind === "logo" ? 800 : 600, height: 400, fit: "inside", withoutEnlargement: true }).png({ compressionLevel: 9 }).toBuffer(); ext = ".png"; }
   const file = name(ext);
   writeFileSync(path.join(UPLOAD_DIR, file), out);
+  if (kind === "photo") keepOriginal("/uploads/" + file, buf, format === "jpeg" ? "jpg" : format);
   return "/uploads/" + file;
 }
 /* true = the picture has its own background (no see-through parts) */

@@ -1,4 +1,5 @@
 import { setBrand } from "./logo.jsx";
+import { ROOT } from "./api.js";
 /* =====================================================================
    DATA — names, descriptions, sizes, colours and "from" prices carried
    over unchanged from the existing storefront / 2026–27 catalogue.
@@ -37,7 +38,15 @@ export const newId=id=>RENAMED[id]||id;
 /* a photo reference: bare catalogue name → assets/<name>.webp; uploaded photos come as /uploads/<file> */
 export const src=n=>!n?"":/^(\/|https?:)/.test(n)?n:A+n+".webp";
 /* a size with its own photos shows its first one (admin → product → photos) */
-export const imgOf=(p,c,size)=>src(p.bySize?.[size]?.find(m=>!m[3]||m[3]===c)?.[0]||p.img[c]||Object.values(p.img)[0]);
+export const imgOf=(p,c,size)=>src(refOf(p,c,size));
+const refOf=(p,c,size)=>p.bySize?.[size]?.find(m=>!m[3]||m[3]===c)?.[0]||p.img[c]||Object.values(p.img)[0];
+/* the server makes smaller copies of every photo (backend/src/photos.js). pic() gives an <img> all of them, and the browser
+   takes the one that fits: sizes = how wide the photo is drawn. A photo without copies (just uploaded) is used as it is. */
+const PH={};let AVIF=false;
+const avifOk=()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.width===1);i.onerror=()=>r(false);i.src="data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFQAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAdbWRhdBIACgc4AAYQENBpMggfkAAAQACv5g=="});
+export function pic(n,sizes){const url=src(n),h=n&&PH[n];if(!h)return{src:url||undefined};const[w,ht,id,ws,av]=h,at=x=>`${ROOT}img/${id}-${x}.${av&&AVIF?"avif":"webp"} ${x}w`;
+  return{src:url,width:w,height:ht,...(ws.length?{srcSet:[...ws.map(at),`${url} ${w}w`].join(", "),sizes}:{})}}
+export const picOf=(p,c,size,sizes)=>pic(refOf(p,c,size),sizes);
 /* rupees: whole numbers stay whole, anything with paise shows two decimals */
 export const inr=n=>{n=Math.round(n*100)/100;return "₹"+n.toLocaleString("en-IN",Number.isInteger(n)?undefined:{minimumFractionDigits:2,maximumFractionDigits:2})};
 export const inr2=n=>(n<0?"−":"")+"₹"+(Math.abs(Math.round(n*100))/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -103,11 +112,11 @@ export const priceErr=(p,size,n,colour)=>!p?"":isOffline(p,size,colour)?"Unavail
 export const entryOf=p=>p.entry||{size:defOf(p).size,n:startQty(p),u:p.from,total:(p.from||0)*startQty(p)};
 /* load the live catalogue from the API into the shared arrays above */
 export async function loadCatalog(){
-  const site=loadSite();
+  const site=loadSite(),avif=avifOk();
   const r=await fetch("api/catalog",{credentials:"same-origin"});if(!r.ok)throw new Error("catalog "+r.status);
   const j=await r.json();
   Object.assign(COLOURS,j.colours);
-  P.splice(0,P.length,...j.products);
+  P.splice(0,P.length,...j.products);Object.assign(PH,j.photos);AVIF=await avif;
   CATS.splice(0,CATS.length,"All",...j.categories.map(c=>c.name));
   for(const c of j.categories)CAT_L[c.name]=c.label;
   SF.splice(0,SF.length,["All","All"],...j.categories.map(c=>[c.name,c.label]));

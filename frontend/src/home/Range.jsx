@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { A, glideStrip, RANGE, replay, tabKey } from "../data.js";
+import { glideStrip, pic, RANGE, replay, tabKey } from "../data.js";
 
 /* 3 · THE RANGE — tabbed families.
    The families advance every 2.5 s on every screen size and loop from the last back to 01.
@@ -69,10 +69,10 @@ export function Range() {
               <span className="meta">{r.meta}</span>
               <strong>{r.label}</strong>
               <p>{r.desc}</p>
-              <div className="thumbs">{r.thumbs.map(t => <span key={t}><img src={`${A}${t}.webp`} alt="" loading="lazy" /></span>)}</div>
+              <div className="thumbs">{r.thumbs.map(t => <span key={t}><img {...pic(t, "90px")} alt="" loading="lazy" /></span>)}</div>
               <a className="btn btn-p" href={r.href} style={{ marginTop: 6 }}>Shop {r.label.toLowerCase()} <span className="ar" aria-hidden="true">→</span></a>
             </div>
-            <div className="rng-vis"><img ref={img} src={`${A}${r.img}.webp`} alt={r.label} width="900" height="663" /></div>
+            <div className="rng-vis"><img ref={img} {...pic(r.img, "(min-width:768px) 380px, 230px")} alt={r.label} decoding="async" loading="lazy" /></div>
           </div>
         </div>
       </div>

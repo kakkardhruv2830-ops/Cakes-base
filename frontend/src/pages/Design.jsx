@@ -15,7 +15,7 @@ import "@fontsource/libre-baskerville/400.css"; import "@fontsource/libre-basker
 import "@fontsource/bodoni-moda/400.css"; import "@fontsource/bodoni-moda/700.css";
 import "../design.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, gstText, inclText, inr, isReal, LOC, src, startQty } from "../data.js";
+import { byId, COLOURS, fixQty, gstText, inclText, inr, isReal, LOC, pic, src, startQty } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { useLoc, useStore } from "../store.jsx";
 import { api, apiUrl } from "../api.js";
@@ -217,7 +217,7 @@ function Designer({ p, cfg, prod, onReset }) {
           <fieldset className="cz-sec"><legend><b>1</b> Base</legend>
             <div className="cz-shapes" role="list">
               {SHAPES.map(([id, label]) => { const q = byId(id); return q && <a key={id} role="listitem" href={`#/design/${id}`} aria-current={id === p.id ? "true" : undefined} className="cz-shape">
-                <img src={src(q.img.white || Object.values(q.img)[0])} alt="" /><span>{label}</span></a>; })}
+                <img {...pic(q.img.white || Object.values(q.img)[0], "84px")} alt="" /><span>{label}</span></a>; })}
             </div>
             <div className="cz-row">
               <div><span className="cz-l" id="czC">Base colour</span>

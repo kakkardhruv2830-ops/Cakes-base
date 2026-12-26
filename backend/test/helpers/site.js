@@ -17,7 +17,7 @@ export async function startSite(env = {}) {
   let log = ""; for (const s of [p.stdout, p.stderr]) s.on("data", d => { log += d; });
   for (let i = 0; !log.includes("PAPYRON API on"); i++) { if (p.exitCode != null || i > 300) throw new Error("the server did not start: " + log.slice(-800)); await new Promise(r => setTimeout(r, 50)); }
   /* raw request: nothing is unpacked or followed */
-  const get = (url, headers = {}, method = "GET", body) => new Promise((ok, no) => { const q = http.request(base + url, { method, headers: { ...(body ? { "content-type": "application/json", origin: base } : {}), ...headers }, agent: false }, r => { const b = []; r.on("data", d => b.push(d)).on("end", () => { const buf = Buffer.concat(b); ok({ status: r.statusCode, headers: r.headers, buf, text: buf.toString(), json: () => JSON.parse(buf.toString()) }); }); }); q.on("error", no); q.end(body ? JSON.stringify(body) : undefined); });
+  const get = (url, headers = {}, method = "GET", body) => new Promise((ok, no) => { const q = http.request(base + url, { method, headers: { ...(body ? { "content-type": "application/json", "content-length": Buffer.byteLength(JSON.stringify(body)), origin: base } : {}), ...headers }, agent: false }, r => { const b = []; r.on("data", d => b.push(d)).on("end", () => { const buf = Buffer.concat(b); ok({ status: r.statusCode, headers: r.headers, buf, text: buf.toString(), json: () => JSON.parse(buf.toString()) }); }); }); q.on("error", no); q.end(body ? JSON.stringify(body) : undefined); });
   return { base, port, DATA_DIR, get, log: () => log, stop: () => new Promise(r => { p.once("exit", r); p.kill(); }) };
 }
 /* a signed-in admin (or customer) without passwords: the session is written straight into the test database */

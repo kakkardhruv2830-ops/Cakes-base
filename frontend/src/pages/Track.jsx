@@ -3,7 +3,7 @@ import { api, apiUrl } from "../api.js";
 import { byId, inr2 } from "../data.js";
 import { hasSize, sizeDot } from "../size.js";
 import { useStore } from "../store.jsx";
-import { designText, lineImg, previewUrl } from "../components/CustomLine.jsx";
+import { designText, linePic, previewUrl } from "../components/CustomLine.jsx";
 import { payText } from "./Account.jsx";
 import { pcs } from "./Cart.jsx";
 import { ArrowR, BagIco, CalIco, CheckCircle, ChevRight, CopyIco, DownloadIco, PackageIco, PinIco, SupportIco, TickBig, Truck, XCircle } from "../icons.jsx";
@@ -94,7 +94,7 @@ export function Track({ number }) {
           <h2>Order Details</h2>
           <div className="tk-items"><h3>Ordered Products ({o.items.length})</h3>
             <ul>{o.items.map((i, k) => (
-              <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size) || undefined} alt="" loading="lazy" />
+              <li key={k}><img {...(i.customId ? { src: previewUrl(i.customId) } : linePic(i.slug, i.colour, i.size, "104px"))} alt="" loading="lazy" />
                 <div><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b>
                   <small>{hasSize(i.size) && <>Size: {i.size}<i> | </i></>}Colour: {i.colour}{i.custom ? " | Custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
                   {i.sku && <small>Product code: {i.sku}</small>}{i.sample && <span className="sample">SAMPLE</span>}</div>

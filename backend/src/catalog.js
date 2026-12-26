@@ -3,6 +3,7 @@
 // the cost of the size and quantity the customer picked.
 import { db } from "./core.js";
 import { cached } from "./cache.js";
+import { photoMap } from "./photos.js";
 
 export const productInclude = {
   category: true,
@@ -99,7 +100,8 @@ export const shownProducts = () => cached("products", publishedProducts);
 /* everything the shop needs to start, as ready-made JSON */
 export const catalogJson = () => cached("catalog", async () => {
   const [prods, cats, colours] = await Promise.all([publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
-  return JSON.stringify({ products: prods.map(publicProduct), categories: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ name: c.name, label: c.label })),
+  const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).filter(Boolean));
+  return JSON.stringify({ products: prods.map(publicProduct), photos, categories: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ name: c.name, label: c.label })),
     colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
 });
 

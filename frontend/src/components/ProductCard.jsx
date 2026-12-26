@@ -1,5 +1,5 @@
 import { dotSize, hasSize } from "../size.js";
-import { CARD_BG, CAT_L, COLOURS, defOf, deliveryOf, entryOf, gstText, imgOf, inclText, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, deliveryOf, entryOf, gstText, picOf, inclText, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
 import { usePrice } from "../store.jsx";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
@@ -26,7 +26,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   const price = <PriceTag p={p} />;
   const media = (tag) => (
     <div className="pc-m">
-      <img className="im" src={imgOf(p, d0.colour, d0.size)} alt="" loading="lazy" decoding="async" />
+      <img className="im" {...picOf(p, d0.colour, d0.size, "(min-width:1024px) 300px, (min-width:600px) 40vw, 46vw")} alt="" loading="lazy" decoding="async" />
       {tag}{p.logo && <span className="lg">LOGO PRINT</span>}{heart}
     </div>
   );

@@ -6,7 +6,7 @@ import { ProductCard } from "../components/ProductCard.jsx";
 import { AddressCard, AddressForm, addrText, useAddressActions } from "../components/Address.jsx";
 import { useStore } from "../store.jsx";
 import { upLink } from "../nav.js";
-import { designText, lineImg, previewUrl } from "../components/CustomLine.jsx";
+import { designText, linePic, previewUrl } from "../components/CustomLine.jsx";
 import { Field, Msg } from "../components/form.jsx";
 import { Track } from "./Track.jsx";
 import { OrderSupport } from "./Support.jsx";
@@ -230,7 +230,7 @@ function Orders() {
               <div className="od-h"><span><b>{o.number}</b><small>Placed {date(o.placedAt)}</small></span>
                 <span className="od-pills"><span className={`pill st-${GROUP[o.status] || o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill ${payCls(o)}`}>{payText(o)}</span></span></div>
               <div className="od-b">
-                <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size)} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
+                <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} {...(i.customId ? { src: previewUrl(i.customId) } : linePic(i.slug, i.colour, i.size, "52px"))} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
                 <div className="od-names">{o.items.slice(0, 3).map((i, k) => <span key={k}>{i.name} <small>· {sizeDot(i.size)}{pcs(i.qty)}</small></span>)}{o.items.length > 3 && <small>and {o.items.length - 3} more</small>}</div>
                 <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{o.deliveryEstimate || "Delivery date confirmed after processing"}</small></div>
               </div>
@@ -271,7 +271,7 @@ function OrderDetail({ number }) {
       <div className="acx-row"><h1 className="acx-h">Order <em>{o.number}</em></h1><span className="od-pills"><span className={`pill st-${GROUP[o.status] || o.status.toLowerCase()}`}>{STATUS_L[o.status]}</span><span className={`pill ${payCls(o)}`}>{payText(o)}</span></span></div>
       <p className="od-meta">Placed {when(o.placedAt)}{o.paymentReference && <> · Payment ref {o.paymentReference}</>}</p>
       <div className="acx-card">
-        <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size)} alt="" loading="lazy" />
+        <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img {...(i.customId ? { src: previewUrl(i.customId) } : linePic(i.slug, i.colour, i.size, "64px"))} alt="" loading="lazy" />
           <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
             <small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul>
         <dl className="sum-l">

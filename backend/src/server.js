@@ -16,6 +16,7 @@ import { restoreImages } from "./settingImages.js";
 import { listenOn, trustProxy } from "./hosting.js";
 import { purgeSessions, runJobs } from "./jobs.js";
 import { changesShow } from "./cache.js";
+import { IMG_DIR, photosSoon } from "./photos.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
 import { customize, customizeAdmin } from "./routes/customize.js";
 import { expireCheckouts } from "./checkout.js";
@@ -58,6 +59,8 @@ app.use("/api", checkout);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true, fallthrough: false, setHeaders: r => r.set("X-Content-Type-Options", "nosniff") }));
+/* smaller copies of the photos: the name changes with the picture, so they can be kept for good */
+app.use("/img", express.static(IMG_DIR, { maxAge: "1y", immutable: true, fallthrough: false, index: false }));
 
 /* production: serve the built site; /admin/* gets the same app (it switches to the admin panel) */
 const dist = path.resolve(import.meta.dirname, "../../frontend/dist");
@@ -91,5 +94,7 @@ app.listen(...at, () => {
   console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
 });
 setInterval(() => { autoProgress().catch(e => console.error("autoProgress", e.message)); }, 1e4);
+/* old photos without copies, and copies lost with the disk. PHOTO_JOBS=0 leaves this to the cron job. */
+if (process.env.PHOTO_JOBS !== "0") { setTimeout(() => photosSoon(), 15e3).unref(); setInterval(() => photosSoon(), 15 * 6e4).unref(); }
 setInterval(() => runJobs({ expireUnpaid, expireCheckouts, purgeOtps, purgeSessions }), 15 * 6e4);
 process.on("SIGINT", async () => { await db.$disconnect(); process.exit(0); });

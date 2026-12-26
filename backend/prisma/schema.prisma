@@ -225,6 +225,24 @@ model ProductImage {
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 }
 
+/// the smaller copies of a photo (src/photos.js); one row per photo file, also for photos that several products share
+model Photo {
+  url         String   @id @db.VarChar(500)
+  hash        String   @default("")
+  width       Int      @default(0)
+  height      Int      @default(0)
+  widths      String   @default("") // "320,640"
+  avif        Boolean  @default(false)
+  sourceBytes Int      @default(0)
+  savedBytes  Int      @default(0) // how much smaller the smallest copy is
+  status      String // READY | FAILED
+  error       String   @default("") @db.VarChar(500)
+  updatedAt   DateTime @updatedAt
+
+  @@index([hash])
+  @@index([status])
+}
+
 model ProductVariant {
   id          Int                    @id @default(autoincrement())
   productId   Int

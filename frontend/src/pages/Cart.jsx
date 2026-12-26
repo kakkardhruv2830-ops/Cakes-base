@@ -1,6 +1,6 @@
 import { dotSize, hasSize, spSize } from "../size.js";
 import { useEffect, useState } from "react";
-import { byId, COLOURS, gstText, imgOf, inclText, inr2, isReal, LOC, src, tiersOf } from "../data.js";
+import { byId, COLOURS, gstText, inclText, inr2, isReal, LOC, picOf, src, tiersOf } from "../data.js";
 import { useCartQuote } from "../components/Chrome.jsx";
 import { lineKey, useStore } from "../store.jsx";
 import { CartDesign, CustomThumb } from "../components/CustomLine.jsx";
@@ -111,7 +111,7 @@ function CartPage() {
               const last = r.steps ? r.steps.filter(x => x <= r.max).pop() : r.max;
               return (
                 <li className={`cx-it${l?.error ? " bad" : ""}${l?.lineTotalPaise >= 1e6 ? " wide" : ""}`} key={key(c)}>
-                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true">{c.customId ? <CustomThumb id={c.customId} alt="" /> : <img src={imgOf(p, c.colour, c.size)} alt="" loading="lazy" />}</a>
+                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true">{c.customId ? <CustomThumb id={c.customId} alt="" /> : <img {...picOf(p, c.colour, c.size, "140px")} alt="" loading="lazy" />}</a>
                   <div className="cx-b">
                     <a className="cx-n" href={`#/product/${c.id}`}>{p.name}</a>
                     <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span></span>{c.custom && (c.customId ? <span className="cx-v"><span className="cx-dsg"><i>Custom print: </i><CartDesign id={c.customId} /></span></span> : <span className="cx-v"><span className="cx-dsg">Custom print: please <a href={`#/design/${c.id}`}>add your design again</a></span></span>)}

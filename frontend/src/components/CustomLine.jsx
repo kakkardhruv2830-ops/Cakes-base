@@ -2,7 +2,7 @@
    (base photo with the print in place) and a short description of what prints. */
 import { useEffect, useState } from "react";
 import { api, apiUrl } from "../api.js";
-import { byId, COLOURS, imgOf } from "../data.js";
+import { byId, COLOURS, picOf } from "../data.js";
 
 const INK = { BLACK: "black", GOLD: "metallic gold" };
 const cache = new Map();
@@ -35,4 +35,4 @@ export function CartDesign({ id }) {
 
 /* the photo of an ordered item, from the names kept in the order */
 const colourOf = name => Object.keys(COLOURS).find(k => COLOURS[k].n === name || k === name);
-export const lineImg = (slug, colour, size) => { const p = byId(slug); return p ? imgOf(p, colourOf(colour) || colour, size) : ""; };
+export const linePic = (slug, colour, size, sizes) => { const p = byId(slug); return p ? picOf(p, colourOf(colour) || colour, size, sizes) : {}; };

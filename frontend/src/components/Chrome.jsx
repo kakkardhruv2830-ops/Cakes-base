@@ -1,6 +1,6 @@
 import { sizeDot } from "../size.js";
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, EMAIL, fixQty, imgOf, inclText, inr, inr2, isReal, LOC, minOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
+import { byId, COLOURS, EMAIL, fixQty, picOf, inclText, inr, inr2, isReal, LOC, minOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
 import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
 import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
@@ -242,7 +242,7 @@ export function CartSheet() {
             const p = byId(c.id), l = lineOf(i);
             return (
               <div className="ci" key={lineKey(c)}>
-                <div className="im"><img src={imgOf(p, c.colour, c.size)} alt="" /></div>
+                <div className="im"><img {...picOf(p, c.colour, c.size, "60px")} alt="" /></div>
                 <div>
                   <b>{p.name}</b><small>{sizeDot(c.size)}{COLOURS[c.colour]?.n || c.colour}{c.custom ? " · custom printed" : ""} · {c.packs.toLocaleString("en-IN")} {unitOf(p, c.packs)}{inclText(p, l?.freightPaise ? "incl" : null) && <> · <span className="incl">{inclText(p, l?.freightPaise ? "incl" : null)}</span></>}</small>
                   {l?.error && <p className="ci-err" role="alert">{l.error}</p>}

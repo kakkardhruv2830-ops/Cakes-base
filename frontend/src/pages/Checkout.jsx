@@ -2,10 +2,10 @@ import { sizeDot, spSize } from "../size.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "../api.js";
 import { Logo } from "../logo.jsx";
-import { byId, COLOURS, imgOf, inr2, LOC } from "../data.js";
+import { inr2, LOC } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
 import { goUp, upLink } from "../nav.js";
-import { designText, lineImg, previewUrl } from "../components/CustomLine.jsx";
+import { designText, linePic, previewUrl } from "../components/CustomLine.jsx";
 import { AddressCard, AddressForm, addrText, placeOf, useAddressActions } from "../components/Address.jsx";
 import { ArrowR, CalIco, ChevLeft, CopyIco, DownloadIco, MailIco, PackageIco, PackageTick, PinIco, Plus, QrIco, ShieldIco, Tick, XCircle } from "../icons.jsx";
 import { pcs } from "./Cart.jsx";
@@ -82,7 +82,7 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
     <aside className="ck-sum" aria-label="Order summary">
       <h2>{title} <small>({cv.lines.length} item{cv.lines.length === 1 ? "" : "s"})</small></h2>
       <ul className="ck-items">{cv.lines.map((l, i) => (
-        <li key={i}><img src={l.customId ? previewUrl(l.customId) : lineImg(l.id, l.colour, l.size)} alt="" loading="lazy" />
+        <li key={i}><img {...(l.customId ? { src: previewUrl(l.customId) } : linePic(l.id, l.colour, l.size, "64px"))} alt="" loading="lazy" />
           <span><b>{l.name}</b><small>{sizeDot(l.size)}{l.colourName || l.colour}{l.custom ? " · custom printed" : ""}</small>
             <small>{pcs(l.qty)}{l.sample && <> <span className="sample">SAMPLE</span></>}</small>
             {l.error && <small className="ci-err" role="alert">{l.error}</small>}</span>
@@ -453,7 +453,7 @@ function Confirmation({ number }) {
         {!o.invoice && <p className="cf-note">The invoice can be downloaded here and in My Orders once PAPYRON issues it.</p>}
         <div className="cf-more">
           <div><h2>Delivery address</h2><p className="addr">{s.name}{s.company ? `, ${s.company}` : ""}<br />{addrText(s)}<br />Mobile {s.phone}</p></div>
-          <div><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img src={i.customId ? previewUrl(i.customId) : lineImg(i.slug, i.colour, i.size)} alt="" loading="lazy" />
+          <div><h2>Items</h2><ul className="ck-items">{o.items.map((i, k) => <li key={k}><img {...(i.customId ? { src: previewUrl(i.customId) } : linePic(i.slug, i.colour, i.size, "64px"))} alt="" loading="lazy" />
             <span><b>{i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}<small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul></div>
         </div>
       </div>

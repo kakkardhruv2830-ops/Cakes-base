@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { A, byId, CMP, defOf, REDUCE, replay, startQty, TILTS } from "../data.js";
+import { byId, CMP, defOf, pic, REDUCE, replay, startQty, TILTS } from "../data.js";
 /* TILTS now uses photos with logos already printed — no overlay needed */
 import { useStore } from "../store.jsx";
 
@@ -24,7 +24,7 @@ export function Compare() {
             </div>
           </div>
           <div className="cmp-b">
-            <div className="cmp-img" style={{ "--cbg": c.bg }}><img ref={img} src={`${A}${c.img}.webp`} alt={c.name} style={c.zoom ? { scale: String(c.zoom) } : undefined} width="702" height="517" loading="lazy" /></div>
+            <div className="cmp-img" style={{ "--cbg": c.bg }}><img ref={img} {...pic(c.img, "(min-width:1024px) 460px, 86vw")} alt={c.name} style={c.zoom ? { scale: String(c.zoom) } : undefined} loading="lazy" /></div>
             <div className="cmp-d" aria-live="polite">
               <strong>{c.name}</strong>
               <span className="r"><span>Sizes</span><strong>{c.sizes}</strong></span>
@@ -52,7 +52,7 @@ export function LogoPrint() {
         <div className="tilts" data-rv="">
           {TILTS.map(([k, n, img]) => (
             <a key={k} className="tilt" href={`#/design/${k === "handle" ? "cake-base-with-thumb" : k.endsWith("-sq") ? "square-cake-base" : "round-cake-base"}`}>
-              <span className="b"><img src={`${A}${img}.webp`} alt={n} loading="lazy" /></span>
+              <span className="b"><img {...pic(img, "(min-width:1024px) 280px, 46vw")} alt={n} loading="lazy" /></span>
             </a>
           ))}
         </div>

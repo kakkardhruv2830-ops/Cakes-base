@@ -10,6 +10,7 @@ addEventListener("vite:preloadError", e => {
   try { if (Date.now() - +sessionStorage.getItem("sb-reload") < 20000) return; sessionStorage.setItem("sb-reload", Date.now()); } catch { return; }
   e.preventDefault(); location.reload();
 });
+addEventListener("error", e => { const i = e.target; if (i?.tagName === "IMG" && i.srcset) { i.removeAttribute("srcset"); i.removeAttribute("sizes"); } }, true);
 const root = createRoot(document.getElementById("root"));
 
 /* "#/login/ADMIN" (exact, case-sensitive) is the administrator login; /admin/... is the admin panel.

@@ -1,7 +1,7 @@
 import { dotSize, hasSize } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, defOf, FACTS, fixQty, imgOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, src, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
+import { byId, COLOURS, defOf, FACTS, fixQty, pic, picOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -11,11 +11,11 @@ import { usePrice, useStore } from "../store.jsx";
    Mouse, one-column layout (narrow window): the photo zooms in place and follows the mouse.
    Touch: tap to zoom in place, drag to look around, tap again to zoom out. */
 const ZK = 2.5;
-function ZoomImg({ src, alt, fill, scale }) {
+function ZoomImg({ photo, alt, fill, scale }) {
   const ref = useRef(null);
   const [hz, setHz] = useState(null);     /* side-pane zoom: lens + pane geometry */
   const [tz, setTz] = useState(null);     /* in-place zoom: { x, y, how: "hover" | "tap" } */
-  useEffect(() => { setHz(null); setTz(null); }, [src]);
+  useEffect(() => { setHz(null); setTz(null); }, [photo.src]);
   useEffect(() => {
     const img = ref.current, gal = img.closest(".pp-gal");
     const frac = e => { const r = img.getBoundingClientRect(); return { r, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height }; };
@@ -34,7 +34,7 @@ function ZoomImg({ src, alt, fill, scale }) {
       const k = pw / lw;
       setTz(null);
       setHz({ host: l, lens: { left: r.left - g.left + lx, top: r.top - g.top + ly, width: lw, height: lh },
-        pane: { left: rr.left - lr.left, top: g.top - lr.top, width: pw, height: ph, backgroundImage: `url(${img.currentSrc || img.src})`,
+        pane: { left: rr.left - lr.left, top: g.top - lr.top, width: pw, height: ph, backgroundImage: `url(${img.src})`,
           backgroundSize: `${r.width * k}px ${r.height * k}px`, backgroundPosition: `${-lx * k}px ${-ly * k}px` } });
     };
     const leave = e => { if (e.pointerType === "mouse") { setHz(null); setTz(t => (t && t.how === "hover" ? null : t)); } };
@@ -52,7 +52,7 @@ function ZoomImg({ src, alt, fill, scale }) {
   const hover = typeof matchMedia === "function" && matchMedia("(any-hover:hover)").matches;
   return (
     <>
-      <img ref={ref} src={src} alt={alt} className={[fill && "fill", tz && "zin"].filter(Boolean).join(" ") || undefined} draggable={false}
+      <img ref={ref} {...photo} sizes={photo.srcSet && (fill ? tz ? "200vw" : "(min-width:1024px) 640px, 94vw" : tz ? "(min-width:1024px) 1100px, 170vw" : "(min-width:1024px) 520px, 78vw")} fetchPriority="high" alt={alt} className={[fill && "fill", tz && "zin"].filter(Boolean).join(" ") || undefined} draggable={false}
         style={{ ...(tz ? { transformOrigin: `${tz.x}% ${tz.y}%` } : undefined), scale }} />
       {hz && <span className="pp-lens" style={hz.lens} aria-hidden="true" />}
       {hz && createPortal(<span className="pp-zoom" style={hz.pane} aria-hidden="true" />, hz.host)}
@@ -113,7 +113,7 @@ export function Product({ p }) {
       <div className="pp">
         <div className="pp-l">
           <div className="pp-gal"><i className="ring r1" aria-hidden="true" /><i className="ring r2" aria-hidden="true" />
-            <ZoomImg src={extra ? src(extra[0]) : imgOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} scale={sized.includes(extra) ? SIZE_SCALE[p.id]?.[st.size] : undefined} />
+            <ZoomImg photo={extra ? pic(extra[0]) : picOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} scale={sized.includes(extra) ? SIZE_SCALE[p.id]?.[st.size] : undefined} />
             {p.logo && <span className="pp-badge"><Tick />Logo printing available</span>}
             <div className="pp-gb">{extra ? extra[1] && !sized.includes(extra) && !/guide$/i.test(extra[1]) /* a guide has its own text; a label would cover it */ && <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
               {(!extra || sized.includes(extra)) && hasSize(st.size) && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>
@@ -121,11 +121,11 @@ export function Product({ p }) {
           <p className="pp-note">{extra ? "" : note}</p>
           {sized.length + mains.length + extras.length > 1 && <div className="pp-thumbs" role="group" aria-label={`Photos, ${sized.length + mains.length + extras.length}`}>
             {sized.map((m, i) => <button key={m[0]} type="button" aria-pressed={extra === m} aria-label={`Show photo: ${m[1] || p.name}`} onClick={() => setSt({ ...st, view: `s${i}` })}>
-              <img className={m[2] ? "fill" : undefined} src={src(m[0])} alt="" loading="lazy" /></button>)}
+              <img className={m[2] ? "fill" : undefined} {...pic(m[0], "160px")} alt="" loading="lazy" /></button>)}
             {mains.map(c => <button key={c} type="button" aria-pressed={!extra && c === shown} aria-label={`Show ${COLOURS[c].n.toLowerCase()} photo`} onClick={() => pickPhoto(c)}>
-              <img src={src(p.img[c])} alt="" loading="lazy" /></button>)}
+              <img {...pic(p.img[c], "160px")} alt="" loading="lazy" /></button>)}
             {extras.map(([[f, cap, full], i]) => <button key={f} type="button" aria-pressed={st.view === i} aria-label={`Show photo: ${cap}`} onClick={() => setSt({ ...st, view: i })}>
-              <img className={full ? "fill" : undefined} src={src(f)} alt="" loading="lazy" /></button>)}
+              <img className={full ? "fill" : undefined} {...pic(f, "160px")} alt="" loading="lazy" /></button>)}
           </div>}
         </div>
         <div className="pp-r">
@@ -177,7 +177,7 @@ export function Product({ p }) {
           const d = defOf(x);
           return (
             <article className="pp-rc" key={x.id}>
-              <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img src={imgOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour, d.size)} alt="" loading="lazy" /></a>
+              <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img {...picOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour, d.size, "(min-width:1024px) 200px, 40vw")} alt="" loading="lazy" /></a>
               <div className="pp-rb"><span className="pp-k">{x.cat}</span><a className="nm" href={`#/product/${x.id}`}>{x.name}</a><span className="rg">{x.range || x.short}</span>
                 <div className="bt"><PriceTag p={x} />
                   {isOffline(x) ? <span className="pp-offt">Unavailable</span> : <button type="button" aria-label={`Add ${x.name} to cart`} onClick={e => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: startQty(x) }, e.currentTarget)}>+ Add</button>}</div></div>

@@ -6,6 +6,6 @@ const { alone, runJobs } = await import("../src/jobs.js"), { db } = await import
 try {
   await reloadMail();
   if (process.argv.includes("--backup")) await alone("backup", async () => (await import("../src/backup.js")).backupNow("daily"));
-  else { const r = await alone("jobs", () => runJobs()); if (r.result?.length) process.exitCode = 1; }
+  else { const r = await alone("jobs", () => runJobs()); if (r.result?.length) process.exitCode = 1; await (await import("../src/photos.js")).photoWork({ minutes: 4 }); }
 } catch (e) { console.error("jobs:", e.message); process.exitCode = 1; }
 finally { await db.$disconnect(); }
