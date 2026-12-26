@@ -35,8 +35,8 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
     revenueBetween(m0, now), revenueBetween(m1, lastSpanEnd), revenueBetween(new Date(0), now),
     db.product.count({ where: { status: { not: "ARCHIVED" } } }), db.product.count({ where: { status: { not: "ARCHIVED" }, createdAt: { gte: m0 } } }),
     db.user.count({ where: { role: "CUSTOMER" } }), db.user.count({ where: { role: "CUSTOMER", createdAt: { gte: m0 } } }),
-    db.productVariant.findMany({ where: tracked, include: { product: { select: { id: true, name: true, images: { orderBy: { sortOrder: "asc" }, take: 1 } } } } }),
-    db.order.findMany({ take: 6, orderBy: { placedAt: "desc" }, include: { user: { select: { name: true } }, _count: { select: { items: true } } } }),
+    db.productVariant.findMany({ where: tracked, include: { product: { select: { id: true, name: true, images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1 } } } } }),
+    db.order.findMany({ take: 6, orderBy: [{ placedAt: "desc" }, { id: "desc" }], include: { user: { select: { name: true } }, _count: { select: { items: true } } } }),
     db.order.findMany({ where: { placedAt: { gte: r.from, lte: r.to } }, select: { id: true, placedAt: true, status: true, freightStatus: true, subtotalPaise: true, discountPaise: true, shippingPaise: true, totalPaise: true,
       items: { select: { productId: true, productName: true, qty: true, lineTotalPaise: true } } } }),
     db.order.count({ where: newWhere() }), db.order.count({ where: { freightStatus: "PENDING", status: { not: "CANCELLED" } } }),
@@ -56,7 +56,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
   for (const o of rangeOrders) status[PRIMARY[o.status]]++;
   const live = rangeOrders.filter(o => o.status !== "CANCELLED");
   const prodIds = [...new Set(live.flatMap(o => o.items.map(i => i.productId)).filter(Boolean))];
-  const cats = Object.fromEntries((await db.product.findMany({ where: { id: { in: prodIds } }, include: { category: true, images: { orderBy: { sortOrder: "asc" }, take: 1 } } })).map(p => [p.id, p]));
+  const cats = Object.fromEntries((await db.product.findMany({ where: { id: { in: prodIds } }, include: { category: true, images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }], take: 1 } } })).map(p => [p.id, p]));
   const best = {}, byCat = {};
   for (const o of live) for (const i of o.items) {
     const p = cats[i.productId], k = i.productId || i.productName;
@@ -91,7 +91,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
 /* detailed sales report for a range (Dashboard → Sales report) */
 dashboard.get("/reports", requireAdmin("reports"), h(async (req, res) => {
   const r = istRange(req.query, "30d");
-  const os = await db.order.findMany({ where: { placedAt: { gte: r.from, lte: r.to } }, include: { items: true } });
+  const os = await db.order.findMany({ where: { placedAt: { gte: r.from, lte: r.to } }, include: { items: { orderBy: { id: "asc" } } } });
   const live = os.filter(o => o.status !== "CANCELLED");
   const count = (arr, f) => arr.reduce((m, o) => { const k = f(o); m[k] = (m[k] || 0) + 1; return m; }, {});
   const sales = live.reduce((s, o) => s + o.totalPaise, 0), received = await revenueBetween(r.from, r.to);

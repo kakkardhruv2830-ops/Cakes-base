@@ -8,11 +8,11 @@ import { categorySeo, PAGES, photoAlt, seoDescription, seoTitle } from "./seo.js
 
 export const productInclude = {
   category: true,
-  sizes: { orderBy: { sortOrder: "asc" } },
-  colours: { orderBy: { sortOrder: "asc" } },
-  images: { orderBy: { sortOrder: "asc" } },
-  variants: true,
-  tiers: true,
+  sizes: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+  colours: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+  images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
+  variants: { orderBy: { id: "asc" } },
+  tiers: { orderBy: { id: "asc" } },
 };
 /* products without a size choice keep one hidden size with this name (see frontend/src/size.js) */
 export const ONE_SIZE = "One size";
@@ -101,7 +101,7 @@ export async function publishedProducts() {
 export const shownProducts = () => cached("products", publishedProducts);
 /* everything the shop needs to start, as ready-made JSON */
 export const catalogJson = () => cached("catalog", async () => {
-  const [old, prods, cats, colours] = await Promise.all([db.oldAddress.findMany({ select: { slug: true, product: { select: { slug: true } } } }), publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
+  const [old, prods, cats, colours] = await Promise.all([db.oldAddress.findMany({ select: { slug: true, product: { select: { slug: true } } } }), publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }), db.colour.findMany({ orderBy: { key: "asc" } })]);
   const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).filter(Boolean));
   const names = Object.fromEntries(colours.map(c => [c.key, c.name])), shown = cats.filter(c => prods.some(p => p.categoryId === c.id));
   const pages = { ...PAGES, ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
@@ -115,7 +115,7 @@ export async function quoteItems(items) {
   const slugs = [...new Set(items.map(i => String(i.id)))];
   const prods = await db.product.findMany({ where: { slug: { in: slugs } }, include: productInclude });
   const by = Object.fromEntries(prods.map(p => [p.slug, p]));
-  const colours = Object.fromEntries((await db.colour.findMany()).map(c => [c.key, c]));
+  const colours = Object.fromEntries((await db.colour.findMany({ orderBy: { key: "asc" } })).map(c => [c.key, c]));
   const cids = [...new Set(items.filter(i => i.custom && i.customId).map(i => String(i.customId)))];
   const designs = Object.fromEntries((cids.length ? await db.customization.findMany({ where: { id: { in: cids } } }) : []).map(c => [c.id, c]));
   let subtotal = 0, anySample = false, ok = true;
@@ -155,7 +155,7 @@ export const stripPrivate = q => ({ ...q, lines: q.lines.map(({ _p, _l, ...rest 
 /* photo for each order line: the variant's own, else the first of its size, else the first in its colour, else the product's first */
 export const thumbs = async items => {
   const ids = [...new Set(items.map(i => i.productId).filter(Boolean))], vids = [...new Set(items.map(i => i.variantId).filter(Boolean))];
-  const [ps, vs] = await Promise.all([db.product.findMany({ where: { id: { in: ids } }, include: { images: { orderBy: { sortOrder: "asc" } } } }), db.productVariant.findMany({ where: { id: { in: vids } } })]);
+  const [ps, vs] = await Promise.all([db.product.findMany({ where: { id: { in: ids } }, include: { images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } } }), db.productVariant.findMany({ where: { id: { in: vids } } })]);
   const P = Object.fromEntries(ps.map(p => [p.id, p])), V = Object.fromEntries(vs.map(v => [v.id, v]));
   return i => { const v = V[i.variantId], p = P[i.productId]; return v?.imageUrl || p?.images.find(x => v && x.sizeLabel === v.sizeLabel && (!x.colourKey || x.colourKey === v.colourKey))?.url || p?.images.find(x => x.colourKey && x.colourKey === v?.colourKey)?.url || p?.images.find(x => x.colourKey)?.url || p?.images[0]?.url || ""; };
 };

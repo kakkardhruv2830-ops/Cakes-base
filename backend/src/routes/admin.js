@@ -62,7 +62,7 @@ admin.use(catalog);
 admin.get("/search", requireAdmin(), h(async (req, res) => {
   const q = String(req.query.q || "").trim(); if (q.length < 2) return res.json({ results: [] });
   const has = p => req.perms.includes("*") || req.perms.includes(p), out = [];
-  if (has("orders:read")) for (const o of await db.order.findMany({ where: { OR: [{ number: { contains: q.toUpperCase() } }, { email: { contains: q.toLowerCase() } }, { customerName: { contains: q } }, { customerPhone: { contains: q } }] }, take: 6, orderBy: { placedAt: "desc" } }))
+  if (has("orders:read")) for (const o of await db.order.findMany({ where: { OR: [{ number: { contains: q.toUpperCase() } }, { email: { contains: q.toLowerCase() } }, { customerName: { contains: q } }, { customerPhone: { contains: q } }] }, take: 6, orderBy: [{ placedAt: "desc" }, { id: "desc" }] }))
     out.push({ kind: "Order", title: o.number, sub: `${o.customerName || o.email} · ₹${(o.totalPaise / 100).toLocaleString("en-IN")}`, link: `/orders?q=${encodeURIComponent(o.number)}&open=${o.id}` });
   if (has("products:read")) for (const p of await db.product.findMany({ where: { status: { not: "ARCHIVED" }, OR: [{ name: { contains: q } }, { sku: { contains: q.toUpperCase() } }, { variants: { some: { sku: { contains: q.toUpperCase() } } } }] }, take: 6 }))
     out.push({ kind: "Product", title: p.name, sub: p.status.toLowerCase(), link: `/inventory/products/${p.id}` });

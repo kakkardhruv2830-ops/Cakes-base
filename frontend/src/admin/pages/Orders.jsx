@@ -130,7 +130,7 @@ function StageDialog({ o, to, close, done }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const set = k => e => { const v = e.target.value; setF(x => { const n = { ...x, [k]: v }; const cr = couriers.find(c => c.name === n.carrier); if ((k === "carrier" || k === "number") && cr?.trackingUrl && n.number) n.url = cr.trackingUrl.replace("{number}", n.number); return n; }); };
   const stage = to;
-  const go = async () => {
+  const apply = async () => {
     setBusy(true); setErr("");
     try {
       const r = await call(`orders/${o.id}/stage`, { method: "POST", body: { stage, note: f.note || undefined, ...(to === "DISPATCHED" && f.carrier.trim() ? { dispatch: { carrier: f.carrier, number: f.number, url: f.url, dispatchedAt: f.dispatchedAt, expectedDeliveryAt: f.expectedDeliveryAt } } : {}) } });
@@ -139,7 +139,7 @@ function StageDialog({ o, to, close, done }) {
   };
   const T = { DISPATCHED: ["Mark as dispatched", "The parcel has left the factory. Stock is deducted once, now. The customer sees Dispatched and gets an email with the courier details you add."],
     DELIVERED: ["Mark as delivered", "The order is complete."], CANCELLED: ["Cancel order", "Reserved stock goes back on sale. Payments already received are not refunded automatically — record a refund separately."] }[to];
-  return <Modal title={`${T[0]} · ${o.number}`} sub={T[1]} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Back</Btn><Btn kind={to === "CANCELLED" ? "danger" : "primary"} icon={to === "DISPATCHED" ? "truck" : to === "CANCELLED" ? "ban" : "check"} busy={busy} onClick={go}>{T[0]}</Btn></>}>
+  return <Modal title={`${T[0]} · ${o.number}`} sub={T[1]} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Back</Btn><Btn kind={to === "CANCELLED" ? "danger" : "primary"} icon={to === "DISPATCHED" ? "truck" : to === "CANCELLED" ? "ban" : "check"} busy={busy} onClick={apply}>{T[0]}</Btn></>}>
     {err && <p className="ad-err" role="alert">{err}</p>}
     {to === "DISPATCHED" && o.freightPending && <div className="ad-note warn"><Ico n="warn" s={18} /><span>The freight charge hasn’t been set. Set it before dispatching.</span></div>}
     {to === "DISPATCHED" && <>

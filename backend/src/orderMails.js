@@ -104,13 +104,13 @@ export async function orderMail(type, o, { inv = null, pdf = null, note = "", in
 
 /* build and send. kind defaults to the template; sendMail skips it when the type is switched off */
 export async function sendOrderMail(type, order, opt = {}) {
-  const o = order.items ? order : await db.order.findUnique({ where: { id: order.id }, include: { items: true } });
+  const o = order.items ? order : await db.order.findUnique({ where: { id: order.id }, include: { items: { orderBy: { id: "asc" } } } });
   return sendMail({ to: o.email, kind: opt.kind || type, orderId: o.id, invoiceId: opt.inv?.id, ...(await orderMail(type, o, opt)) });
 }
 
 /* a made-up order for the admin preview and test emails: placeholders in [brackets], a real product and its photo, SAMPLE price */
 export async function sampleOrder() {
-  const p = await db.product.findFirst({ where: { status: "PUBLISHED", variants: { some: { active: true } } }, include: { variants: { where: { active: true }, take: 1 }, colours: true }, orderBy: { id: "asc" } });
+  const p = await db.product.findFirst({ where: { status: "PUBLISHED", variants: { some: { active: true } } }, include: { variants: { where: { active: true }, take: 1 }, colours: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } }, orderBy: { id: "asc" } });
   const v = p?.variants[0], now = new Date();
   return { number: "[Order ID]", customerName: "[Customer Name]", placedAt: now, deliveredAt: now, paymentStatus: "PAID", paymentMethod: "UPI", freightStatus: "FINAL", deliveryEstimate: "[Delivery Estimate]", expectedDeliveryAt: null,
     trackingCarrier: "[Courier Name]", trackingNumber: "[Tracking Number]", trackingUrl: "", subtotalPaise: 100000, discountPaise: 0, shippingPaise: 10000, taxAddedPaise: 0, totalPaise: 110000, containsSample: true,

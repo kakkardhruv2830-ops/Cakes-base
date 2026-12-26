@@ -248,7 +248,7 @@ async function createCodOrder(user, cs) {
     }
     await tx.checkoutSession.update({ where: { id: cs.id }, data: { stage: "COMPLETED", orderId: o.id } });
     if (cs.source === "CART") {
-      const cart = await tx.cart.findUnique({ where: { userId: user.id }, include: { items: true } });
+      const cart = await tx.cart.findUnique({ where: { userId: user.id }, include: { items: { orderBy: { id: "asc" } } } });
       const bought = new Set(items.map(keyOf));
       const del = (cart?.items || []).filter(i => bought.has(keyOf({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, custom: i.custom, customId: i.customId }))).map(i => i.id);
       if (del.length) await tx.cartItem.deleteMany({ where: { id: { in: del } } });
@@ -402,7 +402,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
       await tx.checkoutSession.update({ where: { id: cs.id }, data: { stage: "COMPLETED", orderId: order.id } });
       /* a cart checkout removes exactly the lines that were bought; Buy now leaves the cart alone */
       if (cs.source === "CART") {
-        const cart = await tx.cart.findUnique({ where: { userId: user.id }, include: { items: true } });
+        const cart = await tx.cart.findUnique({ where: { userId: user.id }, include: { items: { orderBy: { id: "asc" } } } });
         const bought = new Set(items.map(keyOf));
         const del = (cart?.items || []).filter(i => bought.has(keyOf({ id: i.slug, size: i.sizeLabel, colour: i.colourKey, custom: i.custom, customId: i.customId }))).map(i => i.id);
         if (del.length) await tx.cartItem.deleteMany({ where: { id: { in: del } } });
@@ -426,7 +426,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
 async function afterConfirmed(orderId) {
   let inv = null;
   try { inv = await issueInvoice(orderId); } catch (e) { console.error("auto invoice", e.message); }
-  const o = await db.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  const o = await db.order.findUnique({ where: { id: orderId }, include: { items: { orderBy: { id: "asc" } } } });
   const sent = await db.emailLog.findFirst({ where: { orderId, kind: "order_confirmed", status: "SENT" } });
   if (sent) return;
   const pdf = inv ? await invoicePdf(inv).catch(() => null) : null;

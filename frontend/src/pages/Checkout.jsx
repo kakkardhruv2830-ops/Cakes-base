@@ -4,7 +4,7 @@ import { api, apiUrl } from "../api.js";
 import { Logo } from "../logo.jsx";
 import { inr2, LOC } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
-import { goUp, swap, upLink } from "../nav.js";
+import { go, goUp, swap, upLink } from "../nav.js";
 import { designText, linePic, previewUrl } from "../components/CustomLine.jsx";
 import { AddressCard, AddressForm, addrText, placeOf, useAddressActions } from "../components/Address.jsx";
 import { ArrowR, CalIco, ChevLeft, CopyIco, DownloadIco, MailIco, PackageIco, PackageTick, PinIco, Plus, QrIco, ShieldIco, Tick, XCircle } from "../icons.jsx";
@@ -162,7 +162,7 @@ function AddressStage() {
   );
   if (!cv) return <><Head at={0} back="/cart" /><div className="ck-skel" aria-busy="true"><i /><i /><i /></div></>;
 
-  const go = async () => {
+  const next = async () => {
     if (busy) return;
     if (!pick) { toast("Please add or choose a delivery address.", "Address needed", "err"); return; }
     if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) { toast("That GSTIN doesn't look right.", "Check GSTIN", "err"); return; }
@@ -206,7 +206,7 @@ function AddressStage() {
             <div className="fld"><label htmlFor="ck-gst">GSTIN for the invoice</label><div className="fld-in"><input id="ck-gst" maxLength={15} value={gstin} onChange={e => setGstin(e.target.value.toUpperCase().trim())} placeholder="e.g. 06ABCDE1234F1Z5" /></div></div>
           </details>}
           <div className="ck-cta">
-            <button className="btn btn-p ck-go" type="button" disabled={busy || !pick || !!form} onClick={go}>{busy ? "Checking prices & delivery…" : <>Continue to Payment <ArrowR size={20} /></>}</button>
+            <button className="btn btn-p ck-go" type="button" disabled={busy || !pick || !!form} onClick={next}>{busy ? "Checking prices & delivery…" : <>Continue to Payment <ArrowR size={20} /></>}</button>
             <p className="ck-fine"><ShieldIco size={16} />Prices, stock and delivery are checked again on our server before you pay.</p>
           </div>
         </div>

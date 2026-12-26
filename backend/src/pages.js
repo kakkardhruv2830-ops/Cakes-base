@@ -18,7 +18,7 @@ const LEGAL = { terms: "Terms & Conditions", privacy: "Privacy Policy", refunds:
 
 /* everything the public pages need, from memory */
 const facts = () => cached("pages", async () => {
-  const [prods, cats, colours, site] = await Promise.all([shownProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany(), publicSite()]);
+  const [prods, cats, colours, site] = await Promise.all([shownProducts(), db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }), db.colour.findMany({ orderBy: { key: "asc" } }), publicSite()]);
   const names = Object.fromEntries(colours.map(c => [c.key, c.name]));
   return { names, site, prods: prods.map(p => ({ raw: p, ...publicProduct(p, names) })), cats: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ ...c, seo: categorySeo(c, prods, names) })) };
 });

@@ -81,7 +81,7 @@ export async function placeOrder(user, body) {
         sizeLabel: l.size, colourName: l.colourName, custom: l.custom, customId: l.custom ? l.customId || null : null, qty: l.qty, unitPricePaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise, logoPaise: l._l.logoPaise || 0,
         priceIsSample: l._p.priceIsSample, pricesIncludeGst: l._p.pricesIncludeGst, gstRatePct: l._p.gstRatePct, hsnCode: l._p.hsnCode })) },
       history: { create: { status: "PENDING", note: "Order placed" } },
-    }, include: { items: true } });
+    }, include: { items: { orderBy: { id: "asc" } } } });
     for (const l of q.lines) {
       const v = l._l.variant; if (!v.trackStock) continue;
       const nv = await tx.productVariant.findUnique({ where: { id: v.id } });
@@ -227,7 +227,7 @@ export async function setFreight(orderId, paise, note, adminId) {
     await tx.orderAdjustment.create({ data: { orderId, type: "FREIGHT", amountPaise: paise - o.shippingPaise, beforePaise: o.totalPaise, afterPaise: total, note: note || "", adminId } });
     await tx.orderStatusHistory.create({ data: { orderId, status: o.status, note: `Freight set to ${rupees(paise)}${note ? `: ${note}` : ""}`, adminId } });
     await syncPayStatus(tx, await tx.order.update({ where: { id: orderId }, data: { shippingPaise: paise, totalPaise: total, freightStatus: "FINAL", freightNote: note || "" } }));
-    return tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    return tx.order.findUnique({ where: { id: orderId }, include: { items: { orderBy: { id: "asc" } } } });
   });
   let inv = null, pdf = null;
   if (r.paymentMethod === "COD") try { inv = await issueInvoice(r.id); pdf = await invoicePdf(inv); } catch (e) { console.error("invoice at freight", e.message); }

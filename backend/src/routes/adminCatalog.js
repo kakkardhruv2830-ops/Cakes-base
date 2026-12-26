@@ -21,7 +21,7 @@ const money = p => p == null ? null : p / 100;
 const catSchema = z.object({ name: z.string().trim().min(2, "Please enter a name.").max(60), label: z.string().trim().max(60).optional().default(""), sortOrder: z.coerce.number().int().optional().default(0),
   active: z.boolean().optional().default(true), attributes: z.array(z.string().trim().min(1).max(40)).max(12).optional().default([]) });
 const catOut = c => ({ ...c, attributes: J(c.attributes, []) });
-catalog.get("/categories", requireAdmin("products:read"), h(async (_req, res) => res.json({ categories: (await db.category.findMany({ orderBy: { sortOrder: "asc" }, include: { _count: { select: { products: true } } } })).map(catOut) })));
+catalog.get("/categories", requireAdmin("products:read"), h(async (_req, res) => res.json({ categories: (await db.category.findMany({ orderBy: [{ sortOrder: "asc" }, { id: "asc" }], include: { _count: { select: { products: true } } } })).map(catOut) })));
 catalog.post("/categories", requireAdmin("products:write"), h(async (req, res) => {
   const b = parse(catSchema, req.body);
   if (await db.category.findFirst({ where: { OR: [{ name: b.name }, { slug: slugify(b.name) }] } })) throw bad("A category with this name already exists.");
@@ -38,7 +38,7 @@ catalog.delete("/categories/:id", requireAdmin("products:write"), h(async (req, 
   if (await db.product.count({ where: { categoryId: id(req) } })) throw bad("Move or archive this category's products first.");
   await db.category.delete({ where: { id: id(req) } }); await logActivity(req, "category.delete", "category", id(req)); res.json({ ok: true });
 }));
-catalog.get("/colours", requireAdmin("products:read"), h(async (_req, res) => res.json({ colours: await db.colour.findMany() })));
+catalog.get("/colours", requireAdmin("products:read"), h(async (_req, res) => res.json({ colours: await db.colour.findMany({ orderBy: { key: "asc" } }) })));
 catalog.post("/colours", requireAdmin("products:write"), h(async (req, res) => {
   const b = parse(z.object({ key: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,30}$/, "Use 2–30 lowercase letters or digits."), name: z.string().trim().min(1).max(40), swatch: z.string().trim().min(3).max(200), note: z.string().max(60).optional().default("") }), req.body);
   if (/[;{}<>]|url\s*\(/i.test(b.swatch)) throw bad("Swatch must be a colour or gradient.");
@@ -66,7 +66,7 @@ export const adminProduct = p => ({
 catalog.get("/products", requireAdmin("products:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), st = String(req.query.status || "");
   const ps = await db.product.findMany({ where: { ...(st ? { status: st } : { status: { not: "ARCHIVED" } }), ...(req.query.category ? { categoryId: +req.query.category } : {}) },
-    include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: true, tiers: true, sizes: true, colours: { orderBy: { sortOrder: "asc" } } }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+    include: { category: true, images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }, variants: { orderBy: { id: "asc" } }, tiers: { orderBy: { id: "asc" } }, sizes: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }, colours: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
   /* one row per colour, like separate products; drum boards are sold as mixed packs, so they stay one row */
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const rows = ps.flatMap(p => (p.mixedColours || !p.colours.length ? [""] : p.colours.map(c => c.colourKey)).map(colour => ({ p, colour, vs: colour ? p.variants.filter(v => v.colourKey === colour) : p.variants })))
@@ -112,7 +112,7 @@ const seoSchema = z.object({ id: z.number().int().optional(), name: z.string().m
   material: z.string().max(200).default(""), logoPrint: z.boolean().default(false), mixedColours: z.boolean().default(false), minQty: z.coerce.number().optional().catch(undefined), seoTitle: z.string().max(200).default(""), seoDescription: z.string().max(400).default(""),
   sizes: z.array(z.object({ label: z.string().max(60) })).max(40).default([]), colours: z.array(z.string().max(40)).max(20).default([]), images: z.array(z.object({ url: z.string().max(500), alt: z.string().max(300).default(""), caption: z.string().max(300).default(""), colourKey: z.string().max(40).default(""), sizeLabel: z.string().max(60).default("") })).max(40).default([]) });
 catalog.post("/seo/suggest", requireAdmin("products:read"), h(async (req, res) => {
-  const b = parse(seoSchema, req.body), [cat, colours, all] = await Promise.all([b.categoryId ? db.category.findUnique({ where: { id: b.categoryId } }) : null, db.colour.findMany(), shownProducts()]);
+  const b = parse(seoSchema, req.body), [cat, colours, all] = await Promise.all([b.categoryId ? db.category.findUnique({ where: { id: b.categoryId } }) : null, db.colour.findMany({ orderBy: { key: "asc" } }), shownProducts()]);
   const names = Object.fromEntries(colours.map(c => [c.key, c.name])), p = { ...b, category: cat, colours: b.colours.map(colourKey => ({ colourKey })) }, auto = { ...p, seoTitle: "", seoDescription: "" };
   res.json({ title: seoTitle(auto, names), desc: seoDescription(auto, names, b.minQty), slug: slugify(b.name).slice(0, 80), alts: b.images.map(i => photoAlt(p, { ...i, alt: "" }, names)), ...seoTips(p, names, all) });
 }));
@@ -121,7 +121,7 @@ async function saveProduct(req, existing) {
   const slug = b.slug || existing?.slug || slugify(b.name);
   if (await db.product.findFirst({ where: { slug, ...(existing ? { NOT: { id: existing.id } } : {}) } })) throw bad("Another product already uses this product slug.", { field: "slug" });
   if (!(await db.category.findUnique({ where: { id: b.categoryId } }))) throw bad("Please choose a category.", { field: "categoryId" });
-  const known = new Set((await db.colour.findMany()).map(c => c.key));
+  const known = new Set((await db.colour.findMany({ orderBy: { key: "asc" } })).map(c => c.key));
   if (b.colours.some(c => !known.has(c))) throw bad("Unknown colour.");
   const labels = b.sizes.map(s => s.label); if (new Set(labels).size !== labels.length) throw bad("Each size must have a different name.");
   if (b.maxQty && b.maxQty < b.minQty) throw bad("The maximum order quantity must be at least the minimum.");
@@ -230,7 +230,7 @@ catalog.patch("/products/:id/availability", requireAdmin("inventory:write"), h(a
 // ---------- photos ----------
 const MAX_PHOTOS = 24;
 catalog.post("/products/:id/images", requireAdmin("products:write"), memUpload(10).array("photos", 10), h(async (req, res) => {
-  const p = await db.product.findUnique({ where: { id: id(req) }, include: { images: true, colours: { orderBy: { sortOrder: "asc" } } } }); if (!p) throw notFound("Product not found");
+  const p = await db.product.findUnique({ where: { id: id(req) }, include: { images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }, colours: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } } }); if (!p) throw notFound("Product not found");
   if (!req.files?.length) throw bad("Choose at least one photo.");
   if (p.images.length + req.files.length > MAX_PHOTOS) throw bad(`A product can have up to ${MAX_PHOTOS} photos.`);
   const alts = [].concat(req.body.alt || []), colourKey = String(req.body.colourKey || "");
@@ -246,11 +246,11 @@ catalog.post("/products/:id/images", requireAdmin("products:write"), memUpload(1
   }
   photosSoon(added);
   await logActivity(req, "product.images_upload", "product", p.id, `${req.files.length} photo(s)`);
-  res.status(201).json({ images: (await db.productImage.findMany({ where: { productId: p.id }, orderBy: { sortOrder: "asc" } })) });
+  res.status(201).json({ images: (await db.productImage.findMany({ where: { productId: p.id }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] })) });
 }));
 catalog.put("/images/:id", requireAdmin("products:write"), h(async (req, res) => {
   const b = parse(z.object({ caption: z.string().max(120).optional(), alt: z.string().max(160).optional(), colourKey: z.string().max(30).optional(), sizeLabel: z.string().max(40).optional(), fill: z.boolean().optional(), primary: z.boolean().optional() }), req.body);
-  const img = await db.productImage.findUnique({ where: { id: id(req) }, include: { product: { include: { colours: { orderBy: { sortOrder: "asc" } } } } } }); if (!img) throw notFound();
+  const img = await db.productImage.findUnique({ where: { id: id(req) }, include: { product: { include: { colours: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] } } } } }); if (!img) throw notFound();
   const { primary, ...data } = b;
   if (primary) data.colourKey = img.colourKey || (img.product.mixedColours ? "mixed" : img.product.colours[0]?.colourKey || "");
   if (primary) await db.productImage.updateMany({ where: { productId: img.productId, NOT: { id: img.id } }, data: { sortOrder: { increment: 1 } } });
@@ -278,7 +278,7 @@ catalog.get("/inventory", requireAdmin("inventory:read"), h(async (req, res) => 
   const ps = await db.product.findMany({ where: { status: req.query.status ? String(req.query.status) : { not: "ARCHIVED" },
     ...(q ? { OR: [{ name: { contains: q } }, { sku: { contains: q.toUpperCase() } }, { variants: { some: { sku: { contains: q.toUpperCase() } } } }] } : {}),
     ...(req.query.category ? { categoryId: +req.query.category } : {}), ...(req.query.avail === "on" ? { available: true } : req.query.avail === "off" ? { available: false } : {}) },
-    include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: { orderBy: { id: "asc" } }, tiers: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+    include: { category: true, images: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }, variants: { orderBy: { id: "asc" } }, tiers: { orderBy: { id: "asc" } } }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
   const rows = ps.map(p => {
     const vs = p.variants.filter(v => v.active).map(v => ({ ...variantOut(v, p), image: v.imageUrl || p.images.find(i => i.colourKey === v.colourKey)?.url || "" })), tr = vs.filter(v => v.trackStock);
     const state = !tr.length ? "untracked" : tr.some(v => v.state === "out") ? (tr.every(v => v.state === "out") ? "out" : "low") : tr.some(v => v.state === "low") ? "low" : "in";
@@ -360,7 +360,7 @@ catalog.post("/inventory/bulk", requireAdmin("inventory:write"), h(async (req, r
   await logActivity(req, "inventory.bulk", "variant", b.variantIds.join(","), b); res.json({ ok: true, updated: n });
 }));
 catalog.get("/inventory/:id/history", requireAdmin("inventory:read"), h(async (req, res) => {
-  const rows = await db.inventoryTransaction.findMany({ where: { variantId: id(req) }, orderBy: { createdAt: "desc" }, take: 200 });
+  const rows = await db.inventoryTransaction.findMany({ where: { variantId: id(req) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 200 });
   const admins = Object.fromEntries((await db.user.findMany({ where: { id: { in: [...new Set(rows.map(r => r.adminId).filter(Boolean))] } } })).map(u => [u.id, u.name || u.email]));
   const orders = Object.fromEntries((await db.order.findMany({ where: { id: { in: [...new Set(rows.map(r => r.orderId).filter(Boolean))] } }, select: { id: true, number: true } })).map(o => [o.id, o.number]));
   res.json({ history: rows.map(r => ({ ...r, by: r.adminId ? admins[r.adminId] : r.orderId ? "Order" : "System", order: orders[r.orderId] || null })) });

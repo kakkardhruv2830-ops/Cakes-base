@@ -67,7 +67,7 @@ export async function issueInvoice(orderId) {
     await lockOrder(tx, orderId);          // one invoice per order, and no gaps in the numbers
     const ex = await tx.invoice.findUnique({ where: { orderId } });
     if (ex) return ex;
-    const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });
+    const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: { orderBy: { id: "asc" } } } });
     const { seller, prefix, print } = await sellerOf(tx);
     const fy = finYear();
     const n = await nextNumber(tx, `invoice-${fy}`);
@@ -86,7 +86,7 @@ export async function invoicePdf(invoice) {
   return pdf;
 }
 export async function previewPdf(orderId) {
-  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: { orderBy: { id: "asc" } } } });
   const { seller, print } = await sellerOf();
   return renderPdf({ number: "PREVIEW", issuedAt: new Date(), snapshot: JSON.stringify(buildSnapshot(order, seller, print, await paidNet(db, orderId))) }, true);
 }

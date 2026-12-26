@@ -10,7 +10,7 @@ import { seoTips } from "./seo.js";
 const started = new Date();
 export async function websiteHealth() {
   const t = performance.now(); await db.$queryRaw`SELECT 1`; const database = Math.round(performance.now() - t);
-  const [prods, colours, map, photos, state] = await Promise.all([shownProducts(), db.colour.findMany(), sitemap(), photoStatus(), db.cacheState.findUnique({ where: { name: "public" } })]);
+  const [prods, colours, map, photos, state] = await Promise.all([shownProducts(), db.colour.findMany({ orderBy: { key: "asc" } }), sitemap(), photoStatus(), db.cacheState.findUnique({ where: { name: "public" } })]);
   const names = Object.fromEntries(colours.map(c => [c.key, c.name])), pics = prods.flatMap(p => p.images.map(i => ({ ...i, own: i.alt.trim() && i.alt.trim() !== p.name })));
   const warnings = prods.map(p => ({ id: p.id, name: p.name, problems: seoTips(p, names, prods).problems })).filter(p => p.problems.length);
   const b = listBackups();

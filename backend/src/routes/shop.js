@@ -245,7 +245,7 @@ shop.post("/cart/merge", requireCustomer, h(async (req, res) => {
 }));
 const wishOut = async userId => (await db.wishlistItem.findMany({ where: { userId }, include: { product: true }, orderBy: { id: "asc" } })).filter(w => w.product.status === "PUBLISHED").map(w => w.product.slug);
 async function saveWish(userId, slugs) {
-  const prods = await db.product.findMany({ where: { slug: { in: slugs } } });
+  const prods = (await db.product.findMany({ where: { slug: { in: slugs } } })).sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug));   // the order they were saved in
   await transact(() => [db.wishlistItem.deleteMany({ where: { userId } }), ...prods.map(p => db.wishlistItem.create({ data: { userId, productId: p.id } }))]);
   return wishOut(userId);
 }
@@ -273,9 +273,9 @@ shop.post("/orders", orderLimit, requireCustomer, h(async (req, res) => {
   const r = await placeOrder(req.user, b);
   res.status(r.repeated ? 200 : 201).json({ number: r.order.number, repeated: r.repeated, emailStatus: r.emailStatus, paymentMethod: r.order.paymentMethod });
 }));
-const orderInc = { items: true, history: { orderBy: { createdAt: "asc" } }, invoice: true };
+const orderInc = { items: { orderBy: { id: "asc" } }, history: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, invoice: true };
 shop.get("/orders", requireCustomer, h(async (req, res) => {
-  const os = await db.order.findMany({ where: { userId: req.user.id }, include: orderInc, orderBy: { placedAt: "desc" } });
+  const os = await db.order.findMany({ where: { userId: req.user.id }, include: orderInc, orderBy: [{ placedAt: "desc" }, { id: "desc" }] });
   res.json({ orders: os.map(orderView) });
 }));
 async function myOrder(req) {

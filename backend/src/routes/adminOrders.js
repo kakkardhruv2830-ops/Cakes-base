@@ -55,8 +55,8 @@ orders.get("/orders", requireAdmin("orders:read"), h(async (req, res) => {
   const [field, dir] = String(req.query.sort || "date:desc").split(":");
   const where = orderWhere(req.query), base = orderWhere(req.query, { skipTab: true });
   const [total, os, fresh, ...tabs] = await Promise.all([db.order.count({ where }),
-    db.order.findMany({ where, include: { user: true, items: true, invoice: { select: { id: true, number: true, issuedAt: true, sentAt: true, sentTo: true, emailStatus: true, sendCount: true } } },
-      orderBy: { [SORTS[field] || "placedAt"]: dir === "asc" ? "asc" : "desc" }, skip: (page - 1) * size, take: size }),
+    db.order.findMany({ where, include: { user: true, items: { orderBy: { id: "asc" } }, invoice: { select: { id: true, number: true, issuedAt: true, sentAt: true, sentTo: true, emailStatus: true, sendCount: true } } },
+      orderBy: [{ [SORTS[field] || "placedAt"]: dir === "asc" ? "asc" : "desc" }, ...(field === "number" ? [] : [{ id: "desc" }])], skip: (page - 1) * size, take: size }),
     db.order.count({ where: { AND: [...base.AND, newWhere()] } }), db.order.count({ where: base }), ...Object.values(GROUP).map(st => db.order.count({ where: { AND: [...base.AND, { status: { in: st } }] } }))]);
   /* totals of every order that matches the filters (all pages), from the stored amounts */
   const [sum, logoSum] = await Promise.all([db.order.aggregate({ where, _sum: { subtotalPaise: true, shippingPaise: true, totalPaise: true } }),
@@ -69,7 +69,7 @@ orders.get("/orders", requireAdmin("orders:read"), h(async (req, res) => {
 }));
 
 orders.get(["/orders/export.csv", "/orders/export.xlsx"], requireAdmin("orders:read"), h(async (req, res) => {
-  const os = await db.order.findMany({ where: orderWhere(req.query), include: { user: true, items: true, invoice: true }, orderBy: { placedAt: "desc" } });
+  const os = await db.order.findMany({ where: orderWhere(req.query), include: { user: true, items: { orderBy: { id: "asc" } }, invoice: true }, orderBy: [{ placedAt: "desc" }, { id: "desc" }] });
   const pm = await paidMap(os.map(o => o.id));
   await logActivity(req, "orders.export", "order", "", `${os.length} orders`);
   const r2 = p => (p / 100).toFixed(2);
@@ -81,7 +81,7 @@ orders.get(["/orders/export.csv", "/orders/export.xlsx"], requireAdmin("orders:r
 }));
 
 orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {
-  const o = await db.order.findUnique({ where: { id: id(req) }, include: { user: true, items: true, history: { orderBy: { createdAt: "asc" } }, notes: { orderBy: { createdAt: "desc" } }, supportRequests: { orderBy: { id: "desc" } }, payments: { orderBy: { createdAt: "asc" } }, invoice: true, adjustments: { orderBy: { createdAt: "asc" } } } });
+  const o = await db.order.findUnique({ where: { id: id(req) }, include: { user: true, items: { orderBy: { id: "asc" } }, history: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, notes: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] }, supportRequests: { orderBy: { id: "desc" } }, payments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, invoice: true, adjustments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } } });
   if (!o) throw notFound("Order not found");
   const admins = Object.fromEntries((await db.user.findMany({ where: { role: { in: ADMIN_ROLES } } })).map(u => [u.id, u.name || u.email]));
   const img = await thumbs(o.items), { paid, refunded, net } = await paidOf(db, o.id);
@@ -212,14 +212,14 @@ orders.get("/customers", requireAdmin("customers:read"), h(async (req, res) => {
   if (one) { p.page = Math.floor(await db.user.count({ where: { AND: [where, { OR: [{ createdAt: { gt: one.createdAt } }, { createdAt: one.createdAt, id: { gt: one.id } }] }] } }) / p.size) + 1; p.skip = (p.page - 1) * p.size; }
   const total = await db.user.count({ where });
   const us = await db.user.findMany({ where, omit: { passwordHash: true },
-    include: { orders: { select: { id: true, number: true, placedAt: true, totalPaise: true, status: true, freightStatus: true, customerName: true, customerPhone: true, customerCompany: true, invoice: { select: { id: true, number: true } } }, orderBy: { placedAt: "desc" } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: p.skip, take: p.take });
+    include: { orders: { select: { id: true, number: true, placedAt: true, totalPaise: true, status: true, freightStatus: true, customerName: true, customerPhone: true, customerCompany: true, invoice: { select: { id: true, number: true } } }, orderBy: [{ placedAt: "desc" }, { id: "desc" }] } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: p.skip, take: p.take });
   res.json({ ...paged(p, total), customers: us.map(u => ({ id: u.id, name: u.name || u.orders[0]?.customerName || "", email: u.email, phone: u.phone || u.orders[0]?.customerPhone || "", company: u.company || u.orders[0]?.customerCompany || "",
     verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt, orders: u.orders.length, lastOrderAt: u.orders[0]?.placedAt || null,
     invoiceOrders: u.orders.map(o => ({ id: o.id, number: o.number, placedAt: o.placedAt, stage: PRIMARY[o.status], freightPending: o.freightStatus === "PENDING", invoice: o.invoice })),
     spent: u.orders.filter(o => o.status !== "CANCELLED").reduce((s, o) => s + o.totalPaise, 0) / 100 })) });
 }));
 orders.get("/customers/:id", requireAdmin("customers:read"), h(async (req, res) => {
-  const u = await db.user.findFirst({ where: { id: id(req), role: "CUSTOMER" }, include: { addresses: true, orders: { orderBy: { placedAt: "desc" }, include: { invoice: true, items: true } } } });
+  const u = await db.user.findFirst({ where: { id: id(req), role: "CUSTOMER" }, include: { addresses: { orderBy: [{ isDefault: "desc" }, { id: "asc" }] }, orders: { orderBy: [{ placedAt: "desc" }, { id: "desc" }], include: { invoice: true, items: { orderBy: { id: "asc" } } } } } });
   if (!u) throw notFound("Customer not found");
   const pm = await paidMap(u.orders.map(o => o.id)), img = await thumbs(u.orders.flatMap(o => o.items));
   res.json({ customer: { id: u.id, name: u.name, email: u.email, phone: u.phone, verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt,
