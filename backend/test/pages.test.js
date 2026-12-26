@@ -1,0 +1,72 @@
+// Real page addresses for people and search engines: what the server sends for each address, sitemap, robots, structured data.
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { after, before, test } from "node:test";
+import { sessionFor, skip, startSite } from "./helpers/site.js";
+
+const it = (n, f) => test(n, { skip }, f), rnd = () => crypto.randomBytes(4).toString("hex"), URL_ = "https://shop.example";
+let db, site, cat, a, draft;
+const tag = (h, re) => h.match(re)?.[1], title = h => tag(h, /<title>([^<]*)<\/title>/), desc = h => tag(h, /<meta name="description" content="([^"]*)"/), canon = h => tag(h, /<link rel="canonical" href="([^"]*)"/);
+const ld = h => [...h.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])), type = (h, t) => ld(h).find(x => x["@type"] === t);
+const make = (name, extra = {}) => db.product.create({ data: { slug: "pg-" + rnd(), name, categoryId: cat.id, short: "Firm test board.", description: "A firm board <b>for</b> tests.", material: "MDF board", status: "PUBLISHED", priceIsSample: false, pricesIncludeGst: true, gstRatePct: 18, flatPricePaise: 750, minQty: 20,
+  sizes: { create: { label: '8"', sub: "20 cm" } }, colours: { create: { colourKey: "gold" } }, variants: { create: { sizeLabel: '8"', colourKey: "gold", sku: "PG-" + rnd() } }, images: { create: { url: "hw-round-gold", colourKey: "gold" } }, ...extra } });
+before(async () => {
+  if (skip) return;
+  ({ db } = await import("../src/core.js"));
+  cat = await db.category.create({ data: { slug: "pages-" + rnd(), name: "Pages " + rnd(), label: "Pages" } });
+  a = await make('Page "Board" & Co'); draft = await make("Secret Draft", { status: "DRAFT" });
+  site = await startSite({ PUBLIC_URL: URL_, NODE_ENV: "production", PHOTO_JOBS: "0" });
+});
+after(async () => { if (skip) return; await db.product.updateMany({ where: { categoryId: cat.id }, data: { status: "ARCHIVED" } }); await site.stop(); await db.$disconnect(); });
+
+it("a product page arrives with its own title, description, address, text and links, before any script runs", async () => {
+  const r = await site.get("/products/" + a.slug), h = r.text; assert.equal(r.status, 200); assert.match(r.headers["content-type"], /html/); assert.equal(r.headers["cache-control"], "no-cache");
+  assert.match(title(h), /^Page &quot;Board&quot; &amp; Co/); assert.ok(desc(h).includes("Firm test board.")); assert.equal(canon(h), `${URL_}/products/${a.slug}`);
+  assert.match(h, /<h1[^>]*>Page &quot;Board&quot; &amp; Co<\/h1>/); assert.ok(h.includes("A firm board &lt;b&gt;for&lt;/b&gt; tests.")); assert.ok(h.includes(`href="/categories/${cat.slug}"`));
+  assert.match(h, /property="og:title"/); assert.ok(h.includes(`property="og:image" content="${URL_}/assets/hw-round-gold.webp"`)); assert.ok(!/noindex/.test(h)); assert.equal(r.headers["x-robots-tag"], undefined);
+});
+it("structured data shows the price a customer pays, GST included, and the smallest order; nothing is made up", async () => {
+  const h = (await site.get("/products/" + a.slug)).text, p = type(h, "Product"), o = p.offers;
+  assert.equal(p.name, a.name); assert.equal(p.brand.name, "PAPYRON"); assert.ok(p.sku.startsWith("PG-")); assert.deepEqual(p.image, [`${URL_}/assets/hw-round-gold.webp`]);
+  assert.equal(o.price, "150.00"); assert.equal(o.priceCurrency, "INR"); assert.equal(o.availability, "https://schema.org/InStock"); assert.equal(o.eligibleQuantity.value, 20); assert.equal(o.priceSpecification.valueAddedTaxIncluded, true); assert.equal(o.priceSpecification.price, "7.50");
+  assert.ok(!JSON.stringify(ld(h)).match(/aggregateRating|review/i)); assert.deepEqual(type(h, "BreadcrumbList").itemListElement.map(x => x.name), ["Home", cat.name, a.name]);
+  const home = (await site.get("/")).text; assert.ok(type(home, "Organization").name); assert.equal(type(home, "WebSite").url, URL_ + "/");
+});
+it("GST is added when the price is without it; no offer for sample prices; sold out is said", async () => {
+  const x = await make("Plus GST", { pricesIncludeGst: false }), s = await make("Sample", { priceIsSample: true }), off = await make("Paused", { available: false }), n = await make("No Price", { flatPricePaise: null });
+  const s2 = await startSite({ PUBLIC_URL: URL_, NODE_ENV: "production", PHOTO_JOBS: "0" }); try {
+    const of = async p => type((await s2.get("/products/" + p.slug)).text, "Product")?.offers;
+    assert.equal((await of(x)).price, "177.00"); assert.equal(await of(s), undefined); assert.equal(await of(n), undefined); const o = await of(off); assert.ok(!o || o.availability === "https://schema.org/OutOfStock");
+  } finally { await s2.stop(); }
+});
+it("every public page has its own title, description and one main heading", async () => {
+  const seen = new Set(), d = new Set(); for (const u of ["/", "/products", "/categories/" + cat.slug, "/products/" + a.slug, "/about", "/contact", "/legal/terms", "/legal/privacy", "/legal/refunds", "/legal/shipping"]) {
+    const r = await site.get(u), h = r.text; assert.equal(r.status, 200, u); assert.equal(canon(h), URL_ + u); assert.ok(title(h) && !seen.has(title(h)), u + title(h)); seen.add(title(h)); assert.ok(desc(h) && !d.has(desc(h)), u); d.add(desc(h)); assert.equal((h.match(/<h1/g) || []).length, 1, u); assert.ok(!h.includes('src="./') && !h.includes('href="./'), u); }
+});
+it("unknown pages, drafts and unknown files answer 404; private pages stay out of search", async () => {
+  for (const u of ["/nothing-here", "/products/none", "/products/" + draft.slug, "/categories/none", "/legal/none", "/products/a/b", "/design/none"]) { const r = await site.get(u); assert.equal(r.status, 404, u); assert.match(r.text, /noindex/, u); assert.ok(!r.text.includes("Secret Draft")); }
+  assert.equal((await site.get("/missing.js")).status, 404); assert.ok((await site.get("/missing.js")).text.length < 300);
+  for (const u of ["/cart", "/login", "/signup", "/login/checkout", "/checkout/address", "/account/orders/PAP-000001/track", "/admin/dashboard"]) { const r = await site.get(u); assert.equal(r.status, 200, u); assert.match(r.headers["x-robots-tag"], /noindex/, u); assert.match(r.text, /<meta name="robots" content="noindex/); assert.equal(canon(r.text), undefined); }
+  assert.match((await site.get("/api/catalog")).headers["x-robots-tag"], /noindex/);
+});
+it("pictures, fonts and icons are still served as files", async () => {
+  for (const u of ["/assets/logo-nav.svg?v=2", "/assets/hw-round-gold.webp", "/assets/fonts/jakarta-latin.woff2", "/admin/assets/favicon.png"]) { const r = await site.get(u); assert.equal(r.status, 200, u); assert.ok(r.buf.length > 500 && !/html/.test(r.headers["content-type"]), u); assert.equal(r.headers["x-robots-tag"], undefined); }
+});
+it("one address per page: old names, slashes and index.html move permanently", async () => {
+  for (const [u, to] of [["/products/", "/products"], ["/index.html", "/"], ["/products/cake-base-with-handle", "/products/cake-base-with-thumb"], ["/design/cake-base-with-handle", "/design/cake-base-with-thumb"], ["/product/" + a.slug, "/products/" + a.slug], ["/legal", "/legal/terms"], ["/products/?x=1", "/products?x=1"], ["/products/" + a.slug.toUpperCase(), "/products/" + a.slug]]) { const r = await site.get(u); assert.equal(r.status, 301, u); assert.equal(r.headers.location, to); }
+  const evil = await site.get("//evil.example/"); assert.ok(!/^\/\//.test(evil.headers.location || "")); 
+});
+it("the sitemap lists what is published, with true dates, and follows changes at once", async () => {
+  const owner = (await sessionFor(db)).headers, r = await site.get("/sitemap.xml"); assert.equal(r.status, 200); assert.match(r.headers["content-type"], /xml/);
+  const at = x => r.text.match(new RegExp(`<loc>${URL_}${x}</loc>(?:<lastmod>([^<]+)</lastmod>)?`)); for (const u of ["/", "/products", "/categories/" + cat.slug, "/products/" + a.slug, "/about", "/contact", "/legal/terms"]) assert.ok(at(u), u);
+  assert.equal(at("/products/" + a.slug)[1], a.updatedAt.toISOString()); assert.ok(!/cart|login|account|admin|checkout|design/.test(r.text)); assert.ok(!r.text.includes(draft.slug));
+  const st = await site.get(`/api/admin/products/${a.id}/status`, owner, "POST", { status: "ARCHIVED" }); assert.equal(st.status, 200, st.text); assert.ok(!(await site.get("/sitemap.xml")).text.includes(a.slug)); assert.equal((await site.get("/products/" + a.slug)).status, 404);
+});
+it("robots.txt names the sitemap; a test copy keeps every page out of search", async () => {
+  const r = await site.get("/robots.txt"); assert.match(r.text, new RegExp(`Sitemap: ${URL_}/sitemap.xml`)); assert.ok(!/admin|\/api/.test(r.text));
+  const t = await startSite({ PUBLIC_URL: URL_, NODE_ENV: "production", NO_INDEX: "1", PHOTO_JOBS: "0" }); try { const h = await t.get("/"); assert.match(h.headers["x-robots-tag"], /noindex/); assert.match(h.text, /content="noindex/); assert.ok(!/Sitemap/.test((await t.get("/robots.txt")).text)); } finally { await t.stop(); }
+});
+it("the shop gets the same titles, so they stay right while clicking around", async () => {
+  const c = (await site.get("/api/catalog")).json(); for (const u of ["/", "/products", "/about", "/legal/terms", "/categories/cake-bases"]) { if (!c.pages[u]) continue; const h = (await site.get(u)).text; assert.equal(c.pages[u][0].replace(/&/g, "&amp;"), title(h)); }
+  assert.ok(c.pages["/"] && c.categories.every(x => x.slug) && c.products.every(x => x.seo?.title && x.seo?.desc));
+});

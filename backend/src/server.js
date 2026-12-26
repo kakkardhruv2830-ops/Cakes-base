@@ -4,7 +4,7 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import path from "node:path";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { db, HttpError, isProd, PUBLIC_URL } from "./core.js";
 import { shop } from "./routes/shop.js";
 import { admin, UPLOAD_DIR } from "./routes/admin.js";
@@ -17,6 +17,7 @@ import { listenOn, trustProxy } from "./hosting.js";
 import { purgeSessions, runJobs } from "./jobs.js";
 import { changesShow } from "./cache.js";
 import { IMG_DIR, photosSoon } from "./photos.js";
+import { DIST as dist, hidden, robots, servePage, sitemap } from "./pages.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
 import { customize, customizeAdmin } from "./routes/customize.js";
 import { expireCheckouts } from "./checkout.js";
@@ -28,7 +29,9 @@ app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
 app.use(compression());                 // Brotli or gzip for text; photos and videos are compressed already
 /* answers of the API are private unless a route says otherwise */
-app.use("/api", (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
+app.use("/api", (_req, res, next) => { res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }); next(); });
+/* a test copy stays out of search altogether */
+if (hidden()) app.use((_req, res, next) => { res.set("X-Robots-Tag", "noindex"); next(); });
 
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "1mb" }), razorpayWebhook);
 /* payment-provider notifications: raw body for signature checks, no session, no Origin check */
@@ -63,16 +66,16 @@ app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true,
 app.use("/img", express.static(IMG_DIR, { maxAge: "1y", immutable: true, fallthrough: false, index: false }));
 
 /* production: serve the built site; /admin/* gets the same app (it switches to the admin panel) */
-const dist = path.resolve(import.meta.dirname, "../../frontend/dist");
 if (existsSync(dist)) {
   /* files in static/ carry a fingerprint in their name, so they never change; the others are asked about again after a day */
   app.use(["/static", "/admin/static"], express.static(path.join(dist, "static"), { index: false, immutable: true, maxAge: "1y", fallthrough: false }));
   const files = { index: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : "public, max-age=86400, stale-while-revalidate=604800") };
-  app.get("/", (_req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(dist, "index.html")));
-  app.use(express.static(dist, files));
-  app.use("/admin", express.static(dist, files));
-  /* the page's own files have relative addresses ("./static/…"): point them at the site root, or /admin/settings/email would look in /admin/settings/static/ */
-  app.get(/^\/admin(\/.*)?$/, (_req, res) => res.type("html").set("Cache-Control", "no-cache").send(readFileSync(path.join(dist, "index.html"), "utf8").replace(/(src|href)="(?:\.\/)?(static|assets)\//g, '$1="/$2/')));
+  app.get("/robots.txt", robots);
+  app.get("/sitemap.xml", sitemap);
+  /* index.html itself is never sent as a file: every page gets its own title and content (pages.js) */
+  const file = express.static(dist, files);
+  for (const at of ["/", "/admin"]) app.use(at, (req, res, next) => (req.path === "/index.html" ? next() : file(req, res, next)));
+  app.use(servePage);
 }
 
 // errors → JSON with a readable message

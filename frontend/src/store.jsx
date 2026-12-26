@@ -1,6 +1,8 @@
+import { fixOldAddress, go, quiet } from "./nav.js";
 import { sizeDot, spSize } from "./size.js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, isOffline, newId, tiersOf, unitOf } from "./data.js";
+import { catName, byId, COLOURS, fixQty, isOffline, newId, tiersOf, unitOf } from "./data.js";
+import { LEGAL } from "./legal.js";
 /* the new shop animations (fly to cart, checkmarks) respect the device's reduced-motion setting */
 export const REDUCE_UI = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 import { api } from "./api.js";
@@ -154,7 +156,7 @@ export function StoreProvider({ children }) {
     const p = byId(it.id);
     if (isOffline(p, it.size, it.colour)) { toast(`${p?.name || "This product"} is unavailable right now.`, "Not available", "err"); return false; }
     try { sessionStorage.setItem("sb-buynow", JSON.stringify({ id: it.id, size: it.size, colour: it.colour, qty: it.packs, custom: !!it.custom, ...(it.customId ? { customId: it.customId } : {}) })); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ }
-    location.hash = userRef.current ? "#/checkout/address" : "#/login/checkout";
+    go(userRef.current ? "/checkout/address" : "/login/checkout");
   }, [toast]);
 
   const toggleWish = useCallback(id => {
@@ -175,34 +177,37 @@ export function StoreProvider({ children }) {
   return <Store.Provider value={value}>{children}</Store.Provider>;
 }
 
-/* hash router: "#/product/round-cake-base" → { v:"product", a:"product", b:"round-cake-base" };
-   "#/account/orders/PAP-000001" → { v:"account", b:"orders", c:"PAP-000001" } */
-const VIEWS = { "": "home", s: "home", products: "products", product: "product", design: "design", about: "about", contact: "contact",
-  login: "login", signup: "signup", legal: "legal", checkout: "checkout", account: "account", cart: "cart",
-  /* old password-era links land on the code login */ verify: "login", forgot: "login", reset: "login" };
-export function parseHash(hash) {
-  const h = hash.replace(/^#\/?/, ""), [a = "", b, c, d] = h.split("/").map(x => { try { return decodeURIComponent(x); } catch { return x; } });
-  const v = VIEWS[a] || "home";
-  return { v, a, b, c, d, hash };
+/* page address → what to show: "/products/round-cake-base" → { v:"product", b:"round-cake-base" };
+   "/account/orders/PAP-000001" → { v:"account", b:"orders", c:"PAP-000001" }; "/#range" → { v:"home", a:"s", b:"range" } */
+const VIEWS = { "": "home", products: "products", design: "design", about: "about", contact: "contact", login: "login", signup: "signup",
+  legal: "legal", checkout: "checkout", account: "account", cart: "cart" };
+const dec = x => { try { return decodeURIComponent(x); } catch { return x; } };
+export function parsePath(path, hash = "") {
+  const [a = "", b, c, d] = path.replace(/^\/+|\/+$/g, "").split("/").map(dec);
+  if (!a) { const s = hash.slice(1); return s && !s.startsWith("/") ? { v: "home", a: "s", b: s } : { v: "home", a }; }
+  if (a === "categories") { const name = catName(b); return name && !c ? { v: "products", a, b: name } : { v: "missing", a }; }
+  if (a === "products" && b) return c ? { v: "missing", a } : { v: "product", a: "product", b };
+  if (a === "legal" && b && !Object.hasOwn(LEGAL, b)) return { v: "missing", a };
+  return { v: VIEWS[a] || "missing", a, b, c, d };
 }
 /* an old web address of a renamed product opens the product and shows the new address */
-const currentHash = () => {
-  const h = location.hash.replace(/^(#\/(?:product|design)\/)([^/?]+)/, (_, a, id) => a + newId(id));
-  if (h !== location.hash) history.replaceState(history.state, "", h);
-  return h;
+const current = () => {
+  fixOldAddress();
+  const p = location.pathname, to = p.replace(/^(\/(?:products|design)\/)([^/]+)$/, (_, a, id) => a + newId(id));
+  if (to !== p) quiet(to + location.search);
+  return parsePath(to, location.hash);
 };
-export function useHash() {
-  const [route, setRoute] = useState(() => ({ ...parseHash(currentHash()), n: 0 }));
+export function useRoute() {
+  const [route, setRoute] = useState(() => ({ ...current(), n: 0 }));
   useEffect(() => {
-    const on = () => { const h = parseHash(currentHash()); setRoute(r => ({ ...h, n: r.n + 1 })); };
-    addEventListener("hashchange", on);
-    /* clicking the section link you are already on scrolls there again */
-    const same = e => {
-      const a = e.target.closest && e.target.closest('a[href^="#/s/"]');
-      if (a && a.getAttribute("href") === location.hash) { e.preventDefault(); on(); }
+    let last = location.pathname + location.search;
+    const on = e => {
+      /* "Skip to content" adds #main to the address: that is not another page */
+      const now = location.pathname + location.search; if (e.type === "hashchange" && now === last && !/^#\//.test(location.hash)) return;
+      last = now; const h = current(); setRoute(r => ({ ...h, n: r.n + 1 }));
     };
-    document.addEventListener("click", same);
-    return () => { removeEventListener("hashchange", on); document.removeEventListener("click", same); };
+    addEventListener("sb-nav", on); addEventListener("hashchange", on);
+    return () => { removeEventListener("sb-nav", on); removeEventListener("hashchange", on); };
   }, []);
   return route;
 }

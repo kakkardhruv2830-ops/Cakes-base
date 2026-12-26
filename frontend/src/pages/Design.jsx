@@ -216,7 +216,7 @@ function Designer({ p, cfg, prod, onReset }) {
         <div className="cz-ctl">
           <fieldset className="cz-sec"><legend><b>1</b> Base</legend>
             <div className="cz-shapes" role="list">
-              {SHAPES.map(([id, label]) => { const q = byId(id); return q && <a key={id} role="listitem" href={`#/design/${id}`} aria-current={id === p.id ? "true" : undefined} className="cz-shape">
+              {SHAPES.map(([id, label]) => { const q = byId(id); return q && <a key={id} role="listitem" href={`/design/${id}`} aria-current={id === p.id ? "true" : undefined} className="cz-shape">
                 <img {...pic(q.img.white || Object.values(q.img)[0], "84px")} alt="" /><span>{label}</span></a>; })}
             </div>
             <div className="cz-row">
@@ -346,9 +346,9 @@ export function DesignView({ on, id, n }) {
   const p = prod && byId(prod.id);
   return (
     <section className={on ? "on" : undefined} id="v-design" aria-label="Custom printing"><div className="page wrap">
-      {on && err && <p className="empty">Custom printing couldn't be loaded. {err} <a href="#/products">See all products</a></p>}
+      {on && err && <p className="empty">Custom printing couldn't be loaded. {err} <a href="/products">See all products</a></p>}
       {on && !err && !cfg && <p className="empty">Loading…</p>}
-      {on && cfg && !p && <p className="empty">Custom printing isn't available right now. <a href="#/products">See all products</a></p>}
+      {on && cfg && !p && <p className="empty">Custom printing isn't available right now. <a href="/products">See all products</a></p>}
       {on && cfg && p && <Designer key={`${p.id}-${n}-${reset}`} p={p} cfg={cfg} prod={prod} onReset={() => setReset(r => r + 1)} />}
     </div></section>
   );

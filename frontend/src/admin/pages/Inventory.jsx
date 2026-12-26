@@ -56,7 +56,7 @@ function Stock() {
       w && r.trackStock && { label: "Remove stock", icon: "minus", on: () => setStockDlg({ r, mode: "remove" }) },
       { label: "Stock history", icon: "history", on: () => setStockDlg({ r, tab: "history" }) },
       can("products:write") && { label: "Edit product", icon: "edit", on: () => go(`/inventory/products/${r.productId}`) },
-      { label: "View on website", icon: "ext", href: `${ROOT}#/product/${r.slug}`, target: "_blank" },
+      { label: "View on website", icon: "ext", href: `${ROOT}products/${r.slug}`, target: "_blank" },
     ]} /></div>;
   const toggle = r => <Toggle on={r.active && r.productAvailable} disabled={!w || !r.productAvailable} label={`${full(r)} available on the website`} onChange={v => avail(r, v)} />;
 

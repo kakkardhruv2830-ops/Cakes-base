@@ -194,7 +194,7 @@ export async function startPayment(user, cs, site = PUBLIC_URL) {
     const reference = "PAPP" + crypto.randomBytes(5).toString("hex").toUpperCase();
     const expiresAt = new Date(Date.now() + PAYMENT_TTL);
     const r = await prov.createSession({ reference, amountPaise: total, currency: "INR", expiresAt, description: "PAPYRON order", customer: { email: user.email, name: user.name, phone: json(cs.shipping)?.phone || user.phone || "" },
-      returnUrl: `${site}/?ck=${encodeURIComponent(cs.publicId)}#/checkout/payment` });
+      returnUrl: `${site}/checkout/payment?ck=${encodeURIComponent(cs.publicId)}` });
     p = await db.paymentSession.create({ data: { reference, checkoutId: cs.id, provider: prov.id, amountPaise: total, currency: "INR", providerRef: r.providerRef || "",
       qrPayload: r.qrPayload || "", upiIntent: r.upiIntent || "", pageToken: r.pageToken || "", expiresAt: r.expiresAt || expiresAt } });     // the provider may have its own limit
   }

@@ -4,6 +4,7 @@
 import { db } from "./core.js";
 import { cached } from "./cache.js";
 import { photoMap } from "./photos.js";
+import { categorySeo, PAGES, photoAlt, seoDescription, seoTitle } from "./seo.js";
 
 export const productInclude = {
   category: true,
@@ -59,7 +60,7 @@ const defaultSize = p => (p.priceMode === "TIERED" || p.sizes.length <= 4 ? p.si
 const START_SIZES = { "Cake Bases": ['8"', '10"'] };
 const startSizes = p => [...(START_SIZES[p.category.name] || []).filter(l => p.sizes.some(s => s.label === l)), defaultSize(p)];
 
-export function publicProduct(p) {
+export function publicProduct(p, names = {}) {
   const steps = {};
   for (const s of p.sizes) steps[s.label] = stepsFor(p, s.label);
   let entry = null;
@@ -86,7 +87,8 @@ export function publicProduct(p) {
     vp: p.priceMode === "FLAT" && p.variants.some(v => v.active && v.pricePaise != null) || undefined,
     available: p.available, featured: p.featured || undefined, best: p.bestSeller || undefined,
     specs: p.specs ? JSON.parse(p.specs) : undefined, features: p.features ? JSON.parse(p.features) : undefined, usage: p.usage || undefined,
-    seo: p.seoTitle || p.seoDescription ? { title: p.seoTitle, desc: p.seoDescription } : undefined,
+    seo: { title: seoTitle(p, names), desc: seoDescription(p, names, Math.min(...Object.values(steps).map(s => s?.[0] ?? p.minQty), Infinity)) },
+    alt: Object.fromEntries(p.images.map(i => [i.url, photoAlt(p, i, names)])),
     off: p.variants.filter(v => !v.active).map(v => `${v.sizeLabel}|${v.colourKey}`),
     stock: Object.fromEntries(p.variants.filter(v => v.trackStock).map(v => [`${v.sizeLabel}|${v.colourKey}`, Math.max(0, v.stock - v.reserved)])),
   };
@@ -101,7 +103,9 @@ export const shownProducts = () => cached("products", publishedProducts);
 export const catalogJson = () => cached("catalog", async () => {
   const [prods, cats, colours] = await Promise.all([publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
   const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).filter(Boolean));
-  return JSON.stringify({ products: prods.map(publicProduct), photos, categories: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ name: c.name, label: c.label })),
+  const names = Object.fromEntries(colours.map(c => [c.key, c.name])), shown = cats.filter(c => prods.some(p => p.categoryId === c.id));
+  const pages = { ...PAGES, ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
+  return JSON.stringify({ products: prods.map(p => publicProduct(p, names)), photos, pages, categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug })),
     colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
 });
 

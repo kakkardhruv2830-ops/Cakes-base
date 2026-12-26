@@ -1,3 +1,4 @@
+import { go } from "../nav.js";
 import { dotSize, hasSize, spSize } from "../size.js";
 import { useEffect, useState } from "react";
 import { byId, COLOURS, gstText, inclText, inr2, isReal, LOC, picOf, src, tiersOf } from "../data.js";
@@ -76,7 +77,7 @@ function CartPage() {
       <span className="cx-empty-i" aria-hidden="true"><CartIco size={40} w={1.5} /></span>
       <h1 className="cx-h">Your cart is <em>empty</em></h1>
       <p>Cake bases, pastry bases, drum boards and paper containers with lids — add what your bakery needs.</p>
-      <a className="btn btn-p" href="#/products">Explore Products</a>
+      <a className="btn btn-p" href="/products">Explore Products</a>
     </div>
   );
 
@@ -86,7 +87,7 @@ function CartPage() {
   const pieces = cart.reduce((s, c) => s + c.packs, 0);
   const anySample = cart.some(c => byId(c.id) && !isReal(byId(c.id)));
   const changed = cart.filter((c, i) => lines[i]?.unitPaise != null && !busy && seen[seenKey(c)] != null && seen[seenKey(c)] !== lines[i].unitPaise);
-  const checkout = () => { try { sessionStorage.removeItem("sb-buynow"); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ } location.hash = user ? "#/checkout/address" : "#/login/checkout"; };
+  const checkout = () => { try { sessionStorage.removeItem("sb-buynow"); sessionStorage.removeItem("sb-checkout"); } catch { /* private mode */ } go(user ? "/checkout/address" : "/login/checkout"); };
 
   const count = `${cart.length} item${cart.length === 1 ? "" : "s"}`;
   /* the final total is a whole rupee; before the delivery charge is known the plain sum is shown */
@@ -111,10 +112,10 @@ function CartPage() {
               const last = r.steps ? r.steps.filter(x => x <= r.max).pop() : r.max;
               return (
                 <li className={`cx-it${l?.error ? " bad" : ""}${l?.lineTotalPaise >= 1e6 ? " wide" : ""}`} key={key(c)}>
-                  <a className="cx-im" href={`#/product/${c.id}`} tabIndex={-1} aria-hidden="true">{c.customId ? <CustomThumb id={c.customId} alt="" /> : <img {...picOf(p, c.colour, c.size, "140px")} alt="" loading="lazy" />}</a>
+                  <a className="cx-im" href={`/products/${c.id}`} tabIndex={-1} aria-hidden="true">{c.customId ? <CustomThumb id={c.customId} alt="" /> : <img {...picOf(p, c.colour, c.size, "140px")} alt="" loading="lazy" />}</a>
                   <div className="cx-b">
-                    <a className="cx-n" href={`#/product/${c.id}`}>{p.name}</a>
-                    <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span></span>{c.custom && (c.customId ? <span className="cx-v"><span className="cx-dsg"><i>Custom print: </i><CartDesign id={c.customId} /></span></span> : <span className="cx-v"><span className="cx-dsg">Custom print: please <a href={`#/design/${c.id}`}>add your design again</a></span></span>)}
+                    <a className="cx-n" href={`/products/${c.id}`}>{p.name}</a>
+                    <span className="cx-v">{hasSize(c.size) && <span><i>Size: </i>{c.size}</span>}<span><i>Colour: </i>{colourName(c.colour)}</span></span>{c.custom && (c.customId ? <span className="cx-v"><span className="cx-dsg"><i>Custom print: </i><CartDesign id={c.customId} /></span></span> : <span className="cx-v"><span className="cx-dsg">Custom print: please <a href={`/design/${c.id}`}>add your design again</a></span></span>)}
                     {l?.sku && <span className="cx-sku">Product code: {l.sku}</span>}
                     {!l?.error && <span className={`cx-st${out ? " no" : ""}`}>{out ? "Not enough stock" : <><Tick size={13} />{r.stock != null ? "In Stock" : "Available"}</>}</span>}
                     <span className="cx-u">{isReal(p) ? inclText(p, l?.freightPaise ? "incl" : null) && <small className="gst">{inclText(p, l?.freightPaise ? "incl" : null)}</small> : <span className="sample">SAMPLE</span>}</span>
@@ -158,7 +159,7 @@ function CartPage() {
           {anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Prices marked SAMPLE are examples until PAPYRON confirms its price list.</p>}
           {lines.some(l => l.error) && <p className="ci-err" role="alert">Please fix the items marked in red first.</p>}
           <button className="btn btn-p cx-go" type="button" disabled={blocked} onClick={checkout}><LockIco size={22} />Proceed to Checkout<ArrowR size={20} /></button>
-          <a className="btn cx-more" href="#/products">Continue Shopping</a>
+          <a className="btn cx-more" href="/products">Continue Shopping</a>
           <ul className="cx-trust"><li><ShieldTick size={30} />Secure Checkout</li><li><AwardIco size={30} />Quality Packaging</li><li><SupportIco size={30} />Support &amp; Assistance</li></ul>
         </aside>
       </div>

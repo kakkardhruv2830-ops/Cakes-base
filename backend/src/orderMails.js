@@ -59,7 +59,7 @@ function products(o, pics, src) {
 /* → { subject, html, text, attachments }. inline = photos as data: links (admin preview) */
 export async function orderMail(type, o, { inv = null, pdf = null, note = "", inline = false } = {}) {
   o = foldFreight(o);   /* freight inside the line prices, delivery free */
-  const T = TEMPLATES[type], track = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}/track`, view = `${PUBLIC_URL}/#/account/orders/${encodeURIComponent(o.number)}`;
+  const T = TEMPLATES[type], track = `${PUBLIC_URL}/account/orders/${encodeURIComponent(o.number)}/track`, view = `${PUBLIC_URL}/account/orders/${encodeURIComponent(o.number)}`;
   const paid = o.paymentStatus === "PAID", quote = o.freightStatus === "PENDING";
   const hi = `Hi ${o.customerName || "there"},`, noteHtml = note ? P(`<b>Note from PAPYRON:</b> ${esc(note)}`) : "";
   const attachments = [];
@@ -93,7 +93,7 @@ export async function orderMail(type, o, { inv = null, pdf = null, note = "", in
     text = [a, f.map(r => r.join(": ")).join("\n"), `Delivering to:\n${addrLines(o).join("\n")}`, note, b, `Track your delivery: ${link}`, z];
   } else {
     const f = [["Order ID", o.number], ["Delivery date", day(o.deliveredAt || new Date())], ["Order status", "Delivered"]];
-    const a = ["Your PAPYRON order has been successfully delivered.", "We hope you're delighted with your products and look forward to supporting your business again."], shop = `${PUBLIC_URL}/#/products`;
+    const a = ["Your PAPYRON order has been successfully delivered.", "We hope you're delighted with your products and look forward to supporting your business again."], shop = `${PUBLIC_URL}/products`;
     const b = "Need more packaging for your next creation?", c = "If you have any questions about your order, our support team is here to help.";
     body = P(esc(hi)) + a.map(x => P(x)).join("") + facts(f) + noteHtml; cta = [view, "View Your Order"]; after = P(b) + button(shop, "Shop Again", true) + P(c) + P("Thank you for choosing PAPYRON.");
     text = [...a, f.map(r => r.join(": ")).join("\n"), note, `View your order: ${view}`, `${b} ${shop}`, c, "Thank you for choosing PAPYRON."];

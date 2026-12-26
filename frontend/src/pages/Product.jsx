@@ -1,7 +1,7 @@
 import { dotSize, hasSize } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { byId, COLOURS, defOf, FACTS, fixQty, pic, picOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
+import { byId, catSlug, COLOURS, defOf, FACTS, fixQty, altOf, pic, picOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -113,7 +113,7 @@ export function Product({ p }) {
       <div className="pp">
         <div className="pp-l">
           <div className="pp-gal"><i className="ring r1" aria-hidden="true" /><i className="ring r2" aria-hidden="true" />
-            <ZoomImg photo={extra ? pic(extra[0]) : picOf(p, st.view)} alt={extra ? `${p.name}: ${extra[1]}` : p.name} fill={!!extra?.[2]} scale={sized.includes(extra) ? SIZE_SCALE[p.id]?.[st.size] : undefined} />
+            <ZoomImg photo={extra ? pic(extra[0]) : picOf(p, st.view)} alt={extra ? p.alt?.[extra[0]] || p.name : altOf(p, st.view)} fill={!!extra?.[2]} scale={sized.includes(extra) ? SIZE_SCALE[p.id]?.[st.size] : undefined} />
             {p.logo && <span className="pp-badge"><Tick />Logo printing available</span>}
             <div className="pp-gb">{extra ? extra[1] && !sized.includes(extra) && !/guide$/i.test(extra[1]) /* a guide has its own text; a label would cover it */ && <span className="pp-chip"><span>{extra[1]}</span></span> : <span className="pp-chip"><i style={{ background: COLOURS[shown].c }} /><span>Shown in {COLOURS[shown].n.toLowerCase()}</span></span>}
               {(!extra || sized.includes(extra)) && hasSize(st.size) && <span className="pp-chip dk"><Arrows /><span>{st.size}</span></span>}</div>
@@ -129,13 +129,13 @@ export function Product({ p }) {
           </div>}
         </div>
         <div className="pp-r">
-          <div className="pp-hd"><span className="pp-k">{p.cat}</span><h1>{p.name}</h1><p>{p.desc}</p></div>
+          <div className="pp-hd"><a className="pp-k" href={`/categories/${catSlug(p.cat)}`}>{p.cat}</a><h1>{p.name}</h1><p>{p.desc}</p></div>
           {/* cost of the chosen quantity, right under the description (no box); the per-piece rate is a plain line after the quantity (owner, 24 Dec 2026) */}
           <div className="pp-cost"><small>Cost {real ? <>{badge && <span className="gst">{badge}</span>}{dlv === "quote" && <span className="gst q">Delivery quoted separately</span>}</> : <span className="sample">SAMPLE</span>}</small><b aria-live="polite">{cost}{unit != null && gstText(p) && <small className="inc"> {gstText(p)}</small>}</b>
             {why ? <span className="pp-why" role="status">{why}</span>
               : <span>{n.toLocaleString("en-IN")} {unitOf(p, n)}</span>}
             {unit != null && <span className="pp-each">{inr(unit)} per piece</span>}
-            <a href="#/contact">Request bulk rates →</a></div>
+            <a href="/contact">Request bulk rates →</a></div>
           {hasSize(st.size) && <div className="pp-opt">
             <div className="pp-oh"><span>Size <em>· {st.size}{sub && !/mm/.test(p.sizes[0][1]) ? ` (${sub})` : ""}</em></span><small>Range {p.range}</small></div>
             <div className="pp-sizes" role="group" aria-label="Size">
@@ -160,7 +160,7 @@ export function Product({ p }) {
             {off && <p className="pp-off" role="status"><b>Unavailable</b> {p.available === false ? "This product can't be ordered online right now." : `${hasSize(st.size) ? st.size : p.name}${p.mixed ? "" : " in " + COLOURS[st.colour].n.toLowerCase()} can't be ordered online right now — try another ${!hasSize(st.size) ? "colour" : p.mixed ? "size" : "size or colour"}.`} Call <a href={TEL}>{PHONE}</a> to ask.</p>}
             <div className="pp-ctas"><button className="btn btn-p" type="button" onClick={add} disabled={off}><Bag />{off ? "Unavailable" : "Add to cart"}</button>
               <button className="btn btn-n pp-buynow" type="button" onClick={buyNow} disabled={off}>Buy now</button>
-              {p.logo ? <a className="btn btn-o" href={`#/design/${p.id}`}><Pen />Customize with logo</a> : <a className="btn btn-o" href="#/contact">Bulk Orders</a>}</div>
+              {p.logo ? <a className="btn btn-o" href={`/design/${p.id}`}><Pen />Customize with logo</a> : <a className="btn btn-o" href="/contact">Bulk Orders</a>}</div>
           </div>
           <div className="pp-trust">{trust.map(([ic, [t, d]]) => <div key={t}><span>{ic}</span><p><b>{t}</b>{d}</p></div>)}</div>
           <div className="pp-tabs">
@@ -172,13 +172,13 @@ export function Product({ p }) {
         </div>
       </div>
       <section className="pp-rel" aria-labelledby="ppRelH">
-        <div className="pp-relh"><div><span className="pp-k">Pairs well with</span><h2 id="ppRelH">Complete the order</h2></div><a href="#/products">See all products →</a></div>
+        <div className="pp-relh"><div><span className="pp-k">Pairs well with</span><h2 id="ppRelH">Complete the order</h2></div><a href="/products">See all products →</a></div>
         <div className="pp-relg">{rel.map(x => {
           const d = defOf(x);
           return (
             <article className="pp-rc" key={x.id}>
-              <a className="pp-rm" href={`#/product/${x.id}`} tabIndex={-1} aria-hidden="true"><img {...picOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour, d.size, "(min-width:1024px) 200px, 40vw")} alt="" loading="lazy" /></a>
-              <div className="pp-rb"><span className="pp-k">{x.cat}</span><a className="nm" href={`#/product/${x.id}`}>{x.name}</a><span className="rg">{x.range || x.short}</span>
+              <a className="pp-rm" href={`/products/${x.id}`} tabIndex={-1} aria-hidden="true"><img {...picOf(x, x.mixed ? Object.keys(x.img)[0] : d.colour, d.size, "(min-width:1024px) 200px, 40vw")} alt="" loading="lazy" /></a>
+              <div className="pp-rb"><span className="pp-k">{x.cat}</span><a className="nm" href={`/products/${x.id}`}>{x.name}</a><span className="rg">{x.range || x.short}</span>
                 <div className="bt"><PriceTag p={x} />
                   {isOffline(x) ? <span className="pp-offt">Unavailable</span> : <button type="button" aria-label={`Add ${x.name} to cart`} onClick={e => addToCart({ id: x.id, size: d.size, colour: d.colour, packs: startQty(x) }, e.currentTarget)}>+ Add</button>}</div></div>
             </article>
@@ -186,14 +186,13 @@ export function Product({ p }) {
         })}</div>
       </section>
       <section className="pp-cta"><div><h2>Let’s pack<br /><em>something great.</em></h2><p>Bulk rates for bakeries, cake shops, cafés, cloud kitchens, caterers and distributors — ask us for carton rates, minimum order and delivery time.</p></div>
-        <div className="pp-ca"><a className="btn btn-p" href={TEL}><Phone />Call {PHONE}</a><a className="btn btn-o" href="#/contact">Get a bulk quote →</a></div></section>
+        <div className="pp-ca"><a className="btn btn-p" href={TEL}><Phone />Call {PHONE}</a><a className="btn btn-o" href="/contact">Get a bulk quote →</a></div></section>
     </>
   );
 }
 
 export function ProductView({ on, id }) {
   const p = on ? byId(id) : null;
-  useEffect(() => { if (on && !p) location.replace("#/products"); }, [on, p]);
   return (
     <section className={on ? "on" : undefined} id="v-product" aria-label="Product"><div className="page wrap">
       {p && <Product key={p.id} p={p} />}

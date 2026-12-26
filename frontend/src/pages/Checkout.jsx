@@ -4,13 +4,13 @@ import { api, apiUrl } from "../api.js";
 import { Logo } from "../logo.jsx";
 import { inr2, LOC } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
-import { goUp, upLink } from "../nav.js";
+import { goUp, swap, upLink } from "../nav.js";
 import { designText, linePic, previewUrl } from "../components/CustomLine.jsx";
 import { AddressCard, AddressForm, addrText, placeOf, useAddressActions } from "../components/Address.jsx";
 import { ArrowR, CalIco, ChevLeft, CopyIco, DownloadIco, MailIco, PackageIco, PackageTick, PinIco, Plus, QrIco, ShieldIco, Tick, XCircle } from "../icons.jsx";
 import { pcs } from "./Cart.jsx";
 
-/* Three-stage checkout: #/checkout/address → #/checkout/payment → #/checkout/confirmation/:orderId.
+/* Three-stage checkout: /checkout/address → /checkout/payment → /checkout/confirmation/:orderId.
    The server holds the checkout (what is bought, the amounts it calculated) and only it can turn a
    verified payment into an order. This page never marks anything paid: it asks and waits. */
 const CK = "sb-checkout", BUY = "sb-buynow";
@@ -37,8 +37,8 @@ export function CheckoutView({ on, stage, id, n }) {
   const st = ["address", "payment", "confirmation"].includes(stage) ? stage : "address";
   useEffect(() => {
     if (!on) return;
-    if (!stage) { location.replace("#/checkout/address"); return; }
-    if (authReady && !user) location.replace("#/login/checkout");
+    if (!stage) { swap("/checkout/address"); return; }
+    if (authReady && !user) swap("/login/checkout");
   }, [on, stage, authReady, user]);
   return (
     <section className={on ? "on" : undefined} id="v-checkout" aria-label="Checkout"><div className="page wrap ck">
@@ -153,14 +153,14 @@ function AddressStage() {
   }, [pick, cvId, cvStage, addrs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (form) setTimeout(() => formRef.current?.scrollIntoView({ block: "start", behavior: REDUCE_UI() ? "auto" : "smooth" }), 30); }, [form]);
 
-  if (err?.empty) return <><Head at={0} back="#/cart" /><div className="ck-empty"><p>Your cart is empty.</p><a className="btn btn-p" href="#/products">Explore Products</a></div></>;
+  if (err?.empty) return <><Head at={0} back="/cart" /><div className="ck-empty"><p>Your cart is empty.</p><a className="btn btn-p" href="/products">Explore Products</a></div></>;
   if (err && !cv) return (
-    <><Head at={0} back="#/cart" />
+    <><Head at={0} back="/cart" />
       <div className="form-msg err" role="alert">{err.text}</div>
       {lines && <ul className="ck-bad">{lines.filter(l => l.error).map((l, i) => <li key={i}><b>{l.name || l.id}{spSize(l.size)}</b> — {l.error}</li>)}</ul>}
-      <a className="btn btn-p" href="#/cart">Back to cart</a></>
+      <a className="btn btn-p" href="/cart">Back to cart</a></>
   );
-  if (!cv) return <><Head at={0} back="#/cart" /><div className="ck-skel" aria-busy="true"><i /><i /><i /></div></>;
+  if (!cv) return <><Head at={0} back="/cart" /><div className="ck-skel" aria-busy="true"><i /><i /><i /></div></>;
 
   const go = async () => {
     if (busy) return;
@@ -170,7 +170,7 @@ function AddressStage() {
     try {
       const r = await api(`checkout/${cv.id}/address`, { method: "POST", body: { addressId: pick, billingAddressId: same ? null : bill, gstin: gstin || undefined } });
       setDeliverId(pick); setCv(r.checkout);
-      location.hash = "#/checkout/payment";
+      go("/checkout/payment");
     } catch (e) {
       if (e.data?.lines) setLines(e.data.lines);
       if (e.data?.expired) ss.del(CK);
@@ -180,7 +180,7 @@ function AddressStage() {
   const source = cv.source === "BUY_NOW";
   return (
     <>
-      <Head at={0} back={source ? "#/" : "#/cart"} onBack={e => { if (history.length > 1) { e.preventDefault(); history.back(); } }} />
+      <Head at={0} back={source ? "/" : "/cart"} onBack={e => { if (history.length > 1) { e.preventDefault(); history.back(); } }} />
       <div className="ck-grid">
         <div className="ck-main">
           <h1 className="ck-t"><span>1.</span> Delivery Address</h1>
@@ -244,7 +244,7 @@ function PaymentStage() {
     try {
       const r = await api(`checkout/${encodeURIComponent(id)}/cod`, { method: "POST" });
       ss.del(CK); ss.del(BUY); toast(r.number, "Order placed — pay on delivery");
-      location.replace(`#/checkout/confirmation/${encodeURIComponent(r.number)}`);
+      swap(`/checkout/confirmation/${encodeURIComponent(r.number)}`);
     } catch (e) { setErr(e); } finally { setCodBusy(false); }
   };
 
@@ -255,21 +255,21 @@ function PaymentStage() {
       setCv(r.checkout); setCfg(r.configured); setPay(r.payment || null);
       if (r.changed) toast("The amount was updated with the latest prices.", "Amount updated");
     } catch (e) {
-      if (e.status === 409 && e.data?.order) { location.replace(`#/checkout/confirmation/${encodeURIComponent(e.data.order)}`); return; }
-      if (e.status === 409 && e.data?.stage === "ADDRESS") { location.replace("#/checkout/address"); return; }
+      if (e.status === 409 && e.data?.order) { swap(`/checkout/confirmation/${encodeURIComponent(e.data.order)}`); return; }
+      if (e.status === 409 && e.data?.stage === "ADDRESS") { swap("/checkout/address"); return; }
       try { const r = await api(`checkout/${encodeURIComponent(id)}`); setCv(r.checkout); } catch { /* shown below */ }
       setErr(e);
     } finally { setBusy(false); }
   }, [id, toast]);
 
   useEffect(() => {
-    if (!id) { location.replace("#/checkout/address"); return; }     /* no skipping the address stage */
+    if (!id) { swap("/checkout/address"); return; }     /* no skipping the address stage */
     api(`checkout/${encodeURIComponent(id)}`).then(r => {
       const c = r.checkout;
-      if (c.order) { location.replace(`#/checkout/confirmation/${encodeURIComponent(c.order.number)}`); return; }
-      if (c.stage !== "PAYMENT") { location.replace("#/checkout/address"); return; }
+      if (c.order) { swap(`/checkout/confirmation/${encodeURIComponent(c.order.number)}`); return; }
+      if (c.stage !== "PAYMENT") { swap("/checkout/address"); return; }
       setCv(c); start();
-    }).catch(() => { ss.del(CK); location.replace("#/checkout/address"); });
+    }).catch(() => { ss.del(CK); swap("/checkout/address"); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* poll the server for the verified status (the customer can't mark anything paid) */
@@ -281,7 +281,7 @@ function PaymentStage() {
         const r = await api(`checkout/payment/${encodeURIComponent(pay.reference)}`);
         if (off) return;
         setPay(p => ({ ...p, ...r.payment }));
-        if (r.payment.order) { ss.del(CK); ss.del(BUY); toast(r.payment.order, "Order confirmed"); location.replace(`#/checkout/confirmation/${encodeURIComponent(r.payment.order)}`); }
+        if (r.payment.order) { ss.del(CK); ss.del(BUY); toast(r.payment.order, "Order confirmed"); swap(`/checkout/confirmation/${encodeURIComponent(r.payment.order)}`); }
       } catch (e) { if (!off && e.status === 0) toast(e.message, "Network error", "err"); }
     };
     const t = setInterval(tick, 3000);
@@ -301,7 +301,7 @@ function PaymentStage() {
     e.preventDefault();
     try { await api(`checkout/${encodeURIComponent(id)}/back`, { method: "POST" }); } catch { /* the address page starts again anyway */ }
     if (window.navigation?.canGoBack) { history.back(); return; }   /* the address step is the page before; pushing it again would trap Back */
-    goUp("#/checkout/address");
+    goUp("/checkout/address");
   };
   /* the browser's Back button can bring this page back exactly as it was left */
   useEffect(() => { const f = e => { if (e.persisted) setOpening(false); }; addEventListener("pageshow", f); return () => removeEventListener("pageshow", f); }, []);
@@ -318,7 +318,7 @@ function PaymentStage() {
     setPay(p => (p ? { ...p, status: "CANCELLED" } : p));
   };
 
-  if (!cv) return <><Head at={1} back="#/checkout/address" /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
+  if (!cv) return <><Head at={1} back="/checkout/address" /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
   const left = pay?.expiresAt ? Math.max(0, Math.floor((new Date(pay.expiresAt).getTime() - now) / 1000)) : null;
   const byPage = pay ? !!pay.byPage : cfg !== false;     /* until it is known: no empty QR box */
   const [t1, t2] = (byPage && PAGE_TXT[pay?.status]) || PAY_TXT[pay?.status] || ["", ""];
@@ -327,14 +327,14 @@ function PaymentStage() {
   const noUpi = !!err?.data?.freightPending && codOn;      // delivery still to be quoted: UPI can't start, pay on delivery can
   return (
     <>
-      <Head at={1} back="#/checkout/address" onBack={back} />
+      <Head at={1} back="/checkout/address" onBack={back} />
       {test && <div className="test-band" role="note"><b>TEST MODE</b> Simulated payments only — no real money is collected and this QR cannot be paid.</div>}
       {pay?.page?.sandbox && <div className="test-band" role="note"><b>TEST MODE</b> Simulated payments only — no real money is collected.</div>}
       <div className="ck-grid">
         <div className="ck-main">
           <h1 className="ck-t"><span>2.</span> Payment</h1>
           {noUpi && <div className="form-msg" role="status">The delivery charge for this order will be confirmed by our team, so online payment isn't available yet. You can place the order with Pay on Delivery below.</div>}
-          {err && !noUpi && <div className="form-msg err" role="alert">{err.message}{err.data?.freightPending && <> <a href="#/s/bulk">Send a bulk enquiry</a> or call us.</>}
+          {err && !noUpi && <div className="form-msg err" role="alert">{err.message}{err.data?.freightPending && <> <a href="/#bulk">Send a bulk enquiry</a> or call us.</>}
             {err.data?.lines && <ul>{err.data.lines.filter(l => l.error).map((l, i) => <li key={i}>{l.name || l.id}{spSize(l.size)}: {l.error}</li>)}</ul>}</div>}
           {!noUpi && <div className={`pay-card${byPage ? " pay-page" : ""}`}>
             {!byPage && <div className="pay-qr">
@@ -344,7 +344,7 @@ function PaymentStage() {
             <div className="pay-info">
               {cfg === false ? <>
                 <h2>Payment service is not configured yet.</h2>
-                <p>Online UPI payment will be switched on by PAPYRON soon. Nothing can be paid here and no order has been placed. Please <a href="#/s/bulk">send a bulk enquiry</a> or call us to order.</p>
+                <p>Online UPI payment will be switched on by PAPYRON soon. Nothing can be paid here and no order has been placed. Please <a href="/#bulk">send a bulk enquiry</a> or call us to order.</p>
               </> : byPage ? <>
                 <h2>Pay with UPI</h2>
                 <p>You will pay on Cashfree's secure payment page and then come back here. Use any UPI app (GPay, PhonePe, Paytm, BHIM, etc.).</p>
@@ -375,7 +375,7 @@ function PaymentStage() {
           <div className="pay-acts">
             {pay && ["FAILED", "EXPIRED", "CANCELLED"].includes(pay.status) && <button className="btn btn-p" type="button" disabled={busy} onClick={start}>{busy ? "Please wait…" : byPage ? "Start payment again" : "Create a new payment QR"}</button>}
             {err && !pay && cfg !== false && !noUpi && <button className="btn btn-p" type="button" disabled={busy} onClick={start}>Try again</button>}
-            <a className="btn btn-o" href="#/checkout/address" onClick={back}>Change address</a>
+            <a className="btn btn-o" href="/checkout/address" onClick={back}>Change address</a>
             {pay?.status === "PENDING" && <button className="btn btn-t" type="button" onClick={cancel}>Cancel payment</button>}
           </div>
           {cfg !== false && !noUpi && !byPage && <ol className="pay-how"><li>Open any UPI app on your phone.</li><li>Scan the QR and check the amount and reference.</li><li>Approve the payment. This page confirms your order by itself — there is nothing else to press.</li></ol>}
@@ -414,15 +414,15 @@ function Confirmation({ number }) {
     api(`orders/${encodeURIComponent(number)}`).then(r => setO(r.order)).catch(e => setErr(e.message));
     reloadCart();
   }, [number, reloadCart]);
-  if (err) return <><Head at={2} back="#/account/orders" onBack={upLink} /><div className="form-msg err" role="alert">{err} <a href="#/account/orders">See my orders</a></div></>;
-  if (!o) return <><Head at={2} back="#/account/orders" onBack={upLink} /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
+  if (err) return <><Head at={2} back="/account/orders" onBack={upLink} /><div className="form-msg err" role="alert">{err} <a href="/account/orders">See my orders</a></div></>;
+  if (!o) return <><Head at={2} back="/account/orders" onBack={upLink} /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
   const paid = o.paymentStatus === "PAID", cod = o.paymentMethod === "COD";
   const copy = async () => { try { await navigator.clipboard.writeText(o.number); toast(o.number, "Order ID copied"); } catch { toast("Select the order ID and copy it.", "Couldn't copy", "err"); } };
   const s = o.shippingAddress;
   const mail = o.confirmationEmail;
   return (
     <>
-      <Head at={paid || cod ? 3 : 2} back="#/account/orders" onBack={upLink} />
+      <Head at={paid || cod ? 3 : 2} back="/account/orders" onBack={upLink} />
       <div className="cf">
         {cod ? <>
           <div className={`cf-art${REDUCE_UI() ? "" : " anim"}`} aria-hidden="true"><Logo alt="" /><span className="cf-ck"><PackageTick size={30} /></span></div>
@@ -445,10 +445,10 @@ function Confirmation({ number }) {
             <small>{mail?.status === "SENT" ? `Confirmation emailed to ${mail.to}` : mail ? "Confirmation email not sent (email is not set up yet)" : ""}</small></span></p>
         </div>
         <div className="cf-acts">
-          <a className="btn btn-p" href={`#/account/orders/${encodeURIComponent(o.number)}/track`}>Track Order <ArrowR size={20} /></a>
+          <a className="btn btn-p" href={`/account/orders/${encodeURIComponent(o.number)}/track`}>Track Order <ArrowR size={20} /></a>
           {o.invoice ? <a className="btn btn-o" href={apiUrl(`orders/${encodeURIComponent(o.number)}/invoice.pdf`)} target="_blank" rel="noopener" onClick={() => toast(o.invoice.number, "Invoice downloaded")}><DownloadIco size={20} />Download Invoice</a>
             : <button className="btn btn-o" type="button" disabled title="The invoice is available once PAPYRON issues it"><DownloadIco size={20} />Download Invoice</button>}
-          <a className="btn btn-t" href="#/products">Continue Shopping</a>
+          <a className="btn btn-t" href="/products">Continue Shopping</a>
         </div>
         {!o.invoice && <p className="cf-note">The invoice can be downloaded here and in My Orders once PAPYRON issues it.</p>}
         <div className="cf-more">

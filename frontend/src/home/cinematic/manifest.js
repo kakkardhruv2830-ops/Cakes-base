@@ -7,7 +7,7 @@
    Only the variant for the current screen is ever fetched.
    ===================================================================== */
 
-export const ANIM_ROOT = "assets/container-animation/";
+export const ANIM_ROOT = "/assets/container-animation/";
 
 /* phones and portrait tablets get the portrait variant */
 export const MOBILE_MQ = "(max-width: 1023px)";

@@ -7,19 +7,22 @@ import { ROOT } from "./api.js";
 export const COLOURS={gold:{n:"Gold",c:"radial-gradient(circle at 30% 30%,#efb93f,#d09112)",note:"Foil top"},white:{n:"White",c:"#f3f1ec"},black:{n:"Black",c:"#17171a"},natural:{n:"Natural",c:"#cdae88"},
   silver:{n:"Silver",c:"radial-gradient(circle at 30% 30%,#f2f3f5,#a3a7b0)"},rosegold:{n:"Rose gold",c:"radial-gradient(circle at 30% 30%,#e2b5b7,#a66e78)"},kraft:{n:"Kraft",c:"#b8895a"},
   mixed:{n:"Mixed colours",c:"conic-gradient(#e2b5b7 0 25%,#c39535 0 50%,#a3a7b0 0 75%,#f3f1ec 0)"}};
-export const A="assets/";
+export const A="/assets/";
 /* The catalogue now comes from the API (storefront/backend): loadCatalog() fills P, CATS, SF,
    CAT_L and COLOURS before the app renders, so admin edits show on the site. */
 export const P=[];
 export const CATS=["All"];
+/* web addresses of the categories, and the search texts of the public pages */
+const SLUG={};export const PAGES={};
+export const catSlug=name=>SLUG[name];export const catName=slug=>CATS.find(c=>SLUG[c]===slug);
 export const FACTS=[["Food-grade board","Made for direct contact with food."],["Strong & rigid","Stays flat under heavy and tiered cakes."],["Custom printing","Your bakery’s logo on bases and boards."],["Bulk supply","Wholesale quantities for trade buyers."]];
 /* home: tabbed families — every line is taken from the product data above */
 export const RANGE=[
- {label:"Cake Bases",meta:"3 PRODUCTS · LOGO PRINT",desc:"MDF bases in gold, white and black — round, square, and round with a thumb, all 6″–16″.",img:"hw-square-pair-foil",bg:"#F5EEDF",thumbs:["hw-round-gold-foil","hw-round-black-flat","hw-handle-gold","hw-square-gold-foil"],href:"#/products/Cake Bases"},
- {label:"Pastry Bases",meta:"4 SHAPES",desc:"Small boards for slices, tarts and mini cakes — rectangle, square, round and triangle.",img:"hw-pround-gold-front",bg:"#F6F0D9",thumbs:["hw-prect-white-front","hw-psquare-gold-front","hw-pround-gold-front","hw-ptri-black"],href:"#/products/Pastry Bases"},
- {label:"Drum Boards",meta:"20 – 40 CM · FOIL TOP",desc:"Thick, sturdy boards for heavy, tall and tiered cakes, with a foil top that wraps over the edge. Supplied in mixed colours.",img:"hw-drum-silver",bg:"#F2E6EA",thumbs:["hw-drum-rosegold","hw-drum-gold","hw-drum-silver"],href:"#/products/Drum Boards"},
- {label:"Kraft Containers",meta:"750 · 1250 ML · TRANSPARENT LID",desc:"Kraft paper containers with transparent lids for takeaway and delivery of salads, rice bowls, noodles and curries.",img:"hw-kraft-open",bg:"#F2E7D6",thumbs:["hw-kraft-closed","hw-kraft-large"],href:"#/product/kraft-paper-container"},
- {label:"White Containers",meta:"250 – 750 ML · TRANSPARENT LID",desc:"Clean white paper containers with a transparent lid — for dips, sides, dal, raita, curries, biryani and desserts.",img:"hw-white-low-1",bg:"#E6EFF4",thumbs:["hw-white-tall-lid","hw-white-range"],href:"#/product/white-paper-container"}];
+ {label:"Cake Bases",meta:"3 PRODUCTS · LOGO PRINT",desc:"MDF bases in gold, white and black — round, square, and round with a thumb, all 6″–16″.",img:"hw-square-pair-foil",bg:"#F5EEDF",thumbs:["hw-round-gold-foil","hw-round-black-flat","hw-handle-gold","hw-square-gold-foil"],href:"/categories/cake-bases"},
+ {label:"Pastry Bases",meta:"4 SHAPES",desc:"Small boards for slices, tarts and mini cakes — rectangle, square, round and triangle.",img:"hw-pround-gold-front",bg:"#F6F0D9",thumbs:["hw-prect-white-front","hw-psquare-gold-front","hw-pround-gold-front","hw-ptri-black"],href:"/categories/pastry-bases"},
+ {label:"Drum Boards",meta:"20 – 40 CM · FOIL TOP",desc:"Thick, sturdy boards for heavy, tall and tiered cakes, with a foil top that wraps over the edge. Supplied in mixed colours.",img:"hw-drum-silver",bg:"#F2E6EA",thumbs:["hw-drum-rosegold","hw-drum-gold","hw-drum-silver"],href:"/categories/drum-boards"},
+ {label:"Kraft Containers",meta:"750 · 1250 ML · TRANSPARENT LID",desc:"Kraft paper containers with transparent lids for takeaway and delivery of salads, rice bowls, noodles and curries.",img:"hw-kraft-open",bg:"#F2E7D6",thumbs:["hw-kraft-closed","hw-kraft-large"],href:"/products/kraft-paper-container"},
+ {label:"White Containers",meta:"250 – 750 ML · TRANSPARENT LID",desc:"Clean white paper containers with a transparent lid — for dips, sides, dal, raita, curries, biryani and desserts.",img:"hw-white-low-1",bg:"#E6EFF4",thumbs:["hw-white-tall-lid","hw-white-range"],href:"/products/white-paper-container"}];
 export const CMP={kraft:{id:"kraft-paper-container",name:"Kraft Paper Container",short:"kraft",img:"hw-kraft-closed",bg:"#F5EFE6",sizes:"750 ml · 1250 ml",lid:"Transparent Lid",use:"Salads, rice & noodle bowls, curries",logo:"No"},
  white:{id:"white-paper-container",name:"White Paper Container",short:"white",img:"hw-white-wide-1",zoom:1.25,bg:"#EEF4F7",sizes:"250 · 350 · 500 · 750 ml",lid:"Transparent Lid",use:"Dips, sides, dal, raita, biryani, desserts",logo:"No"}};
 export const TILTS=[["gold","Gold round","tilt-gold-round"],["black-sq","Black square","tilt-black-square"],["handle","Gold with thumb","tilt-gold-handle"],["gold-sq","Gold square","tilt-gold-square"]];
@@ -46,6 +49,8 @@ const PH={};let AVIF=false;
 const avifOk=()=>new Promise(r=>{const i=new Image();i.onload=()=>r(i.width===1);i.onerror=()=>r(false);i.src="data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAD6AAEAAAAAAAAAFQAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAdbWRhdBIACgc4AAYQENBpMggfkAAAQACv5g=="});
 export function pic(n,sizes){const url=src(n),h=n&&PH[n];if(!h)return{src:url||undefined};const[w,ht,id,ws,av]=h,at=x=>`${ROOT}img/${id}-${x}.${av&&AVIF?"avif":"webp"} ${x}w`;
   return{src:url,width:w,height:ht,...(ws.length?{srcSet:[...ws.map(at),`${url} ${w}w`].join(", "),sizes}:{})}}
+/* what a photo shows (made by the server from the product data, or written by the owner) */
+export const altOf=(p,c,size)=>p.alt?.[refOf(p,c,size)]||p.name;
 export const picOf=(p,c,size,sizes)=>pic(refOf(p,c,size),sizes);
 /* rupees: whole numbers stay whole, anything with paise shows two decimals */
 export const inr=n=>{n=Math.round(n*100)/100;return "₹"+n.toLocaleString("en-IN",Number.isInteger(n)?undefined:{minimumFractionDigits:2,maximumFractionDigits:2})};
@@ -99,7 +104,7 @@ export const deliveryOf=(p,size,n,colour)=>p&&asks(p)?PD.get(priceKey(p,size,n,c
 export const unitPrice=(p,size,n,colour)=>asks(p)?PC.get(priceKey(p,size,n,colour)):p.from;
 export function fetchPrice(p,size,n,colour){const k=priceKey(p,size,n,colour);if(!asks(p)||PC.has(k)||isOffline(p,size,colour)||fresh(k))return Promise.resolve(unitPrice(p,size,n,colour));
   const fail=msg=>{PEND.delete(k);PERR.set(k,{msg,at:Date.now()});SUBS.forEach(f=>f())};
-  if(!PEND.has(k))PEND.set(k,fetch(`api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}${p.vp&&colour?"&colour="+encodeURIComponent(colour):""}${LOC?.zone?"&zone="+LOC.zone:""}`,{credentials:"same-origin"})
+  if(!PEND.has(k))PEND.set(k,fetch(`/api/price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${n}${p.vp&&colour?"&colour="+encodeURIComponent(colour):""}${LOC?.zone?"&zone="+LOC.zone:""}`,{credentials:"same-origin"})
     .then(r=>r.json().catch(()=>({})).then(j=>{
       if(r.ok&&j.unit!=null){PEND.delete(k);PERR.delete(k);PC.set(k,j.unit);if(j.delivery)PD.set(k,j.delivery);SUBS.forEach(f=>f());return j.unit}
       fail(j.error||"Price not available for this choice — please ask us for a quote.")}))
@@ -113,12 +118,12 @@ export const entryOf=p=>p.entry||{size:defOf(p).size,n:startQty(p),u:p.from,tota
 /* load the live catalogue from the API into the shared arrays above */
 export async function loadCatalog(){
   const site=loadSite(),avif=avifOk();
-  const r=await fetch("api/catalog",{credentials:"same-origin"});if(!r.ok)throw new Error("catalog "+r.status);
+  const r=await fetch("/api/catalog",{credentials:"same-origin"});if(!r.ok)throw new Error("catalog "+r.status);
   const j=await r.json();
   Object.assign(COLOURS,j.colours);
   P.splice(0,P.length,...j.products);Object.assign(PH,j.photos);AVIF=await avif;
   CATS.splice(0,CATS.length,"All",...j.categories.map(c=>c.name));
-  for(const c of j.categories)CAT_L[c.name]=c.label;
+  for(const c of j.categories){CAT_L[c.name]=c.label;SLUG[c.name]=c.slug;}Object.assign(PAGES,j.pages);
   SF.splice(0,SF.length,["All","All"],...j.categories.map(c=>[c.name,c.label]));
   if(!LOC)for(const p of P)if(p.entry&&asks(p))PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
   await site;
@@ -140,7 +145,7 @@ export const SITE={};
    (which equal styles.css :root) are applied, so the site looks exactly as designed until then. */
 const THEME_VAR={primary:["--g","#184735"],primaryDark:["--g-d","#0f3326"],secondary:["--g-l","#cfe6dc"],surface:["--mint-2","#f6fafc"],text:["--ink","#15241e"]};
 export async function loadSite(){
-  try{const r=await fetch("api/site",{credentials:"same-origin"});if(!r.ok)return;const j=await r.json();Object.assign(SITE,j);setBrand(j);
+  try{const r=await fetch("/api/site",{credentials:"same-origin"});if(!r.ok)return;const j=await r.json();Object.assign(SITE,j);setBrand(j);
     const b=j.business||{};
     if(b.phone&&/\d{6}/.test(b.phone.replace(/\D/g,""))){PHONE=b.phone;TEL="tel:"+b.phone.replace(/[^\d+]/g,"")}
     if(b.email&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email))EMAIL=b.email;

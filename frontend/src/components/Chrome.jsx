@@ -5,29 +5,29 @@ import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIc
 import { placeOf } from "./Address.jsx";
 import { api } from "../api.js";
 import { Logo } from "../logo.jsx";
-import { goUp, skipCheckout, upLink } from "../nav.js";
+import { go, goUp, skipCheckout, upLink } from "../nav.js";
 import { lineKey, useLoc, useStore } from "../store.jsx";
 
-const NAV = [["#/", "Home"], ["#/s/range", "Range"], ["#/s/bestsellers", "Best Sellers"], ["#/s/logo", "Logo Printing"], ["#/s/bulk", "Bulk Orders"]];
+const NAV = [["/", "Home"], ["/#range", "Range"], ["/#bestsellers", "Best Sellers"], ["/#logo", "Logo Printing"], ["/#bulk", "Bulk Orders"]];
 const cur = (r, key) => (r && r === key ? { "aria-current": "page" } : {});
 const itemsLabel = n => `Open cart, ${n} item${n === 1 ? "" : "s"}`;
 
 /* Back, fixed just below the header (hidden on the landing page, which is the start).
    Goes to the previous page of this site; a visitor who arrived straight on the page goes one level up. */
 function goBack() {
-  const h = location.hash, own = document.querySelector("#v-checkout.on .ck-back");
+  const h = location.pathname, own = document.querySelector("#v-checkout.on .ck-back");
   if (own) { own.click(); return; }                                   /* checkout has its own steps */
-  if (/^#\/checkout\/confirmation/.test(h)) { location.hash = "#/products"; return; }   /* not back into a paid checkout */
-  if (h.startsWith("#/account/orders") && skipCheckout()) return;      /* the order is placed: its checkout pages are behind it */
+  if (/^\/checkout\/confirmation/.test(h)) { go("/products"); return; }   /* not back into a paid checkout */
+  if (h.startsWith("/account/orders") && skipCheckout()) return;      /* the order is placed: its checkout pages are behind it */
   const inSite = window.navigation ? window.navigation.canGoBack : history.length > 1;
   if (inSite) { history.back(); return; }
-  const m = h.match(/^#\/design\/([^/?]+)/);
-  goUp(m ? `#/product/${m[1]}` : /^#\/product\//.test(h) ? "#/products" : "#/");
+  const m = h.match(/^\/design\/([^/]+)/);
+  goUp(m ? `/products/${m[1]}` : /^\/products\//.test(h) ? "/products" : "/");
 }
 
 export function BackBar({ cart, track }) {
-  if (track) return <div className="backbar"><a className="back-btn" href="#/account/orders" onClick={upLink}><ChevLeft size={20} />All Orders</a></div>;
-  if (cart) return <div className="backbar is-cart"><a className="back-btn" href="#/products" onClick={upLink}><ChevLeft size={20} /><span>Back to Shopping</span></a></div>;
+  if (track) return <div className="backbar"><a className="back-btn" href="/account/orders" onClick={upLink}><ChevLeft size={20} />All Orders</a></div>;
+  if (cart) return <div className="backbar is-cart"><a className="back-btn" href="/products" onClick={upLink}><ChevLeft size={20} /><span>Back to Shopping</span></a></div>;
   return <div className="backbar"><button className="back-btn" type="button" onClick={goBack}><ChevLeft size={20} />Back</button></div>;
 }
 
@@ -49,7 +49,7 @@ export function Header({ navKey }) {
       <button className="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded={menuOpen} aria-controls="menu" onClick={() => setMenuOpen(true)}>
         <MenuIco />
       </button>
-      <a className="brand" href="#/" aria-label="Home">
+      <a className="brand" href="/" aria-label="Home">
         <Logo />
       </a>
       <nav className="nav" aria-label="Main">
@@ -63,18 +63,18 @@ export function Header({ navKey }) {
           <span className="loc-t" aria-hidden="true">{locText ? <><small>Deliver to</small><b>{locText}<ChevDown size={14} /></b></> : <b className="one">Select Location<ChevDown size={14} /></b>}</span>
         </button>
         {/* 2. saved list: the heart opens the home grid on "Saved" */}
-        <a className="icon-btn wish-btn" id="wishBtn" href="#/s/shop" aria-label={`Saved products, ${wish.length}`}
+        <a className="icon-btn wish-btn" id="wishBtn" href="/#shop" aria-label={`Saved products, ${wish.length}`}
           onClick={() => { if (wish.length) setShopF("saved"); }}>
           <Heart size={22} w={1.8} />{wish.length > 0 && <span className="wish-n" id="wishN" aria-hidden="true">{wish.length}</span>}
         </a>
         {/* 3. cart with count → the full cart page */}
-        <a className="cart-btn" id="cartBtn" ref={bumpRef} href="#/cart" aria-label={itemsLabel(cart.length)}>
+        <a className="cart-btn" id="cartBtn" ref={bumpRef} href="/cart" aria-label={itemsLabel(cart.length)}>
           <CartIco /><span className="lbl">Cart</span><span className="n" id="cartN">{cart.length}</span>
         </a>
         {/* 4. request a quote (moves into the menu on small screens) */}
-        <a className="btn btn-p btn-sm quote-btn" href="#/s/bulk">Bulk Orders</a>
+        <a className="btn btn-p btn-sm quote-btn" href="/#bulk">Bulk Orders</a>
         {/* 5. profile, always at the far right */}
-        {user ? <ProfileMenu /> : <a className="icon-btn acct-btn" href="#/login" aria-label="Log in or create an account" aria-busy={!authReady || undefined}><User /></a>}
+        {user ? <ProfileMenu /> : <a className="icon-btn acct-btn" href="/login" aria-label="Log in or create an account" aria-busy={!authReady || undefined}><User /></a>}
       </div>
     </header>
   );
@@ -90,12 +90,12 @@ function ProfileMenu() {
     const out = e => { if (!box.current?.contains(e.target)) setOpen(false); };
     const key = e => { if (e.key === "Escape") { setOpen(false); btn.current?.focus(); } };
     const hash = () => setOpen(false);
-    document.addEventListener("pointerdown", out); document.addEventListener("keydown", key); addEventListener("hashchange", hash);
+    document.addEventListener("pointerdown", out); document.addEventListener("keydown", key); addEventListener("sb-nav", hash);
     setTimeout(() => box.current?.querySelector(".pm-i")?.focus(), 30);
-    return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", key); removeEventListener("hashchange", hash); };
+    return () => { document.removeEventListener("pointerdown", out); document.removeEventListener("keydown", key); removeEventListener("sb-nav", hash); };
   }, [open]);
   const letter = (user.email || "?").trim().charAt(0).toUpperCase();
-  const items = [["#/account/profile", "My Profile", UserLine], ["#/account/orders", "My Orders", OrdersIco], ["#/cart", "My Cart", CartIco]];
+  const items = [["/account/profile", "My Profile", UserLine], ["/account/orders", "My Orders", OrdersIco], ["/cart", "My Cart", CartIco]];
   const menuKeys = e => {
     const list = [...box.current.querySelectorAll(".pm-i")], i = list.indexOf(document.activeElement);
     const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
@@ -109,7 +109,7 @@ function ProfileMenu() {
       {open && <div className="pm-dd" role="menu" aria-label="Account" onKeyDown={menuKeys}>
         <div className="pm-who"><span className="pm-av lg" aria-hidden="true">{letter}</span><span><b>{user.name || "Your account"}</b><small>{user.email}</small></span></div>
         {items.map(([h, l, Ico]) => <a key={h} className="pm-i" role="menuitem" href={h} onClick={() => setOpen(false)}><Ico size={19} />{l}</a>)}
-        <button className="pm-i out" role="menuitem" type="button" onClick={async () => { setOpen(false); await logout(); if (/^#\/(account|checkout)/.test(location.hash)) location.hash = "#/"; }}><LogoutIco size={19} />Logout</button>
+        <button className="pm-i out" role="menuitem" type="button" onClick={async () => { setOpen(false); await logout(); if (/^\/(account|checkout)/.test(location.pathname)) go("/"); }}><LogoutIco size={19} />Logout</button>
       </div>}
     </div>
   );
@@ -131,8 +131,8 @@ export function Menu({ navKey }) {
   const { menuOpen, setMenuOpen, user } = useStore();
   const closeRef = useRef(null);
   useModal(menuOpen, closeRef, () => { const b = document.getElementById("menuBtn"); b && b.focus({ preventScroll: true }); });
-  const links = [...NAV, ["#/about", "About", "about"], ["#/contact", "Contact", "contact"], ["#/cart", "My cart", "cart"],
-    ...(user ? [["#/account/profile", "My profile", "account"], ["#/account/orders", "My orders"]] : [["#/login", "Log in / Sign up", "login"]])];
+  const links = [...NAV, ["/about", "About", "about"], ["/contact", "Contact", "contact"], ["/cart", "My cart", "cart"],
+    ...(user ? [["/account/profile", "My profile", "account"], ["/account/orders", "My orders"]] : [["/login", "Log in / Sign up", "login"]])];
   return (
     <div className={`menu${menuOpen ? " on" : ""}`} id="menu" role="dialog" aria-modal="true" aria-label="Menu"
       onClick={e => { if (e.target.closest("a")) setMenuOpen(false); }}>
@@ -142,8 +142,8 @@ export function Menu({ navKey }) {
       </nav>
       <div className="mfoot">
         <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a><br />{WHATSAPP && <><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">WhatsApp us</a><br /></>}HSIDC Food Park, Rai, Sonipat, Haryana
-        <a className="btn btn-p" href="#/s/bulk">Bulk Orders</a>
-        <a className="btn btn-o" href="#/design/round-cake-base">Design a logo base</a>
+        <a className="btn btn-p" href="/#bulk">Bulk Orders</a>
+        <a className="btn btn-o" href="/design/round-cake-base">Design a logo base</a>
       </div>
     </div>
   );
@@ -172,9 +172,9 @@ export function Footer() {
         <div className="ft-top">
           <h2 id="ftH">Bases, boards &amp; containers — <span>made to impress.</span></h2>
           <div className="acts"><a className="btn btn-p" href={TEL}>Call {PHONE} <span className="ar" aria-hidden="true">→</span></a>
-            <a className="btn btn-ow" href="#/products">See all products</a></div>
+            <a className="btn btn-ow" href="/products">See all products</a></div>
         </div>
-        {/* bulk enquiry (other pages link here as #/s/bulk) */}
+        {/* bulk enquiry (other pages link here as /s/bulk) */}
         <div className="ft-q">
           <div><h3>Bulk enquiry</h3><p>Bakeries, cake shops, cafés, cloud kitchens, caterers and distributors — ask for carton rates, minimum order and delivery time.</p></div>
           <form className="bform" id="bform" noValidate onSubmit={submit}>
@@ -187,19 +187,19 @@ export function Footer() {
         </div>
         <div className="fgrid">
           <div className="fb">
-            <a className="fbrand" href="#/"><Logo dark loading="lazy" /></a>
+            <a className="fbrand" href="/"><Logo dark loading="lazy" /></a>
             <p>Food-grade paper and board products for bakeries and food businesses.</p>
           </div>
           <nav aria-label="Products"><h4>Products</h4><ul>
-            <li><a href="#/products/Cake Bases">Cake Bases</a></li><li><a href="#/products/Pastry Bases">Pastry Bases</a></li>
-            <li><a href="#/products/Drum Boards">Drum Boards</a></li><li><a href="#/products/Paper Containers">Paper Containers</a></li></ul></nav>
+            <li><a href="/categories/cake-bases">Cake Bases</a></li><li><a href="/categories/pastry-bases">Pastry Bases</a></li>
+            <li><a href="/categories/drum-boards">Drum Boards</a></li><li><a href="/categories/paper-containers">Paper Containers</a></li></ul></nav>
           <nav aria-label="Company"><h4>Company</h4><ul>
-            <li><a href="#/about">About Us</a></li><li><a href="#/contact">Contact Us</a></li>
-            <li><a href="#/design/round-cake-base">Logo designer</a></li>
-            <li><a href="#/cart">Cart</a></li></ul></nav>
+            <li><a href="/about">About Us</a></li><li><a href="/contact">Contact Us</a></li>
+            <li><a href="/design/round-cake-base">Logo designer</a></li>
+            <li><a href="/cart">Cart</a></li></ul></nav>
           <nav className="fp" aria-label="Policies"><h4>Policies</h4><ul>
-            <li><a href="#/legal/terms">Terms &amp; Conditions</a></li><li><a href="#/legal/privacy">Privacy Policy</a></li>
-            <li><a href="#/legal/refunds">Refund &amp; Cancellation</a></li><li><a href="#/legal/shipping">Shipping &amp; Delivery</a></li></ul></nav>
+            <li><a href="/legal/terms">Terms &amp; Conditions</a></li><li><a href="/legal/privacy">Privacy Policy</a></li>
+            <li><a href="/legal/refunds">Refund &amp; Cancellation</a></li><li><a href="/legal/shipping">Shipping &amp; Delivery</a></li></ul></nav>
           <div className="fc"><h4>Factory</h4>
             <p><b>Shree Balaji Agro Industries</b><br />Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)</p>
             <a href={TEL}>{PHONE}</a><br /><a href={`mailto:${EMAIL}`}>{EMAIL}</a>
@@ -267,9 +267,9 @@ export function CartSheet() {
         <div className="sh-f"><div className="sum"><span>Total {anySample && <span className="sample">SAMPLE</span>}</span><b>{quote && !quote.busy && !quote.err ? inr(quote.subtotalPaise / 100 + (quote.deliveryIncluded ? quote.roundOff || 0 : 0)) : "…"}</b></div>
           {quote?.err && <p className="ci-err" role="alert">{quote.err}</p>}
           <p>{anySample ? "Prices marked SAMPLE are examples — we confirm the final price before dispatch. " : "Prices include 18% GST. "}{quote?.deliveryIncluded ? `Free delivery to ${LOC?.place || "your area"} (${LOC?.pin || LOC?.state || ""}). ` : "Delivery cost is confirmed with you before dispatch. "}No online payment is taken unless you choose it at checkout.</p>
-          {cart.length > 0 && <a className={`btn btn-p${blocked ? " is-off" : ""}`} href="#/checkout" aria-disabled={blocked || undefined}
+          {cart.length > 0 && <a className={`btn btn-p${blocked ? " is-off" : ""}`} href="/checkout" aria-disabled={blocked || undefined}
             onClick={e => { if (blocked) e.preventDefault(); }}>Checkout <span className="ar" aria-hidden="true">→</span></a>}
-          {cart.length > 0 && <a className="btn btn-t" href="#/contact" onClick={() => setCartOpen(false)}>Or ask for a bulk quote</a>}</div>
+          {cart.length > 0 && <a className="btn btn-t" href="/contact" onClick={() => setCartOpen(false)}>Or ask for a bulk quote</a>}</div>
       </aside>
     </>
   );

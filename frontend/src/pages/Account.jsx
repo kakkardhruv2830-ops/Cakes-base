@@ -5,7 +5,7 @@ import { byId, COLOURS, EMAIL, inr2, PHONE, TEL } from "../data.js";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { AddressCard, AddressForm, addrText, useAddressActions } from "../components/Address.jsx";
 import { useStore } from "../store.jsx";
-import { upLink } from "../nav.js";
+import { go, swap, upLink } from "../nav.js";
 import { designText, linePic, previewUrl } from "../components/CustomLine.jsx";
 import { Field, Msg } from "../components/form.jsx";
 import { Track } from "./Track.jsx";
@@ -38,7 +38,7 @@ const NAV = [["profile", "My Profile", UserLine], ["orders", "My Orders", Orders
 
 export function AccountView({ on, tab = "", sub, sub2, n }) {
   const { user, authReady, logout } = useStore();
-  useEffect(() => { if (on && authReady && !user) location.replace("#/login"); }, [on, authReady, user]);
+  useEffect(() => { if (on && authReady && !user) swap("/login"); }, [on, authReady, user]);
   const t = ["orders", "addresses", "wishlist"].includes(tab) ? tab : "profile";
   const track = t === "orders" && sub && sub2 === "track";   /* Track Order uses the full width, without the account menu */
   const support = t === "orders" && sub && sub2 === "support";   /* Contact Support for one order, full width too */
@@ -51,8 +51,8 @@ export function AccountView({ on, tab = "", sub, sub2, n }) {
         <aside className="acx-side" aria-label="Account">
           <div className="acx-me"><span className="pm-av lg" aria-hidden="true">{(user.email || "?").charAt(0).toUpperCase()}</span><span><b>{user.name || "Your account"}</b><small>{user.email}</small></span></div>
           <nav className="acx-nav" aria-label="Account sections">
-            {NAV.map(([k, l, Ico]) => <a key={k} href={k === "cart" ? "#/cart" : `#/account/${k}`} aria-current={t === k ? "page" : undefined}><Ico size={19} />{l}</a>)}
-            <button type="button" onClick={async () => { await logout(); location.hash = "#/"; }}><LogoutIco size={19} />Logout</button>
+            {NAV.map(([k, l, Ico]) => <a key={k} href={k === "cart" ? "/cart" : `/account/${k}`} aria-current={t === k ? "page" : undefined}><Ico size={19} />{l}</a>)}
+            <button type="button" onClick={async () => { await logout(); go("/"); }}><LogoutIco size={19} />Logout</button>
           </nav>
         </aside>
         <div className="acx-body" key={`${t}-${sub}-${sub2}-${n}`}>
@@ -195,7 +195,7 @@ function useBuyAgain() {
       if (await addToCart({ id: p.id, size: i.size, colour: ck, packs: qty, ...(i.custom ? { custom: true, ...(i.customId ? { customId: i.customId } : {}) } : {}) })) added++; else skipped.push(i.name);
     }
     if (skipped.length) toast(`${skipped.join(", ")} couldn't be added (no longer available as ordered).`, "Some items skipped", "err");
-    if (added) location.hash = "#/cart";
+    if (added) go("/cart");
   };
 }
 function Orders() {
@@ -221,7 +221,7 @@ function Orders() {
         <div className="od-tabs" role="group" aria-label="Order status">{FILTERS.map(([k, l]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{l}</button>)}</div>
       </div>}
       {!os && !e ? <div className="ck-skel" aria-busy="true"><i /><i /></div> : os && !os.length ? (
-        <div className="cx-empty"><span className="cx-empty-i" aria-hidden="true"><OrdersIco size={38} /></span><h2 className="cx-h">No orders <em>yet</em></h2><p>Your orders will appear here after checkout.</p><a className="btn btn-p" href="#/products">Explore Products</a></div>
+        <div className="cx-empty"><span className="cx-empty-i" aria-hidden="true"><OrdersIco size={38} /></span><h2 className="cx-h">No orders <em>yet</em></h2><p>Your orders will appear here after checkout.</p><a className="btn btn-p" href="/products">Explore Products</a></div>
       ) : os && !list.length ? <p className="acx-empty">No orders match these filters.</p> : (
         <ul className="od-list">{list.map(o => {
           const pieces = o.items.reduce((s, i) => s + i.qty, 0), N = encodeURIComponent(o.number);
@@ -235,8 +235,8 @@ function Orders() {
                 <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{o.deliveryEstimate || "Delivery date confirmed after processing"}</small></div>
               </div>
               <div className="od-acts">
-                <a className="btn btn-o btn-sm" href={`#/account/orders/${N}`}>View Details</a>
-                {o.status !== "CANCELLED" && <a className="btn btn-o btn-sm" href={`#/account/orders/${N}/track`}>Track Order</a>}
+                <a className="btn btn-o btn-sm" href={`/account/orders/${N}`}>View Details</a>
+                {o.status !== "CANCELLED" && <a className="btn btn-o btn-sm" href={`/account/orders/${N}/track`}>Track Order</a>}
                 {o.invoice && <a className="btn btn-t" href={apiUrl(`orders/${N}/invoice.pdf`)} target="_blank" rel="noopener"><DownloadIco size={17} />Invoice</a>}
                 <button className="btn btn-p btn-sm" type="button" onClick={() => buyAgain(o)}>Buy Again</button>
               </div>
@@ -252,7 +252,7 @@ function useOrder(number) {
   useEffect(() => { api(`orders/${encodeURIComponent(number)}`).then(r => setO(r.order)).catch(x => setE(x.message)); }, [number]);
   return [o, e];
 }
-const Back = () => <a className="ck-back" href="#/account/orders" onClick={upLink}><ChevLeft size={18} />All orders</a>;
+const Back = () => <a className="ck-back" href="/account/orders" onClick={upLink}><ChevLeft size={18} />All orders</a>;
 const Support = ({ number }) => (
   <div className="od-sup"><SupportIco size={22} /><span><b>Need help with this order?</b><small>Call <a href={TEL}>{PHONE}</a> or email <a href={`mailto:${EMAIL}?subject=${encodeURIComponent("Order " + number)}`}>{EMAIL}</a>, quoting {number}.</small></span></div>
 );
@@ -272,7 +272,7 @@ function OrderDetail({ number }) {
       <p className="od-meta">Placed {when(o.placedAt)}{o.paymentReference && <> · Payment ref {o.paymentReference}</>}</p>
       <div className="acx-card">
         <ul className="ck-items big">{o.items.map((i, k) => <li key={k}><img {...(i.customId ? { src: previewUrl(i.customId) } : linePic(i.slug, i.colour, i.size, "64px"))} alt="" loading="lazy" />
-          <span><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
+          <span><b>{byId(i.slug) ? <a href={`/products/${i.slug}`}>{i.name}</a> : i.name}</b><small>{sizeDot(i.size)}{i.colour}{i.custom ? " · custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
             <small>{pcs(i.qty)}{i.sample && <> <span className="sample">SAMPLE</span></>}</small></span><b>{money(i.total)}</b></li>)}</ul>
         <dl className="sum-l">
           <div><dt>Items</dt><dd>{money(o.subtotal)}</dd></div>
@@ -288,7 +288,7 @@ function OrderDetail({ number }) {
       <div className="od-acts">
         {o.invoice ? <a className="btn btn-o" href={apiUrl(`orders/${N}/invoice.pdf`)} target="_blank" rel="noopener" onClick={() => toast(o.invoice.number, "Invoice downloaded")}><DownloadIco size={19} />Download Invoice</a>
           : <span className="acx-empty">The invoice appears here once PAPYRON issues it.</span>}
-        {o.status !== "CANCELLED" && <a className="btn btn-p" href={`#/account/orders/${N}/track`}>Track Order</a>}
+        {o.status !== "CANCELLED" && <a className="btn btn-p" href={`/account/orders/${N}/track`}>Track Order</a>}
       </div>
       <Support number={o.number} />
     </>
@@ -302,7 +302,7 @@ function Wishlist() {
   return (
     <><h1 className="acx-h">My <em>Wishlist</em></h1>
       {list.length ? <div className="pgrid">{list.map((p, i) => <ProductCard key={p.id} p={p} i={i} />)}</div>
-        : <div className="cx-empty"><span className="cx-empty-i" aria-hidden="true"><Heart size={34} w={1.6} /></span><p>Nothing saved yet — tap the heart on a product to keep it here.</p><a className="btn btn-p" href="#/products">Explore Products</a></div>}
+        : <div className="cx-empty"><span className="cx-empty-i" aria-hidden="true"><Heart size={34} w={1.6} /></span><p>Nothing saved yet — tap the heart on a product to keep it here.</p><a className="btn btn-p" href="/products">Explore Products</a></div>}
     </>
   );
 }

@@ -232,7 +232,7 @@ export async function setFreight(orderId, paise, note, adminId) {
   let inv = null, pdf = null;
   if (r.paymentMethod === "COD") try { inv = await issueInvoice(r.id); pdf = await invoicePdf(inv); } catch (e) { console.error("invoice at freight", e.message); }
   const mail = await sendMail({ to: r.email, kind: "freight", orderId: r.id, invoiceId: inv?.id, subject: `Freight confirmed for order ${r.number} — PAPYRON`,
-    html: layout(`Freight for order ${r.number}`, `<p>The freight (delivery) charge for your order is <b>${rupees(r.shippingPaise)}</b>.${pdf ? ` Your invoice <b>${esc(inv.number)}</b> is attached.` : ""}</p>${itemsTable(r)}`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
+    html: layout(`Freight for order ${r.number}`, `<p>The freight (delivery) charge for your order is <b>${rupees(r.shippingPaise)}</b>.${pdf ? ` Your invoice <b>${esc(inv.number)}</b> is attached.` : ""}</p>${itemsTable(r)}`, { url: `${PUBLIC_URL}/account/orders/${r.number}`, label: "View order" }),
     text: `Freight for order ${r.number}: ${rupees(r.shippingPaise)}. New total ${rupees(r.totalPaise)}.`,
     attachments: pdf ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
   if (inv) await db.invoice.update({ where: { id: inv.id }, data: { emailStatus: mail.status, sendCount: { increment: mail.status === "NOT_CONFIGURED" ? 0 : 1 }, lastError: mail.error || "",
@@ -254,7 +254,7 @@ export async function addCharge(orderId, { amountPaise, note }, adminId) {
     return syncPayStatus(tx, u);
   });
   const mail = await sendMail({ to: r.email, kind: "adjustment", orderId: r.id, subject: `Update to order ${r.number} — PAPYRON`,
-    html: layout(`An additional charge was added to order ${r.number}`, `<p>${esc(note)}: <b>${rupees(amountPaise)}</b>.</p><p>New order total: <b>${rupees(r.totalPaise)}</b>.</p>`, { url: `${PUBLIC_URL}/#/account/orders/${r.number}`, label: "View order" }),
+    html: layout(`An additional charge was added to order ${r.number}`, `<p>${esc(note)}: <b>${rupees(amountPaise)}</b>.</p><p>New order total: <b>${rupees(r.totalPaise)}</b>.</p>`, { url: `${PUBLIC_URL}/account/orders/${r.number}`, label: "View order" }),
     text: `Additional charge on order ${r.number}: ${rupees(amountPaise)} (${note}). New total ${rupees(r.totalPaise)}.` });
   return { order: r, emailStatus: mail.status };
 }
@@ -311,7 +311,7 @@ async function mailStatus(o, note) {
   if (STATUS_MAIL[o.status]) return sendOrderMail(STATUS_MAIL[o.status], o, { note });
   const l = label(o.status);
   return sendMail({ to: o.email, kind: "status", orderId: o.id, subject: `Order ${o.number} is ${l} — PAPYRON`,
-    html: layout(`Your order is ${l}`, `<p>Order <b>${esc(o.number)}</b> is now ${l}.</p>${note ? `<p>${esc(note)}</p>` : ""}`, { url: `${PUBLIC_URL}/#/account/orders/${o.number}`, label: "View order" }),
+    html: layout(`Your order is ${l}`, `<p>Order <b>${esc(o.number)}</b> is now ${l}.</p>${note ? `<p>${esc(note)}</p>` : ""}`, { url: `${PUBLIC_URL}/account/orders/${o.number}`, label: "View order" }),
     text: `Order ${o.number} is ${l}.` });
 }
 

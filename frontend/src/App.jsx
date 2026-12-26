@@ -8,20 +8,20 @@ import "./shop.css";
 import { Home } from "./home/Home.jsx";
 import { CINE } from "./home/cinematic/cineTrack.js";
 import { page, View, warm } from "./components/View.jsx";
+import { setHead } from "./head.js";
 import { LEGAL, legalId } from "./legal.js";
-import { useHash, useStore } from "./store.jsx";
+import { useRoute, useStore } from "./store.jsx";
 
 const Simple = () => import("./pages/Simple.jsx");
-const Products = page(Simple, "Products"), About = page(Simple, "About"), Contact = page(Simple, "Contact"), Product = page(() => import("./pages/Product.jsx"), "ProductView"), Cart = page(() => import("./pages/Cart.jsx"), "CartView"),
+const Products = page(Simple, "Products"), About = page(Simple, "About"), Contact = page(Simple, "Contact"), Missing = page(Simple, "Missing"), Product = page(() => import("./pages/Product.jsx"), "ProductView"), Cart = page(() => import("./pages/Cart.jsx"), "CartView"),
   Design = page(() => import("./pages/Design.jsx"), "DesignView"), Legal = page(() => import("./pages/Legal.jsx"), "LegalView"), Auth = page(() => import("./pages/Auth.jsx"), "AuthView"),
   Checkout = page(() => import("./pages/Checkout.jsx"), "CheckoutView"), Account = page(() => import("./pages/Account.jsx"), "AccountView");
 
-const HOME_TITLE = "Papyron — Cake bases, drum boards & paper containers";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 export default function App() {
-  const route = useHash();
-  const { v, a, b, c, d, n } = route;
+  const route = useRoute();
+  const { a, b, c, d, n } = route, v = route.v === "product" && !byId(route.b) ? "missing" : route.v;
   const { setCartOpen, setMenuOpen, setAddrOpen } = useStore();
   const navKey = { product: "products", design: "products", signup: "login" }[v] || v;
 
@@ -31,11 +31,11 @@ export default function App() {
 
   /* every route change: title, buy bar, close overlays, then scroll (to a home section or the top) */
   useEffect(() => {
-    document.title = v === "home" ? HOME_TITLE
-      : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" })[v]} — Papyron`;
+    /* public pages have their own search title; these are for the personal ones */
+    setHead({ v, b }, `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" , missing: "Page not found" })[v]} — Papyron`);
     document.body.classList.toggle("has-buybar", v === "product");
     setCartOpen(false); setMenuOpen(false); setAddrOpen(false);
-    const sec = b === "kraft" ? "containers" : b;   /* old #/s/kraft links land on the combined showcase */
+    const sec = b === "kraft" ? "containers" : b;   /* old /s/kraft links land on the combined showcase */
     const target = a === "s" && sec ? document.getElementById("s-" + sec) : null;
     if (target) {
       target.querySelectorAll("[data-rv]").forEach(el => el.classList.add("in"));
@@ -63,6 +63,7 @@ export default function App() {
         <View of={Design} on={v === "design"} id={b} n={n} />
         <View of={About} on={v === "about"} />
         <View of={Contact} on={v === "contact"} />
+        <View of={Missing} on={v === "missing"} product={route.v === "product"} />
         <View of={Legal} on={v === "legal"} kind={b} />
         <View of={Auth} on={v === "login" || v === "signup"} v={v} b={b} n={n} />
         <View of={Cart} on={v === "cart"} />
@@ -72,7 +73,7 @@ export default function App() {
       {!noFooter && <Footer />}
       <AddressManager />
       <PinGate route={route} />
-      <BuyBar on={v === "product"} />
+      <BuyBar on={v === "product" && !!byId(b)} />
       <Toast />
       <Dialog />
     </>

@@ -1,3 +1,4 @@
+import { go } from "../nav.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import { entryOf, P, SF } from "../data.js";
 import { orderWithFeature, ProductCard } from "../components/ProductCard.jsx";
@@ -58,7 +59,7 @@ export function Shop() {
           <div className="shop-tools">
             <label className="shop-q"><Search size={16} /><input type="search" placeholder="Search bases, boards…" aria-label="Search products" autoComplete="off"
               value={q} onChange={e => setQ(e.target.value)} /></label>
-            <button className="shop-cart" type="button" aria-label={`Open cart, ${cart.length} item${cart.length === 1 ? "" : "s"}`} onClick={() => { location.hash = "#/cart"; }}>
+            <button className="shop-cart" type="button" aria-label={`Open cart, ${cart.length} item${cart.length === 1 ? "" : "s"}`} onClick={() => { go("/cart"); }}>
               <CartIco size={16} w={2} />Cart <span className="n">{cart.length}</span></button>
           </div>
         </div>
@@ -82,7 +83,7 @@ export function Shop() {
             <aside className="pc-promo" aria-label="Bulk and custom orders">
               <div><span className="k">Bulk &amp; custom</span><h3>Your logo on every base, by the carton.</h3>
                 <p>Logo printing on cake bases and pastry bases. Final rates depend on quantity and printing — send us your list for a quote.</p></div>
-              <div className="acts"><a className="btn btn-p" href="#/contact">Request a bulk quote</a><a className="btn btn-o" href="#/products">View all products</a></div>
+              <div className="acts"><a className="btn btn-p" href="/contact">Request a bulk quote</a><a className="btn btn-o" href="/products">View all products</a></div>
             </aside>
           )}
         </div>

@@ -3,8 +3,8 @@
 export class ApiError extends Error {
   constructor(status, message, data) { super(message); this.status = status; this.data = data || {}; }
 }
-/* the site's root, so /admin/... pages and the shop share one API path */
-export const ROOT = location.pathname.replace(/\/admin(\/.*)?$/, "/").replace(/[^/]*$/, "");
+/* the site is served from the root of its (sub)domain */
+export const ROOT = import.meta.env.BASE_URL;
 
 export async function api(path, { method = "GET", body, form } = {}) {
   let r;

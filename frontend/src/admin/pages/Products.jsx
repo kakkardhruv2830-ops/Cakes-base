@@ -44,7 +44,7 @@ export function Products() {
           <td><div style={{ display: "flex", gap: 4, justifyContent: "flex-end" }}>
             {can("products:write") && <L to={`/inventory/products/${p.id}`} className="ad-ibtn sm" aria-label={`Edit ${title(p)}`}><Ico n="edit" s={18} /></L>}
             <Menu label={`More actions for ${title(p)}`} items={[
-              p.status === "PUBLISHED" && { label: "View on website", icon: "ext", href: `${ROOT}#/product/${p.slug}`, target: "_blank" },
+              p.status === "PUBLISHED" && { label: "View on website", icon: "ext", href: `${ROOT}products/${p.slug}`, target: "_blank" },
               can("products:write") && p.status !== "PUBLISHED" && { label: "Publish", icon: "ok", on: () => setStatus(p, "PUBLISHED") },
               can("products:write") && p.status === "PUBLISHED" && { label: "Unpublish (draft)", icon: "eyeOff", on: () => setStatus(p, "DRAFT") },
               can("products:write") && p.status !== "ARCHIVED" && { label: "Archive", icon: "trash", danger: true, on: () => setStatus(p, "ARCHIVED") },
@@ -150,7 +150,7 @@ export function ProductEditor({ id }) {
   return <div className="ad-page">
     {back}
     <PageHead title={id ? <>Edit <em>{f.name || "Product"}</em></> : "Add *Product*"}
-      sub={id ? <>{<Pill c={STATUS[f.status][1]} dot>{STATUS[f.status][0]}</Pill>} {f.status === "PUBLISHED" && <a href={`${ROOT}#/product/${f.slug}`} target="_blank" rel="noopener">View on website</a>}</> : "Fill in the details, then save as a draft or publish."} />
+      sub={id ? <>{<Pill c={STATUS[f.status][1]} dot>{STATUS[f.status][0]}</Pill>} {f.status === "PUBLISHED" && <a href={`${ROOT}products/${f.slug}`} target="_blank" rel="noopener">View on website</a>}</> : "Fill in the details, then save as a draft or publish."} />
     <div className="ad-ptabs" role="tablist" aria-label="Product sections">{TABS.map(([k, l, i]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}><Ico n={i} s={17} />{l}{tabErr[k]?.some(e => errs[e]) && <i aria-label="has errors" />}</button>)}</div>
     <div className="ad-pgrid" ref={gridRef}>
       <div className="ad-stack">
@@ -183,7 +183,7 @@ function Basic({ f, set, inp, errs, cats, cat, id, pending, setPending, reloadIm
         <Field label="Category" req error={errs.categoryId}><select {...inp("categoryId")}><option value="">Choose a category</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
         <Field label="Product code (main)" error={errs.sku} hint="Used to make codes for new products. Products on the approved list get theirs automatically."><input {...inp("sku")} onChange={e => set("sku", e.target.value.toUpperCase())} maxLength={40} placeholder="e.g. RCB" /></Field>
       </div>
-      <Field label="Web address (slug)" error={errs.slug} hint={`Shown as …/#/product/${f.slug || slugAuto || "name"}${id ? ". Changing it breaks old links." : ""}`}><input {...inp("slug")} onChange={e => set("slug", e.target.value.toLowerCase())} placeholder={slugAuto} maxLength={80} /></Field>
+      <Field label="Web address (slug)" error={errs.slug} hint={`Shown as …//products/${f.slug || slugAuto || "name"}${id ? ". Changing it breaks old links." : ""}`}><input {...inp("slug")} onChange={e => set("slug", e.target.value.toLowerCase())} placeholder={slugAuto} maxLength={80} /></Field>
       <Field label="Short description" hint={`${f.short.length}/200 · shown on product cards`}><input {...inp("short")} maxLength={200} /></Field>
       <Field label="Full description" hint="Plain text. Blank lines start a new paragraph."><textarea rows={6} {...inp("description")} maxLength={5000} /></Field>
       <div className="ad-row"><Field label="Material"><input {...inp("material")} maxLength={80} placeholder="e.g. MDF board" /></Field><Field label="Colour / finish text" hint="Optional wording shown with the colours."><input {...inp("colourText")} maxLength={80} /></Field></div>

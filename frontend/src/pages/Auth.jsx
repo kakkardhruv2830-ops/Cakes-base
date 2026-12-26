@@ -7,14 +7,14 @@ import { AuthLogo, AuthScene } from "./AuthScene.jsx";
 import { ArrowL, ArrowR, ClockIco, LockIco, MailIco, Sprig, UserLine } from "../icons.jsx";
 
 /* Customer login and signup with a one-time email code (no passwords).
-   "#/login/checkout" and "#/signup/checkout" return the customer to checkout afterwards
+   "/login/checkout" and "/signup/checkout" return the customer to checkout afterwards
    (the guest cart stays in this browser and is merged into the account at login).
    Layout: product composition (genuine cut-out photos on cream stone platforms) + form card.
    After "Send OTP" the card changes to the shared "Verify Your Email" screen. */
 /* where to go after login: checkout (cart or a kept "Buy now"), back to the page the guest was on
-   (#/login/return, e.g. after trying to save an address), or the account */
-const backTo = () => { try { const h = sessionStorage.getItem("sb-return") || ""; sessionStorage.removeItem("sb-return"); return /^#\/[\w\-/%.]*$/.test(h) ? h : ""; } catch { return ""; } };
-const nextHash = b => (b === "checkout" ? "#/checkout/address" : b === "return" ? backTo() || "#/account/profile" : "#/account/profile");
+   (/login/return, e.g. after trying to save an address), or the account */
+const backTo = () => { try { const h = sessionStorage.getItem("sb-return") || ""; sessionStorage.removeItem("sb-return"); return /^\/(?!\/)[\w\-/%.#]*$/.test(h) ? h : ""; } catch { return ""; } };
+const nextHash = b => (b === "checkout" ? "/checkout/address" : b === "return" ? backTo() || "/account/profile" : "/account/profile");
 const PREFILL = "sb-login-email";   /* verified email handed from signup to login (this tab only) */
 
 export function AuthView({ v, b, n }) {
@@ -194,7 +194,7 @@ function AuthPage({ focus, next }) {
     if (k && k in f) { setErr(y => ({ ...y, [k]: x.message })); return true; } return false;
   }, setSMsg);
   const doneRef = useRef(false);
-  useEffect(() => { if (user && !doneRef.current) location.replace(nextHash(next)); }, [user, next]);
+  useEffect(() => { if (user && !doneRef.current) swap(nextHash(next)); }, [user, next]);
   const sideRef = useRef(null);
   /* keep the card's top in view and put the cursor in its first field */
   const toCard = id => setTimeout(() => {
@@ -205,7 +205,7 @@ function AuthPage({ focus, next }) {
   /* swap the form inside the one card; replaceState changes the address without remounting the page */
   const swap = m => {
     setMode(m); setLMsg(null); setSMsg(null); setEErr(null); setErr({});
-    const h = (m === "signup" ? "#/signup" : "#/login") + (next === "checkout" || next === "return" ? "/" + next : "");
+    const h = (m === "signup" ? "/signup" : "/login") + (next === "checkout" || next === "return" ? "/" + next : "");
     history.replaceState(history.state, "", h);
     document.title = (m === "signup" ? "Create account" : "Log in") + " — Papyron";
     toCard(m === "signup" ? "su-n" : "li-e");
@@ -234,7 +234,7 @@ function AuthPage({ focus, next }) {
     doneRef.current = true;
     await signedIn(r.user);
     toast(next === "checkout" ? "Your cart is saved — let's finish your order." : "You're now logged in.", `Login successful${r.user.name ? " — welcome back, " + r.user.name.split(" ")[0] : ""}`);
-    location.replace(nextHash(next));   /* so Back does not return to the login form */
+    swap(nextHash(next));   /* so Back does not return to the login form */
   });
   const set = k => e => { const v = e.target.type === "checkbox" ? e.target.checked : e.target.value; setF(x => ({ ...x, [k]: v })); if (err[k]) setErr(x => ({ ...x, [k]: null })); };
   const requestSignup = e => {
@@ -252,7 +252,7 @@ function AuthPage({ focus, next }) {
     doneRef.current = true;
     await signedIn(r.user);
     toast(next === "checkout" ? "Your cart is saved — let's finish your order." : "Your account is ready.", `Account created — welcome, ${(r.user.name || "").split(" ")[0] || "there"}`);
-    location.replace(nextHash(next));   /* so Back does not return to the login form */
+    swap(nextHash(next));   /* so Back does not return to the login form */
   });
   const back = (o, id) => () => { o.reset(); setLMsg(null); setSMsg(null); toCard(id); };
   const goSignup = e => { e.preventDefault(); swap("signup"); };
@@ -289,8 +289,8 @@ function AuthPage({ focus, next }) {
                 {pw ? (pBusy ? <><Spinner />Logging in…</> : <>Login <span className="ar"><ArrowR size={20} /></span></>)
                   : lSending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
               <p className="au-or"><span>or</span></p>
-              <p className="au-alt">New to PAPYRON? <a href={next === "checkout" || next === "return" ? `#/signup/${next}` : "#/signup"} onClick={goSignup}>Create an Account</a></p>
-              <p className="au-alt"><a className="au-back" href="#/products"><ArrowL size={18} /> Continue Shopping</a></p>
+              <p className="au-alt">New to PAPYRON? <a href={next === "checkout" || next === "return" ? `/signup/${next}` : "/signup"} onClick={goSignup}>Create an Account</a></p>
+              <p className="au-alt"><a className="au-back" href="/products"><ArrowL size={18} /> Continue Shopping</a></p>
             </form>}
           {!otp && mode === "signup" &&
             <form className="au-card au-su au-swap" key="signup" ref={sRef} noValidate onSubmit={requestSignup} aria-labelledby="su-h">
@@ -304,12 +304,12 @@ function AuthPage({ focus, next }) {
               </div>
               <div className={`fld chk au-chk${err.terms ? " bad" : ""}`}>
                 <label className="chk-l"><input type="checkbox" checked={f.terms} onChange={set("terms")} aria-invalid={!!err.terms || undefined} aria-describedby={err.terms ? "su-t-e" : undefined} />
-                  <span>I agree to the <a href="#/legal/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="#/legal/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
+                  <span>I agree to the <a href="/legal/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/legal/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label>
                 {err.terms && <p className="fld-e" id="su-t-e" role="alert">{err.terms}</p>}
               </div>
               <button className="btn btn-p au-btn" type="submit" disabled={sSending} aria-busy={sSending || undefined}>
                 {sSending ? <><Spinner />Sending OTP…</> : <>Send Verification OTP <span className="ar"><ArrowR size={20} /></span></>}</button>
-              <p className="au-alt">Already have an account? <a href={next === "checkout" || next === "return" ? `#/login/${next}` : "#/login"} onClick={goLogin}>Login</a></p>
+              <p className="au-alt">Already have an account? <a href={next === "checkout" || next === "return" ? `/login/${next}` : "/login"} onClick={goLogin}>Login</a></p>
             </form>}
         </div>
       </div>

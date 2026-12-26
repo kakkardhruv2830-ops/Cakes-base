@@ -2,7 +2,7 @@ import { EMAIL, PHONE, TEL } from "../data.js";
 import { LEGAL, legalId } from "../legal.js";
 import "../legal.css";
 
-/* Terms, Privacy, Refund & Cancellation, Shipping & Delivery: #/legal/<id>, linked in the footer.
+/* Terms, Privacy, Refund & Cancellation, Shipping & Delivery: /legal/<id>, linked in the footer.
    Owner's rules (23 Dec 2026): damaged, wrong or missing items reported within 7 days of delivery; cancel within
    24 hours if not dispatched (items with logo or text printing can never be cancelled); delivery in 7–10 working days after
    confirmation; approved refunds sent in 5–7 working days. Change the text only when the owner changes a rule,
@@ -13,7 +13,7 @@ const ADDRESS = "Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food P
 
 const Mail = () => <a href={`mailto:${EMAIL}`}>{EMAIL}</a>;
 const Tel = () => <a href={TEL}>{PHONE}</a>;
-const To = ({ id }) => <a href={`#/legal/${id}`}>{LEGAL[id]}</a>;
+const To = ({ id }) => <a href={`/legal/${id}`}>{LEGAL[id]}</a>;
 
 const Terms = () => <>
   <p>These terms apply when you use this website or buy from it. The website is run by {NAME}, which sells under the PAPYRON brand (“PAPYRON”, “we”, “us”). By creating an account or placing an order you agree to these terms.</p>
@@ -167,7 +167,7 @@ export function LegalView({ on, kind }) {
   return (
     <section className={on ? "on" : undefined} id="v-legal" aria-label="Policies">
       {on && <div className="page wrap"><div className="lgl">
-        <nav className="lgl-nav" aria-label="Policies">{Object.entries(LEGAL).map(([k, t]) => <a key={k} href={`#/legal/${k}`} aria-current={k === id ? "page" : undefined}>{t}</a>)}</nav>
+        <nav className="lgl-nav" aria-label="Policies">{Object.entries(LEGAL).map(([k, t]) => <a key={k} href={`/legal/${k}`} aria-current={k === id ? "page" : undefined}>{t}</a>)}</nav>
         <article className="lgl-tx">
           <h1 className="pt">{LEGAL[id]}</h1>
           <p className="lgl-up">Last updated: {UPDATED}</p>

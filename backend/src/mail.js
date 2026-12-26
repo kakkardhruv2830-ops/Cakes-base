@@ -119,6 +119,6 @@ export const mailOtp = (to, code, purpose, name) => {
 };
 /* someone tried to register an email that already has an account: tell the owner of the address, not the browser */
 export const mailSignupExists = to => sendMail({ to, kind: "signup_exists", subject: "You already have a PAPYRON account",
-  html: layout("You already have an account", `<p>Someone (hopefully you) tried to create a PAPYRON account with this email address, but an account already exists.</p><p>Just log in with your email address — we'll send you a one-time code.</p>`, { url: `${PUBLIC_URL}/#/login`, label: "Log in" }),
-  text: `An account already exists for this email address. Log in here: ${PUBLIC_URL}/#/login` });
+  html: layout("You already have an account", `<p>Someone (hopefully you) tried to create a PAPYRON account with this email address, but an account already exists.</p><p>Just log in with your email address — we'll send you a one-time code.</p>`, { url: `${PUBLIC_URL}/login`, label: "Log in" }),
+  text: `An account already exists for this email address. Log in here: ${PUBLIC_URL}/login` });
 export { esc };

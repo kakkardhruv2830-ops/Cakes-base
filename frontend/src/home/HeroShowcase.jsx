@@ -14,7 +14,7 @@ import "./heroShowcase.css";
    Assets: public/assets/container-animation/<desktop|mobile>/, built by
    tools/container-frames/ from the owner's Google Flow clips and the D01 / M01 hero stills.
    --------------------------------------------------------------------- */
-const CA = "assets/container-animation/";
+const CA = "/assets/container-animation/";
 
 /* hero artwork: approved D01 (desktop, same framing as clip 1's first frame) and M01 (mobile portrait) */
 export const HERO_ART = {
@@ -63,7 +63,7 @@ function ShowCard({ item }) {
   return (
     <article className={`sx-card sx-${item.key}`} aria-labelledby={`sx-t-${item.key}`}>
       <div className="sx-info">
-        <h3 id={`sx-t-${item.key}`}><a href={`#/product/${p.id}`}>{item.title}</a></h3>
+        <h3 id={`sx-t-${item.key}`}><a href={`/products/${p.id}`}>{item.title}</a></h3>
         <p className="sx-sub">{item.sub}</p>
         <p className="sx-desc">{p.short}</p>
       </div>
@@ -79,7 +79,7 @@ function ShowCard({ item }) {
           <button className="btn btn-p sx-add" type="button" onClick={e => addToCart({ id: p.id, size, colour: item.colour, packs: n }, e.currentTarget)}>
             <CartIco size={18} w={2} /> Add to Cart
           </button>
-          <a className="btn btn-o sx-quote" href="#/s/bulk" onClick={() => setQuoteMsg(`Quote request: ${p.name} — ${size}`)}>Bulk Orders</a>
+          <a className="btn btn-o sx-quote" href="/#bulk" onClick={() => setQuoteMsg(`Quote request: ${p.name} — ${size}`)}>Bulk Orders</a>
         </div>
       </div>
     </article>
@@ -101,13 +101,13 @@ export function HeroShowcase() {
               <h1 id="hzH"><span className="hz-l1">Crafted for cakes,</span> <span className="it hz-l2">packed for perfection.</span></h1>
               <p className="hz-lead">Food-grade paper and board products for bakeries and food businesses — cake &amp; pastry bases, drum boards and paper containers.</p>
               <div className="hz-cta">
-                <a className="btn btn-p" href="#/s/range">Explore Range</a>
-                <a className="btn btn-o" href="#/s/bulk" onClick={() => setQuoteMsg("Quote request: white and kraft paper containers")}>Bulk Orders</a>
+                <a className="btn btn-p" href="/#range">Explore Range</a>
+                <a className="btn btn-o" href="/#bulk" onClick={() => setQuoteMsg("Quote request: white and kraft paper containers")}>Bulk Orders</a>
               </div>
             </div>
             <Art art={HERO_ART} cls="hz-art" eager />
           </div>
-          <a className="hz-cue" href="#/s/containers" aria-label="Scroll to the containers"><Chevrons /></a>
+          <a className="hz-cue" href="/#containers" aria-label="Scroll to the containers"><Chevrons /></a>
         </section>
 
         <section className="sx" id="s-containers" aria-labelledby="sxH">

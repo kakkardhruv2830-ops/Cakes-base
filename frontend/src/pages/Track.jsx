@@ -45,13 +45,13 @@ export function Track({ number }) {
   const head = (
     <header className="tk-hero">
       <div><h1 className="acx-h">Track <em>Order</em></h1><p>Real-time updates on your order</p></div>
-      <div className="tk-art" aria-hidden="true"><img src="assets/hw-kraft-closed.webp" alt="" /><img src="assets/hw-kraft-large.webp" alt="" /></div>
+      <div className="tk-art" aria-hidden="true"><img src="/assets/hw-kraft-closed.webp" alt="" /><img src="/assets/hw-kraft-large.webp" alt="" /></div>
     </header>
   );
   if (e) return <div className="tk">{head}<div className="form-msg err" role="alert">{e}</div></div>;
   if (!o) return <div className="tk">{head}<div className="ck-skel" aria-busy="true"><i /><i /></div></div>;
 
-  const N = encodeURIComponent(o.number), details = `#/account/orders/${N}`;
+  const N = encodeURIComponent(o.number), details = `/account/orders/${N}`;
   const cancelled = o.status === "CANCELLED", at = RANK[o.status] ?? 0;
   const firstAt = sts => o.history.find(h => sts.includes(h.status))?.at;
   const t = o.tracking || {}, url = t.url && /^https?:\/\//.test(t.url) ? t.url : "";
@@ -95,7 +95,7 @@ export function Track({ number }) {
           <div className="tk-items"><h3>Ordered Products ({o.items.length})</h3>
             <ul>{o.items.map((i, k) => (
               <li key={k}><img {...(i.customId ? { src: previewUrl(i.customId) } : linePic(i.slug, i.colour, i.size, "104px"))} alt="" loading="lazy" />
-                <div><b>{byId(i.slug) ? <a href={`#/product/${i.slug}`}>{i.name}</a> : i.name}</b>
+                <div><b>{byId(i.slug) ? <a href={`/products/${i.slug}`}>{i.name}</a> : i.name}</b>
                   <small>{hasSize(i.size) && <>Size: {i.size}<i> | </i></>}Colour: {i.colour}{i.custom ? " | Custom printed" : ""}</small>{i.design && <small>{designText(i.design)}</small>}
                   {i.sku && <small>Product code: {i.sku}</small>}{i.sample && <span className="sample">SAMPLE</span>}</div>
                 <span className="tk-q">Qty: {pcs(i.qty)}</span><b className="tk-p">{inr2(i.total)}</b></li>))}</ul></div>
@@ -127,7 +127,7 @@ export function Track({ number }) {
 
       <section className="tk-help" aria-label="Help with this order">
         <SupportIco size={46} /><div><h2>Need Help?</h2><p>Have a question about this order? Our support team is here to help.</p></div>
-        <a className="btn btn-o tk-sup" href={`#/account/orders/${N}/support`}><SupportIco size={22} />Contact Support</a>
+        <a className="btn btn-o tk-sup" href={`/account/orders/${N}/support`}><SupportIco size={22} />Contact Support</a>
         <a className="btn btn-p tk-view" href={details}>View Order Details <ArrowR size={20} /></a>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import { go, here } from "../nav.js";
 import { useEffect, useRef, useState } from "react";
 import { PinForm } from "./PinGate.jsx";
 import { api } from "../api.js";
@@ -164,8 +165,8 @@ export function AddressManager() {
   }, [addrOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!addrOpen) return null;
   const toLogin = () => {
-    try { sessionStorage.setItem("sb-return", location.hash || "#/"); sessionStorage.setItem("sb-addr-open", "1"); } catch { /* private mode */ }
-    setAddrOpen(false); location.hash = "#/login/return";
+    try { sessionStorage.setItem("sb-return", here()); sessionStorage.setItem("sb-addr-open", "1"); } catch { /* private mode */ }
+    setAddrOpen(false); go("/login/return");
   };
   const pick = a => { setDeliverId(a.id); toast(placeOf(a), "Delivering to"); setAddrOpen(false); };
   return (

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { CATS, COLOURS, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
+import { CATS, catSlug, COLOURS, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { MailNote } from "../components/Chrome.jsx";
 import { Search } from "../icons.jsx";
 import { useStore } from "../store.jsx";
+import { setHead } from "../head.js";
+import { quiet } from "../nav.js";
 
 
 /* products page: category tabs + search */
@@ -20,10 +22,11 @@ export function Products({ on, cat, n }) {
     const b = e.currentTarget, el = tabs.current;
     el.scrollTo({ left: b.offsetLeft - el.clientWidth / 2 + b.offsetWidth / 2, behavior: REDUCE() ? "auto" : "smooth" });
     setPCat(c); setNonce(x => x + 1);
+    quiet(c === "All" ? "/products" : `/categories/${catSlug(c)}`); setHead({ v: "products" }, "Products — Papyron");
   };
   return (
     <section className={on ? "on" : undefined} id="v-products" aria-label="Products"><div className="page wrap">
-      <h1 className="pt">All products</h1>
+      <h1 className="pt">{pCat === "All" ? "All products" : pCat}</h1>
       <div className="tools">
         <div className="tabs" ref={tabs} role="group" aria-label="Filter by category">
           {CATS.map(c => <button key={c} type="button" aria-pressed={c === pCat} onClick={e => pick(c, e)}>{c}</button>)}
@@ -51,10 +54,18 @@ export function About({ on }) {
       </div>
       <div className="facts">{FACTS.map(([b, s]) => <div key={b}><b>{b}</b><span>{s}</span></div>)}</div>
       <div className="cta" style={{ marginTop: 48 }}><div><h2 className="h2">See the range.</h2><p>Cake bases, pastry bases, drum boards and paper containers.</p></div>
-        <div className="actions"><a className="btn btn-w" href="#/products">Explore products</a><a className="btn btn-ow" href="#/contact">Contact us</a></div></div>
+        <div className="actions"><a className="btn btn-w" href="/products">Explore products</a><a className="btn btn-ow" href="/contact">Contact us</a></div></div>
     </div></section>
   );
 }
+
+/* a web address that leads nowhere (the server answers 404 for it) */
+function NotFound({ product }) {
+  return (<><h1 className="pt" style={{ maxWidth: "16ch" }}>{product ? "This product isn’t here any more." : "Page not found"}</h1>
+    <div className="prose"><p>{product ? "It may have been renamed or taken off the shop." : "This page doesn’t exist or has moved."} Everything we sell is on the products page.</p></div>
+    <div style={{ marginTop: 24, display: "flex", flexWrap: "wrap", gap: 10 }}><a className="btn btn-p" href="/products">See all products</a><a className="btn btn-o" href="/">Home</a></div></>);
+}
+export const Missing = ({ on, product }) => <section className={on ? "on" : undefined} id="v-missing" aria-label="Page not found"><div className="page wrap">{on && <NotFound product={product} />}</div></section>;
 
 export function Contact({ on }) {
   const { toast, quoteMsg, setQuoteMsg } = useStore();

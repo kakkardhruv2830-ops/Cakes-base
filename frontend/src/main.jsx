@@ -4,6 +4,7 @@ import "./fonts.css";
 import "./styles.css";
 import { loadCatalog, REDUCE } from "./data.js";
 import { loadBrand } from "./logo.jsx";
+import { fixOldAddress, watchLinks } from "./nav.js";
 
 /* a tab left open across an update asks for files that are gone: open the new version (once, never in a loop) */
 addEventListener("vite:preloadError", e => {
@@ -27,6 +28,7 @@ if (location.hash === ADMIN_HASH && !/(^|\/)admin(\/|$)/.test(location.pathname)
   /* typing the admin address while the shop is open */
   addEventListener("hashchange", () => { if (location.hash === ADMIN_HASH) location.reload(); });
   if (REDUCE()) document.documentElement.classList.add("rm");
+  fixOldAddress(); watchLinks();
   boot();
 }
 

@@ -1,5 +1,5 @@
 import { dotSize, hasSize } from "../size.js";
-import { CARD_BG, CAT_L, COLOURS, defOf, deliveryOf, entryOf, gstText, picOf, inclText, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
+import { CARD_BG, CAT_L, COLOURS, defOf, deliveryOf, entryOf, gstText, altOf, picOf, inclText, inr, isOffline, isReal, minOf, PHONE, startQty, TEL, tiersOf } from "../data.js";
 import { usePrice } from "../store.jsx";
 import { Heart, Plus } from "../icons.jsx";
 import { useStore } from "../store.jsx";
@@ -26,7 +26,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   const price = <PriceTag p={p} />;
   const media = (tag) => (
     <div className="pc-m">
-      <img className="im" {...picOf(p, d0.colour, d0.size, "(min-width:1024px) 300px, (min-width:600px) 40vw, 46vw")} alt="" loading="lazy" decoding="async" />
+      <img className="im" {...picOf(p, d0.colour, d0.size, "(min-width:1024px) 300px, (min-width:600px) 40vw, 46vw")} alt={altOf(p, d0.colour, d0.size)} loading="lazy" decoding="async" />
       {tag}{p.logo && <span className="lg">LOGO PRINT</span>}{heart}
     </div>
   );
@@ -35,7 +35,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   if (feat) return (
     <article className={cls} style={style}>
       {media(<span className="tag ft">Featured</span>)}
-      <div className="pc-b"><span className="cat">{cat}</span><a className="nm" href={`#/product/${p.id}`}>{p.name}</a><span className="sh">{p.short}</span>
+      <div className="pc-b"><span className="cat">{cat}</span><a className="nm" href={`/products/${p.id}`}>{p.name}</a><span className="sh">{p.short}</span>
         <span className="chips">{p.sizes.filter(z => hasSize(z[0])).slice(0, 3).map(z => <span key={z[0]}>{z[0]}</span>)}{p.sizes.length > 3 && <span>+{p.sizes.length - 3}</span>}</span>
         <div className="bot">{price}{add}</div></div>
     </article>
@@ -43,7 +43,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   return (
     <article className={cls} style={style}>
       {media(<span className="tag">{cat}</span>)}
-      <div className="pc-b"><span className="nmr"><a className="nm" href={`#/product/${p.id}`}>{p.name}</a>
+      <div className="pc-b"><span className="nmr"><a className="nm" href={`/products/${p.id}`}>{p.name}</a>
         {p.colours.length > 1 && <span className="dots" aria-label={`${p.colours.length} colours`}>{p.colours.slice(0, 4).map(c => <i key={c} style={{ background: COLOURS[c].c }} />)}</span>}</span>
         <span className="rg">{p.range || p.short}</span>
         <div className="bot">{price}{add}</div></div>
