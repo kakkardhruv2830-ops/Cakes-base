@@ -5,7 +5,7 @@ import { Logo } from "../logo.jsx";
 import { byId, COLOURS, imgOf, inr2, LOC } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
 import { goUp, upLink } from "../nav.js";
-import { designText, previewUrl } from "../components/CustomLine.jsx";
+import { designText, lineImg, previewUrl } from "../components/CustomLine.jsx";
 import { AddressCard, AddressForm, addrText, placeOf, useAddressActions } from "../components/Address.jsx";
 import { ArrowR, CalIco, ChevLeft, CopyIco, DownloadIco, MailIco, PackageIco, PackageTick, PinIco, Plus, QrIco, ShieldIco, Tick, XCircle } from "../icons.jsx";
 import { pcs } from "./Cart.jsx";
@@ -31,8 +31,6 @@ const loadCashfree = () => (cfLoad ||= new Promise((ok, no) => {
   document.head.append(s);
 }).catch(e => { cfLoad = null; throw e; }));
 const money = n => (n == null ? "…" : inr2(n));
-const colourOf = name => Object.keys(COLOURS).find(k => COLOURS[k].n === name || k === name);
-export const lineImg = (slug, colour, size) => { const p = byId(slug); return p ? imgOf(p, colourOf(colour) || colour, size) : ""; };
 
 export function CheckoutView({ on, stage, id, n }) {
   const { user, authReady } = useStore();

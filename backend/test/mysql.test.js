@@ -120,7 +120,7 @@ it("long text, ₹, Hindi, emoji and large files come back whole", async () => {
   assert.equal((await db.setting.findUnique({ where: { key } })).value.length, big.length);
   const v = await variant(5), o = await paidOrder(v, 1);
   const i = await db.invoice.upsert({ where: { orderId: o.id }, update: { pdf, snapshot: s }, create: { orderId: o.id, number: "T" + rnd(), pdf, snapshot: s } });
-  const back = await db.invoice.findUnique({ where: { id: i.id } });
+  const back = await db.invoice.findUnique({ where: { id: i.id }, omit: { pdf: false } });
   assert.ok(pdf.equals(Buffer.from(back.pdf))); assert.equal(back.snapshot, s);
   await db.setting.delete({ where: { key } });
 });

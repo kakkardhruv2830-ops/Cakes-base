@@ -27,11 +27,3 @@
   .lgl{grid-template-columns:260px minmax(0,1fr);gap:56px}
   .lgl-nav{grid-template-columns:1fr;position:sticky;top:calc(var(--hdr) + 24px);align-self:start}
 }
-/* footer: the Policies column */
-.ft2 .fp{grid-column:1/-1}
-.ft2 .fp ul{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
-@media (min-width:1024px){
-  .ft2 .fgrid{grid-template-columns:1.5fr .9fr .9fr 1.1fr 1.4fr}
-  .ft2 .fp{grid-column:auto}
-  .ft2 .fp ul{display:block}
-}

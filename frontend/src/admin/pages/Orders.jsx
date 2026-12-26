@@ -449,21 +449,22 @@ function TrackingDialog({ o, close, done }) {
 
 /* ---------- invoices ---------- */
 function Invoices() {
-  const [range, setRange] = useState({ range: "", from: "", to: "" }), [q, setQ] = useState("");
-  const p = range.range ? `?range=${range.range}${range.range === "custom" ? `&from=${range.from}&to=${range.to}` : ""}` : "";
-  const [d, reload, err] = useLoad("invoices" + p);
-  const list = d?.invoices.filter(i => !q || (i.number + i.order + i.email).toLowerCase().includes(q.toLowerCase())) || [];
+  const [range, setRange] = useState({ range: "", from: "", to: "" }), [q, setQ] = useState(""), [page, setPage] = useState(1), [size, setSize] = useState(25);
+  const dq = useDebounced(q);
+  const [d, reload, err] = useLoad("invoices?" + new URLSearchParams({ page, size, ...(dq ? { q: dq } : {}), ...(range.range ? { range: range.range, ...(range.range === "custom" ? { from: range.from, to: range.to } : {}) } : {}) }));
+  const list = d?.invoices || [];
   return <>
     <PageHead title="Issued *Invoices*" sub="Every issued invoice is stored permanently with its own number." />
-    <div className="ad-tools"><Search value={q} onChange={setQ} placeholder="Search invoice, order or email" /><RangePick value={range.range} from={range.from} to={range.to} allowAll onChange={setRange} /></div>
+    <div className="ad-tools"><Search value={q} onChange={v => { setQ(v); setPage(1); }} placeholder="Search invoice, order or email" /><RangePick value={range.range} from={range.from} to={range.to} allowAll onChange={v => { setRange(v); setPage(1); }} /></div>
     {err && <ErrorBox e={err} retry={reload} />}
-    <div className="ad-card flush">{!d ? <div style={{ padding: 18 }}><Skel rows={6} /></div> : !list.length ? <Empty icon="file" title="No invoices yet">Generate an invoice from an order’s invoice menu.</Empty>
+    <div className="ad-card flush">{!d ? <div style={{ padding: 18 }}><Skel rows={6} /></div> : !list.length ? <Empty icon="file" title={dq || range.range ? "No invoices found" : "No invoices yet"}>Generate an invoice from an order’s invoice menu.</Empty>
       : <div className="ad-tblw"><table className="ad-tbl">
         <thead><tr><th>Invoice</th><th>Order</th><th>Issued</th><th className="num">Total</th><th>Email</th><th><span className="ad-sr">Actions</span></th></tr></thead>
         <tbody>{list.map(i => <tr key={i.id}><td><b>{i.number}</b></td><td><L to={`/orders?q=${i.order}&open=${i.orderId}`}>{i.order}</L><small>{i.email}</small></td><td className="nw">{dd(i.issuedAt)}</td><td className="num">{rs(i.total)}</td>
           <td>{i.sentAt ? <span className="ad-pill green">Sent {dd(i.sentAt)}</span> : i.emailStatus === "FAILED" ? <span className="ad-pill red">Send failed</span> : <span className="ad-pill grey">Not sent</span>}{i.sentTo && <small>{i.sentTo}</small>}</td>
           <td><Menu items={[{ label: "Preview", icon: "eye", href: fileUrl(`invoices/${i.id}/pdf`), target: "_blank" }, { label: "Download PDF", icon: "down", href: fileUrl(`invoices/${i.id}/pdf?download=1`), download: "" }, { label: "Open order to send", icon: "send", on: () => go(`/orders?q=${i.order}&open=${i.orderId}`) }]} /></td></tr>)}</tbody>
-      </table></div>}</div>
+      </table></div>}
+      {d && <Pager page={d.page} pages={d.pages} total={d.total} size={d.size} noun="invoices" onPage={setPage} onSize={s => { setSize(s); setPage(1); }} />}</div>
   </>;
 }
 

@@ -1,4 +1,5 @@
 import { EMAIL, PHONE, TEL } from "../data.js";
+import { LEGAL, legalId } from "../legal.js";
 import "../legal.css";
 
 /* Terms, Privacy, Refund & Cancellation, Shipping & Delivery: #/legal/<id>, linked in the footer.
@@ -9,8 +10,6 @@ import "../legal.css";
 const UPDATED = "23 December 2026";
 const NAME = "Shree Balaji Agro Industries";
 const ADDRESS = "Plot No. 452, Industrial Estate, HSIDC, Phase-1, Sec-38, Food Park, Rai, Dist. Sonipat – 131029, Haryana (India)";
-export const LEGAL = { terms: "Terms & Conditions", privacy: "Privacy Policy", refunds: "Refund & Cancellation Policy", shipping: "Shipping & Delivery Policy" };
-export const legalId = b => (Object.hasOwn(LEGAL, b || "") ? b : "terms");
 
 const Mail = () => <a href={`mailto:${EMAIL}`}>{EMAIL}</a>;
 const Tel = () => <a href={TEL}>{PHONE}</a>;

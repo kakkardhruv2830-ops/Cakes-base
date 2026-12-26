@@ -15,7 +15,7 @@ import { dashboard } from "./adminDashboard.js";
 import { orders } from "./adminOrders.js";
 import { catalog } from "./adminCatalog.js";
 import { forgetImage, keepImage } from "../settingImages.js";
-import { id, isOpaque, memUpload, paise, removeUpload, saveImage, UPLOAD_DIR } from "./adminUtil.js";
+import { id, isOpaque, memUpload, paged, paging, paise, removeUpload, saveImage, UPLOAD_DIR } from "./adminUtil.js";
 
 export { UPLOAD_DIR };
 export const admin = Router();
@@ -198,9 +198,10 @@ admin.post("/settings-emails/:type/test", requireAdmin("settings:smtp"), testLim
 // ---------- logs ----------
 admin.get("/emails", requireAdmin("emails:read"), h(async (req, res) => {
   const st = String(req.query.status || "");
-  const emails = await db.emailLog.findMany({ where: st ? { status: st } : {}, orderBy: { id: "desc" }, take: 300 });
+  const where = st ? { status: st } : {}, p = paging(req.query);
+  const [total, emails] = await Promise.all([db.emailLog.count({ where }), db.emailLog.findMany({ where, orderBy: { id: "desc" }, skip: p.skip, take: p.take })]);
   /* rows from before 25 Dec 2026 still hold the code in the subject */
-  res.json({ smtp: smtpConfigured(), emails: emails.map(e => ({ ...e, subject: logSubject(e.kind, e.subject) })) });
+  res.json({ ...paged(p, total), smtp: smtpConfigured(), emails: emails.map(e => ({ ...e, subject: logSubject(e.kind, e.subject) })) });
 }));
 admin.get("/activity", requireAdmin("activity:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), page = Math.max(1, +req.query.page || 1);

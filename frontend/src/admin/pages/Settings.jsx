@@ -351,14 +351,15 @@ function TemplatePreview({ k, name, canSend, close }) {
   </Modal>;
 }
 function EmailLog() {
-  const [st, setSt] = useState("");
-  const [d, reload, err] = useLoad("emails" + (st ? "?status=" + st : ""));
-  return <Card title="Delivery *log*" pad={false} actions={<select aria-label="Email status" value={st} onChange={e => setSt(e.target.value)} style={{ width: "auto" }}><option value="">All emails</option><option value="SENT">Accepted</option><option value="FAILED">Failed</option><option value="NOT_CONFIGURED">Not sent (no SMTP)</option></select>}>
+  const [st, setSt] = useState(""), [page, setPage] = useState(1);
+  const [d, reload, err] = useLoad(`emails?size=25&page=${page}${st ? "&status=" + st : ""}`);
+  return <Card title="Delivery *log*" pad={false} actions={<select aria-label="Email status" value={st} onChange={e => { setSt(e.target.value); setPage(1); }} style={{ width: "auto" }}><option value="">All emails</option><option value="SENT">Accepted</option><option value="FAILED">Failed</option><option value="NOT_CONFIGURED">Not sent (no SMTP)</option></select>}>
     {err && <div style={{ padding: 16 }}><ErrorBox e={err} retry={reload} /></div>}
     {!d ? <div style={{ padding: 18 }}><Skel rows={5} /></div> : !d.emails.length ? <Empty icon="mail" title="No emails yet" />
       : <div className="ad-tblw"><table className="ad-tbl"><thead><tr><th>When</th><th>To</th><th>Type</th><th>Subject</th><th>Result</th></tr></thead>
         <tbody>{d.emails.map(e => <tr key={e.id}><td className="nw">{dt(e.createdAt)}</td><td>{e.to}</td><td><span className="ad-act">{e.kind}</span></td><td>{e.subject}</td>
           <td>{e.status === "SENT" ? <Pill c="green" dot>Accepted</Pill> : e.status === "FAILED" ? <Pill c="red" dot>Failed</Pill> : <Pill c="grey" dot>Not sent</Pill>}{e.error && <small>{e.error}</small>}</td></tr>)}</tbody></table></div>}
+    {d && <Pager page={d.page} pages={d.pages} total={d.total} size={d.size} noun="emails" onPage={setPage} />}
   </Card>;
 }
 

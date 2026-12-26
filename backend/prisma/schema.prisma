@@ -41,6 +41,8 @@ model User {
   orders    Order[]
   activity  AdminActivityLog[]
   checkouts CheckoutSession[]
+
+  @@index([role, createdAt])
 }
 
 model Session {
@@ -55,6 +57,7 @@ model Session {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
 }
 
 model AuthToken {
@@ -91,6 +94,7 @@ model OtpChallenge {
 
   @@index([email, purpose, createdAt])
   @@index([ip, createdAt])
+  @@index([createdAt])
 }
 
 model Address {
@@ -183,6 +187,8 @@ model Product {
   variants ProductVariant[]
   tiers    PriceTier[]
   wishedBy WishlistItem[]
+
+  @@index([status, sortOrder])
 }
 
 model ProductSize {
@@ -271,6 +277,9 @@ model InventoryTransaction {
   adminId    Int?
   createdAt  DateTime       @default(now())
   variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId, createdAt])
+  @@index([orderId, reason])
 }
 
 // ---------- cart & wishlist ----------
@@ -358,6 +367,10 @@ model Order {
   checkout           CheckoutSession?
 
   @@index([placedAt])
+  @@index([userId, placedAt])
+  @@index([status, placedAt])
+  @@index([paymentStatus, placedAt])
+  @@index([freightStatus, status])
 }
 
 model OrderItem {
@@ -459,6 +472,9 @@ model Payment {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
   order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, paidAt])
+  @@index([providerOrderId])
 }
 
 model Invoice {
@@ -474,6 +490,8 @@ model Invoice {
   lastError   String    @default("") @db.Text
   pdf         Bytes?    @db.LongBlob // the PDF exactly as issued
   order       Order     @relation(fields: [orderId], references: [id])
+
+  @@index([issuedAt])
 }
 
 // ---------- system ----------
@@ -513,6 +531,10 @@ model EmailLog {
   orderId   Int?
   invoiceId Int?
   createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([status, id])
+  @@index([orderId, kind])
 }
 
 // ---------- checkout & payment sessions (unpaid; never counted as orders or revenue) ----------
@@ -548,6 +570,7 @@ model CheckoutSession {
   payments         PaymentSession[]
 
   @@index([userId, createdAt])
+  @@index([stage, expiresAt])
 }
 
 /**
@@ -576,6 +599,7 @@ model PaymentSession {
   events            PaymentEvent[]
 
   @@index([checkoutId])
+  @@index([status, expiresAt])
 }
 
 /**

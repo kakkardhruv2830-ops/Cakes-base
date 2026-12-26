@@ -73,13 +73,14 @@ export async function issueInvoice(orderId) {
     const n = await nextNumber(tx, `invoice-${fy}`);
     return tx.invoice.create({ data: { orderId, number: `${prefix}/${fy}/${String(n).padStart(4, "0")}`, snapshot: JSON.stringify(buildSnapshot(order, seller, print, await paidNet(tx, orderId))) } });
   });
-  if (!inv.pdf) { const pdf = await renderPdf(inv); return db.invoice.update({ where: { id: inv.id }, data: { pdf } }); }
+  await invoicePdf(inv);
   return inv;
 }
 
 /* the stored PDF (exactly as issued); older invoices without one are rendered from their snapshot and stored */
 export async function invoicePdf(invoice) {
-  if (invoice.pdf) return Buffer.from(invoice.pdf);
+  const kept = await db.invoice.findUnique({ where: { id: invoice.id }, select: { pdf: true } });
+  if (kept?.pdf) return Buffer.from(kept.pdf);
   const pdf = await renderPdf(invoice);
   await db.invoice.update({ where: { id: invoice.id }, data: { pdf } });
   return pdf;

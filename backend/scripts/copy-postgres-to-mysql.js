@@ -9,24 +9,22 @@ import crypto from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { Prisma, PrismaClient as MySql } from "@prisma/client";
+import { copyPlan } from "./copy-plan.js";
 
 const checkOnly = process.argv.includes("--check");
 const src = process.env.SOURCE_DATABASE_URL || "", dst = process.env.DATABASE_URL || "";
 const stop = m => { console.error("STOPPED: " + m); process.exit(2); };
 if (!/^postgres(ql)?:/.test(src)) stop("SOURCE_DATABASE_URL must be the PostgreSQL address.");
 if (!/^mysql:/.test(dst)) stop("DATABASE_URL must be the MySQL address.");
-const { PrismaClient: Postgres } = await import("../prisma/postgres/client/index.js").catch(() => stop("Run `npm run mysql:prepare` first."));
+const { Prisma: Old, PrismaClient: Postgres } = await import("../prisma/postgres/client/index.js").catch(() => stop("Run `npm run mysql:prepare` first."));
 const pg = new Postgres(), my = new MySql();
 
-/* parents before children, so every link exists when its row is written */
-const models = [], left = [...Prisma.dmmf.datamodel.models];
-while (left.length) {
-  const i = left.findIndex(m => m.fields.every(f => !f.relationFromFields?.length || f.type === m.name || models.some(x => x.name === f.type)));
-  if (i < 0) stop("Tables depend on each other in a circle.");
-  models.push(...left.splice(i, 1));
-}
+/* parents before children, so every link exists when its row is written; columns that only MySQL has keep their defaults */
+let plan; try { plan = copyPlan(Prisma.dmmf.datamodel.models, Old.dmmf.datamodel.models); } catch (e) { stop(e.message); }
+const models = plan.models;
+if (plan.added.length) console.log("New in MySQL, so not in the old database: " + plan.added.join(", "));
 const api = m => m.name[0].toLowerCase() + m.name.slice(1);
-const cols = m => m.fields.filter(f => f.kind !== "object");
+const cols = m => m.cols;
 const idOf = m => m.fields.find(f => f.isId);
 const batchOf = m => cols(m).some(f => f.type === "Bytes") || m.name === "Setting" ? 10 : 300;
 

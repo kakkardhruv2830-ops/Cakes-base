@@ -25,6 +25,9 @@ export const sendRows = async (req, res, name, rows) => {
   res.type("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").set("Content-Disposition", `attachment; filename="${name}.xlsx"`).send(Buffer.from(await wb.xlsx.writeBuffer()));
 };
 export const id = req => { const n = Number(req.params.id); if (!Number.isInteger(n)) throw notFound(); return n; };
+/* ?page=&size= → what the database must skip and take */
+export const paging = (q, def = 25) => { const size = [10, 20, 25, 50, 100].includes(+q.size) ? +q.size : def, page = Math.max(1, Math.trunc(+q.page) || 1); return { page, size, skip: (page - 1) * size, take: size }; };
+export const paged = (p, total) => ({ total, page: p.page, size: p.size, pages: Math.max(1, Math.ceil(total / p.size)) });
 export const paise = r => Math.round(Number(r) * 100);
 
 /* ---------- Asia/Kolkata calendar (fixed +05:30, no daylight saving) ---------- */

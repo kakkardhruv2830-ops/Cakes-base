@@ -13,8 +13,8 @@ export const dashboard = Router();
 
 const money = p => Math.round(p) / 100;
 async function revenueBetween(from, to) {
-  const ps = await db.payment.findMany({ where: { status: { in: ["PAID", "REFUNDED"] }, OR: [{ paidAt: { gte: from, lte: to } }, { paidAt: null, updatedAt: { gte: from, lte: to } }] } });
-  return ps.reduce((s, p) => s + (p.kind === "REFUND" ? -p.amountPaise : p.status === "PAID" ? p.amountPaise : 0), 0);
+  const gs = await db.payment.groupBy({ by: ["kind", "status"], _sum: { amountPaise: true }, where: { status: { in: ["PAID", "REFUNDED"] }, OR: [{ paidAt: { gte: from, lte: to } }, { paidAt: null, updatedAt: { gte: from, lte: to } }] } });
+  return gs.reduce((s, g) => s + (g.kind === "REFUND" ? -g._sum.amountPaise : g.status === "PAID" ? g._sum.amountPaise : 0), 0);
 }
 const pct = (now, before) => before ? Math.round((now - before) / before * 1000) / 10 : null;   /* null = no earlier figure to compare with */
 
@@ -36,8 +36,9 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
     db.product.count({ where: { status: { not: "ARCHIVED" } } }), db.product.count({ where: { status: { not: "ARCHIVED" }, createdAt: { gte: m0 } } }),
     db.user.count({ where: { role: "CUSTOMER" } }), db.user.count({ where: { role: "CUSTOMER", createdAt: { gte: m0 } } }),
     db.productVariant.findMany({ where: tracked, include: { product: { select: { id: true, name: true, images: { orderBy: { sortOrder: "asc" }, take: 1 } } } } }),
-    db.order.findMany({ take: 6, orderBy: { placedAt: "desc" }, include: { user: true, _count: { select: { items: true } } } }),
-    db.order.findMany({ where: { placedAt: { gte: r.from, lte: r.to } }, include: { items: true } }),
+    db.order.findMany({ take: 6, orderBy: { placedAt: "desc" }, include: { user: { select: { name: true } }, _count: { select: { items: true } } } }),
+    db.order.findMany({ where: { placedAt: { gte: r.from, lte: r.to } }, select: { id: true, placedAt: true, status: true, freightStatus: true, subtotalPaise: true, discountPaise: true, shippingPaise: true, totalPaise: true,
+      items: { select: { productId: true, productName: true, qty: true, lineTotalPaise: true } } } }),
     db.order.count({ where: newWhere() }), db.order.count({ where: { freightStatus: "PENDING", status: { not: "CANCELLED" } } }),
   ]);
   const avail = v => v.stock - v.reserved;
@@ -46,7 +47,7 @@ dashboard.get("/dashboard", requireAdmin("dashboard"), h(async (req, res) => {
   /* trend: received revenue and orders per day in the range */
   const days = daysOf(r), byDay = Object.fromEntries(days.map(d => [d, { day: d, revenue: 0, orders: 0 }]));
   for (const o of rangeOrders) { const k = istKey(o.placedAt); if (byDay[k]) byDay[k].orders++; }
-  const pays = await db.payment.findMany({ where: { status: { in: ["PAID", "REFUNDED"] }, paidAt: { gte: r.from, lte: r.to } } });
+  const pays = await db.payment.findMany({ where: { status: { in: ["PAID", "REFUNDED"] }, paidAt: { gte: r.from, lte: r.to } }, select: { paidAt: true, kind: true, amountPaise: true } });
   for (const p of pays) { const k = istKey(p.paidAt); if (byDay[k]) byDay[k].revenue += p.kind === "REFUND" ? -p.amountPaise : p.amountPaise; }
   const trend = days.map(d => ({ ...byDay[d], revenue: money(byDay[d].revenue) }));
 

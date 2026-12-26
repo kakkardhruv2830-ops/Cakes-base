@@ -67,6 +67,7 @@
 .chk input{width:20px;height:20px;accent-color:var(--g)}
 .ck-skel{display:grid;gap:12px;margin-top:16px}
 .ck-skel i{display:block;height:86px;border-radius:16px;background:linear-gradient(90deg,#efede6 25%,#f7f5f0 50%,#efede6 75%);background-size:300% 100%;animation:skel 1.4s linear infinite}
+.view-wait{min-height:70vh}
 @keyframes skel{to{background-position:-150% 0}}
 .ck-load{padding:40px 0;color:var(--mut)}
 .mut{color:var(--mut)}

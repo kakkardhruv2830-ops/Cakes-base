@@ -3,10 +3,9 @@ import { api, apiUrl } from "../api.js";
 import { byId, inr2 } from "../data.js";
 import { hasSize, sizeDot } from "../size.js";
 import { useStore } from "../store.jsx";
-import { designText, previewUrl } from "../components/CustomLine.jsx";
+import { designText, lineImg, previewUrl } from "../components/CustomLine.jsx";
 import { payText } from "./Account.jsx";
 import { pcs } from "./Cart.jsx";
-import { lineImg } from "./Checkout.jsx";
 import { ArrowR, BagIco, CalIco, CheckCircle, ChevRight, CopyIco, DownloadIco, PackageIco, PinIco, SupportIco, TickBig, Truck, XCircle } from "../icons.jsx";
 
 /* Track Order (owner's design, 19 Dec 2026). Everything shown comes from the saved order: the stages and

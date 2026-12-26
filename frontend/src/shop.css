@@ -161,3 +161,12 @@
 .chk-l input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--g)}
 .chk-l a{color:var(--g);font-weight:700;text-decoration:underline}
 .fld.chk.bad .chk-l input{outline:2px solid #A1311B;outline-offset:2px}
+
+/* footer: the Policies column */
+.ft2 .fp{grid-column:1/-1}
+.ft2 .fp ul{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+@media (min-width:1024px){
+  .ft2 .fgrid{grid-template-columns:1.5fr .9fr .9fr 1.1fr 1.4fr}
+  .ft2 .fp{grid-column:auto}
+  .ft2 .fp ul{display:block}
+}

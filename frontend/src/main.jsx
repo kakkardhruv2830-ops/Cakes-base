@@ -1,9 +1,15 @@
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense } from "react";
+import "./fonts.css";
 import "./styles.css";
 import { loadCatalog, REDUCE } from "./data.js";
 import { loadBrand } from "./logo.jsx";
 
+/* a tab left open across an update asks for files that are gone: open the new version (once, never in a loop) */
+addEventListener("vite:preloadError", e => {
+  try { if (Date.now() - +sessionStorage.getItem("sb-reload") < 20000) return; sessionStorage.setItem("sb-reload", Date.now()); } catch { return; }
+  e.preventDefault(); location.reload();
+});
 const root = createRoot(document.getElementById("root"));
 
 /* "#/login/ADMIN" (exact, case-sensitive) is the administrator login; /admin/... is the admin panel.

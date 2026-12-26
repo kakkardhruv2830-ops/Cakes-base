@@ -6,11 +6,10 @@ import { ProductCard } from "../components/ProductCard.jsx";
 import { AddressCard, AddressForm, addrText, useAddressActions } from "../components/Address.jsx";
 import { useStore } from "../store.jsx";
 import { upLink } from "../nav.js";
-import { designText, previewUrl } from "../components/CustomLine.jsx";
-import { Field, Msg } from "./Auth.jsx";
+import { designText, lineImg, previewUrl } from "../components/CustomLine.jsx";
+import { Field, Msg } from "../components/form.jsx";
 import { Track } from "./Track.jsx";
 import { OrderSupport } from "./Support.jsx";
-import { lineImg } from "./Checkout.jsx";
 import { pcs, qtyRules, snapQty } from "./Cart.jsx";
 import { CalIco, CartIco, ChevLeft, DownloadIco, EditIco, Heart, LogoutIco, OrdersIco, PinIco, Plus, SearchLine, ShieldTick, SupportIco, UserLine } from "../icons.jsx";
 

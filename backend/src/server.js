@@ -1,5 +1,6 @@
 // PAPYRON storefront API server.
 import express from "express";
+import compression from "compression";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import path from "node:path";
@@ -23,6 +24,9 @@ const app = express();
 app.set("trust proxy", trustProxy());
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
+app.use(compression());                 // Brotli or gzip for text; photos and videos are compressed already
+/* answers of the API are private unless a route says otherwise */
+app.use("/api", (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "1mb" }), razorpayWebhook);
 /* payment-provider notifications: raw body for signature checks, no session, no Origin check */
@@ -56,8 +60,12 @@ app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true,
 /* production: serve the built site; /admin/* gets the same app (it switches to the admin panel) */
 const dist = path.resolve(import.meta.dirname, "../../frontend/dist");
 if (existsSync(dist)) {
-  app.use(express.static(dist, { index: "index.html" }));
-  app.use("/admin", express.static(dist, { index: false }));
+  /* files in static/ carry a fingerprint in their name, so they never change; the others are asked about again after a day */
+  app.use(["/static", "/admin/static"], express.static(path.join(dist, "static"), { index: false, immutable: true, maxAge: "1y", fallthrough: false }));
+  const files = { index: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : "public, max-age=86400, stale-while-revalidate=604800") };
+  app.get("/", (_req, res) => res.set("Cache-Control", "no-cache").sendFile(path.join(dist, "index.html")));
+  app.use(express.static(dist, files));
+  app.use("/admin", express.static(dist, files));
   /* the page's own files have relative addresses ("./static/…"): point them at the site root, or /admin/settings/email would look in /admin/settings/static/ */
   app.get(/^\/admin(\/.*)?$/, (_req, res) => res.type("html").set("Cache-Control", "no-cache").send(readFileSync(path.join(dist, "index.html"), "utf8").replace(/(src|href)="(?:\.\/)?(static|assets)\//g, '$1="/$2/')));
 }
@@ -67,7 +75,7 @@ app.use((err, req, res, _next) => {
   if (err?.code === "LIMIT_FILE_SIZE") err = new HttpError(400, "That file is over 8 MB.");
   if (err?.code === "LIMIT_FILE_COUNT" || err?.code === "LIMIT_UNEXPECTED_FILE") err = new HttpError(400, "Too many files at once (up to 10).");
   if (err?.type === "entity.parse.failed") err = new HttpError(400, "The request could not be read.");
-  const status = err.status || 500;
+  const status = err.status || 500; res.set("Cache-Control", "no-store");
   if (status >= 500) console.error(req.method, req.originalUrl, err);
   res.status(status).json({ error: status >= 500 && !(err instanceof HttpError) ? "Something went wrong on our side. Please try again." : err.message, ...(err.extra || {}) });
 });

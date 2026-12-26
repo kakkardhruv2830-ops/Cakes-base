@@ -3,19 +3,18 @@ import { byId } from "./data.js";
 import { BackBar, BuyBar, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
 import { AddressManager } from "./components/Address.jsx";
 import { PinGate } from "./components/PinGate.jsx";
-import { CartView } from "./pages/Cart.jsx";
 import "./customer.css";
-import { AuthView } from "./pages/Auth.jsx";
-import { CheckoutView } from "./pages/Checkout.jsx";
-import { AccountView } from "./pages/Account.jsx";
 import "./shop.css";
 import { Home } from "./home/Home.jsx";
 import { CINE } from "./home/cinematic/cineTrack.js";
-import { Products, About, Contact } from "./pages/Simple.jsx";
-import { ProductView } from "./pages/Product.jsx";
-import { DesignView } from "./pages/Design.jsx";
-import { LEGAL, LegalView, legalId } from "./pages/Legal.jsx";
+import { page, View, warm } from "./components/View.jsx";
+import { LEGAL, legalId } from "./legal.js";
 import { useHash, useStore } from "./store.jsx";
+
+const Simple = () => import("./pages/Simple.jsx");
+const Products = page(Simple, "Products"), About = page(Simple, "About"), Contact = page(Simple, "Contact"), Product = page(() => import("./pages/Product.jsx"), "ProductView"), Cart = page(() => import("./pages/Cart.jsx"), "CartView"),
+  Design = page(() => import("./pages/Design.jsx"), "DesignView"), Legal = page(() => import("./pages/Legal.jsx"), "LegalView"), Auth = page(() => import("./pages/Auth.jsx"), "AuthView"),
+  Checkout = page(() => import("./pages/Checkout.jsx"), "CheckoutView"), Account = page(() => import("./pages/Account.jsx"), "AccountView");
 
 const HOME_TITLE = "Papyron — Cake bases, drum boards & paper containers";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -44,6 +43,7 @@ export default function App() {
     } else scrollTo({ top: 0, behavior: "smooth" });
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => warm([Products, Product, Cart]), []);
   useEffect(() => {
     const esc = e => { if (e.key === "Escape") { setMenuOpen(false); setCartOpen(false); } };
     document.addEventListener("keydown", esc);
@@ -57,17 +57,17 @@ export default function App() {
       <Menu navKey={navKey} />
       {v !== "home" && <BackBar cart={v === "cart"} track={track} />}
       <main id="main" className={noFooter ? "views nf" : "views"}>
-        <Home on={v === "home"} />
-        <Products on={v === "products"} cat={b} n={n} />
-        <ProductView on={v === "product"} id={b} n={n} />
-        <DesignView on={v === "design"} id={b} n={n} />
-        <About on={v === "about"} />
-        <Contact on={v === "contact"} />
-        <LegalView on={v === "legal"} kind={b} />
-        <AuthView v={v} b={b} n={n} />
-        <CartView on={v === "cart"} />
-        <CheckoutView on={v === "checkout"} stage={b} id={c} n={n} />
-        <AccountView on={v === "account"} tab={b} sub={c} sub2={d} n={n} />
+        <View of={Home} on={v === "home"} />
+        <View of={Products} on={v === "products"} cat={b} n={n} />
+        <View of={Product} on={v === "product"} id={b} n={n} />
+        <View of={Design} on={v === "design"} id={b} n={n} />
+        <View of={About} on={v === "about"} />
+        <View of={Contact} on={v === "contact"} />
+        <View of={Legal} on={v === "legal"} kind={b} />
+        <View of={Auth} on={v === "login" || v === "signup"} v={v} b={b} n={n} />
+        <View of={Cart} on={v === "cart"} />
+        <View of={Checkout} on={v === "checkout"} stage={b} id={c} n={n} />
+        <View of={Account} on={v === "account"} tab={b} sub={c} sub2={d} n={n} />
       </main>
       {!noFooter && <Footer />}
       <AddressManager />

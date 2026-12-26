@@ -12,7 +12,7 @@ import { invoiceLink, invoicePdf, issueInvoice, previewPdf } from "../invoice.js
 import { roundOffOf } from "../freight.js";
 import { esc, layout, sendMail, smtpConfigured } from "../mail.js";
 import { gstPaiseOf } from "../freight.js";
-import { id, istKey, istRange, paise, sendRows } from "./adminUtil.js";
+import { id, istKey, istRange, paged, paging, paise, sendRows } from "./adminUtil.js";
 
 export const orders = Router();
 const money = p => p / 100;
@@ -180,8 +180,10 @@ orders.post("/orders/:id/invoice", requireAdmin("invoices:write"), h(async (req,
 }));
 orders.get("/invoices", requireAdmin("invoices:read"), h(async (req, res) => {
   const w = {}; if (req.query.range || req.query.from || req.query.to) { const r = istRange(req.query); w.issuedAt = { gte: r.from, lte: r.to }; }
-  const inv = await db.invoice.findMany({ where: w, include: { order: true }, orderBy: { id: "desc" }, take: 500 });
-  res.json({ invoices: inv.map(i => ({ id: i.id, number: i.number, orderId: i.orderId, order: i.order.number, email: i.order.email, total: money(i.order.totalPaise), issuedAt: i.issuedAt, sentAt: i.sentAt, sentTo: i.sentTo, emailStatus: i.emailStatus, sendCount: i.sendCount })) });
+  const q = String(req.query.q || "").trim(), p = paging(req.query);
+  if (q) w.OR = [{ number: { contains: q } }, { order: { OR: [{ number: { contains: q } }, { email: { contains: q.toLowerCase() } }] } }];
+  const [total, inv] = await Promise.all([db.invoice.count({ where: w }), db.invoice.findMany({ where: w, omit: { snapshot: true }, include: { order: { select: { number: true, email: true, totalPaise: true } } }, orderBy: { id: "desc" }, skip: p.skip, take: p.take })]);
+  res.json({ ...paged(p, total), invoices: inv.map(i => ({ id: i.id, number: i.number, orderId: i.orderId, order: i.order.number, email: i.order.email, total: money(i.order.totalPaise), issuedAt: i.issuedAt, sentAt: i.sentAt, sentTo: i.sentTo, emailStatus: i.emailStatus, sendCount: i.sendCount })) });
 }));
 orders.get("/invoices/:id/pdf", requireAdmin("invoices:read"), h(async (req, res) => {
   const inv = await db.invoice.findUnique({ where: { id: id(req) } }); if (!inv) throw notFound("Invoice not found");
@@ -204,9 +206,14 @@ orders.post("/invoices/:id/send", requireAdmin("invoices:write"), h(async (req, 
 // ---------- customers ----------
 orders.get("/customers", requireAdmin("customers:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim();
-  const us = await db.user.findMany({ where: { role: "CUSTOMER", ...(q ? { OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { phone: { contains: q } }] } : {}) },
-    include: { orders: { select: { id: true, number: true, placedAt: true, totalPaise: true, status: true, freightStatus: true, customerName: true, customerPhone: true, customerCompany: true, invoice: { select: { id: true, number: true } } }, orderBy: { placedAt: "desc" } } }, orderBy: { createdAt: "desc" }, take: 500 });
-  res.json({ customers: us.map(u => ({ id: u.id, name: u.name || u.orders[0]?.customerName || "", email: u.email, phone: u.phone || u.orders[0]?.customerPhone || "", company: u.company || u.orders[0]?.customerCompany || "",
+  const where = { role: "CUSTOMER", ...(q ? { OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { phone: { contains: q } }] } : {}) }, p = paging(req.query);
+  /* a link to one customer opens on the page that customer is on */
+  const one = !req.query.page && +req.query.open ? await db.user.findFirst({ where: { AND: [where, { id: +req.query.open }] }, select: { id: true, createdAt: true } }) : null;
+  if (one) { p.page = Math.floor(await db.user.count({ where: { AND: [where, { OR: [{ createdAt: { gt: one.createdAt } }, { createdAt: one.createdAt, id: { gt: one.id } }] }] } }) / p.size) + 1; p.skip = (p.page - 1) * p.size; }
+  const total = await db.user.count({ where });
+  const us = await db.user.findMany({ where, omit: { passwordHash: true },
+    include: { orders: { select: { id: true, number: true, placedAt: true, totalPaise: true, status: true, freightStatus: true, customerName: true, customerPhone: true, customerCompany: true, invoice: { select: { id: true, number: true } } }, orderBy: { placedAt: "desc" } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: p.skip, take: p.take });
+  res.json({ ...paged(p, total), customers: us.map(u => ({ id: u.id, name: u.name || u.orders[0]?.customerName || "", email: u.email, phone: u.phone || u.orders[0]?.customerPhone || "", company: u.company || u.orders[0]?.customerCompany || "",
     verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt, orders: u.orders.length, lastOrderAt: u.orders[0]?.placedAt || null,
     invoiceOrders: u.orders.map(o => ({ id: o.id, number: o.number, placedAt: o.placedAt, stage: PRIMARY[o.status], freightPending: o.freightStatus === "PENDING", invoice: o.invoice })),
     spent: u.orders.filter(o => o.status !== "CANCELLED").reduce((s, o) => s + o.totalPaise, 0) / 100 })) });

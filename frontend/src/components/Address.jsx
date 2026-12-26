@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PinForm } from "./PinGate.jsx";
 import { api } from "../api.js";
 import { useStore } from "../store.jsx";
-import { Field, Msg } from "../pages/Auth.jsx";
+import { Field, Msg } from "./form.jsx";
 import { Close, EditIco, HomeIco, OfficeIco, PinIco, Plus, TrashIco, WarehouseIco } from "../icons.jsx";
 
 /* Saved addresses: the form, the cards and the manager (a modal on desktop, a bottom sheet on phones).
