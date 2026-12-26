@@ -9,7 +9,7 @@
 // Money (whole paise): total = subtotal − discount + freight + GST added on top of prices that
 // exclude GST. Every later change to the money is an OrderAdjustment row (who, when, before, after).
 // Paid orders and orders with an issued invoice are never silently re-priced.
-import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees } from "./core.js";
+import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees, lockOrder, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { foldFreight, freightFor, roundOffOf, roundTotal } from "./freight.js";
 import { esc, layout, sendMail } from "./mail.js";
@@ -58,12 +58,12 @@ export async function placeOrder(user, body) {
   if (!fr.ok) throw bad(fr.error);
   if (fr.pending && body.paymentMethod === "RAZORPAY") throw bad("Freight for this order will be quoted by us first. Please choose another payment method; you can pay once the freight is confirmed.");
 
-  const order = await db.$transaction(async tx => {
+  const order = await transact(async tx => {
     for (const l of q.lines) {
       const v = l._l.variant;
       if (!v.trackStock) continue;
       /* reserve only while stock − reserved covers it (guarded update: never oversells under concurrency) */
-      const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${v.id} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
+      const n = await tx.$executeRaw`UPDATE ProductVariant SET reserved = reserved + ${l.qty} WHERE id = ${v.id} AND trackStock = true AND stock - reserved >= ${l.qty}`;
       if (!n) throw new HttpError(409, `${l.name}${spSize(l.size)} just went out of stock.`);
     }
     const n = await nextNumber(tx, "order-seq");
@@ -114,7 +114,7 @@ export async function releaseStock(tx, order, adminId) {
     }
   } else if (!order.stockDeductedAt) {
     for (const r of await reservations(tx, order.id)) {
-      await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = GREATEST(0, "reserved" - ${r.qty}) WHERE "id" = ${r.variantId}`;
+      await tx.$executeRaw`UPDATE ProductVariant SET reserved = GREATEST(0, reserved - ${r.qty}) WHERE id = ${r.variantId}`;
       const v = await tx.productVariant.findUnique({ where: { id: r.variantId } });
       await tx.inventoryTransaction.create({ data: { variantId: r.variantId, delta: 0, stockAfter: v.stock, reason: "UNRESERVE", orderId: order.id, adminId: adminId ?? null, note: `${order.number}: ${r.qty} released` } });
     }
@@ -126,7 +126,7 @@ export async function releaseStock(tx, order, adminId) {
 async function deductStock(tx, order, adminId) {
   if (order.stockMode !== "RESERVED" || order.stockDeductedAt) return;
   for (const r of await reservations(tx, order.id)) {
-    const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "stock" = "stock" - ${r.qty}, "reserved" = GREATEST(0, "reserved" - ${r.qty}) WHERE "id" = ${r.variantId} AND "stock" >= ${r.qty}`;
+    const n = await tx.$executeRaw`UPDATE ProductVariant SET stock = stock - ${r.qty}, reserved = GREATEST(0, reserved - ${r.qty}) WHERE id = ${r.variantId} AND stock >= ${r.qty}`;
     if (!n) throw new HttpError(409, "Not enough physical stock to dispatch this order. Check the stock count first.");
     const v = await tx.productVariant.findUnique({ where: { id: r.variantId } });
     await tx.inventoryTransaction.create({ data: { variantId: r.variantId, delta: -r.qty, stockAfter: v.stock, reason: "DISPATCH", orderId: order.id, adminId: adminId ?? null, note: order.number } });
@@ -143,9 +143,11 @@ export async function changeStatus(orderId, status, note, adminId, dispatch) {
   if (status === "SHIPPED" && o.freightStatus === "PENDING") throw bad("Set the freight charge for this order before dispatching it.");
   /* the courier and tracking id are entered when the parcel goes in transit (and are emailed to the customer then) */
   if (status === "IN_TRANSIT" && (!dispatch?.carrier || !(dispatch.number || dispatch.url))) throw bad("Enter the courier and a tracking ID or link to mark this order in transit.");
-  const upd = await db.$transaction(async tx => {
-    if (status === "CANCELLED") await releaseStock(tx, o, adminId);
-    if (status === "SHIPPED") await deductStock(tx, o, adminId);
+  const upd = await transact(async tx => {
+    const cur = await lockOrder(tx, orderId);
+    if (cur.status !== o.status) throw new HttpError(409, "This order was just updated by someone else. Please reload the page.");
+    if (status === "CANCELLED") await releaseStock(tx, cur, adminId);
+    if (status === "SHIPPED") await deductStock(tx, cur, adminId);
     await tx.orderStatusHistory.create({ data: { orderId, status, note: note || "", adminId: adminId ?? null } });
     const now = new Date();
     return tx.order.update({ where: { id: orderId }, data: { status,
@@ -183,8 +185,8 @@ async function syncPayStatus(tx, order) {
 
 /* manual payment record (cash, bank transfer, UPI received outside the site) */
 export async function recordPayment(orderId, { amountPaise, method, reference, note, paidAt }, adminId) {
-  return db.$transaction(async tx => {
-    const o = await tx.order.findUnique({ where: { id: orderId } }); if (!o) throw new HttpError(404, "Order not found");
+  return transact(async tx => {
+    const o = await lockOrder(tx, orderId); if (!o) throw new HttpError(404, "Order not found");
     if (o.status === "CANCELLED") throw bad("This order is cancelled.");
     const { net } = await paidOf(tx, orderId);
     if (amountPaise <= 0) throw bad("Enter the amount received.");
@@ -195,8 +197,8 @@ export async function recordPayment(orderId, { amountPaise, method, reference, n
   });
 }
 export async function recordRefund(orderId, { amountPaise, reference, note }, adminId) {
-  return db.$transaction(async tx => {
-    const o = await tx.order.findUnique({ where: { id: orderId } }); if (!o) throw new HttpError(404, "Order not found");
+  return transact(async tx => {
+    const o = await lockOrder(tx, orderId); if (!o) throw new HttpError(404, "Order not found");
     const { net } = await paidOf(tx, orderId);
     if (amountPaise <= 0) throw bad("Enter the refund amount.");
     if (amountPaise > net) throw bad(`Only ${rupees(net)} has been received, so no more than that can be refunded.`);
@@ -211,8 +213,8 @@ export async function recordRefund(orderId, { amountPaise, reference, note }, ad
 /* freight can be set or revised until the order is paid or invoiced. After that, use an adjustment.
    A pay-on-delivery order whose freight was to be quoted gets its invoice here, now that the total is final. */
 export async function setFreight(orderId, paise, note, adminId) {
-  const r = await db.$transaction(async tx => {
-    const o = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } }); if (!o) throw new HttpError(404, "Order not found");
+  const r = await transact(async tx => {
+    await lockOrder(tx, orderId); const o = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } }); if (!o) throw new HttpError(404, "Order not found");
     if (o.status === "CANCELLED" || o.status === "DELIVERED") throw bad("Freight can't be changed on a closed order.");
     const { net } = await paidOf(tx, orderId);
     if (o.invoice) throw bad("An invoice was issued for this order, so its freight is locked. Record an additional charge or a refund instead.");
@@ -237,8 +239,8 @@ export async function setFreight(orderId, paise, note, adminId) {
 
 /* documented extra charge after payment (e.g. freight revised once the goods were weighed) */
 export async function addCharge(orderId, { amountPaise, note }, adminId) {
-  const r = await db.$transaction(async tx => {
-    const o = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } }); if (!o) throw new HttpError(404, "Order not found");
+  const r = await transact(async tx => {
+    await lockOrder(tx, orderId); const o = await tx.order.findUnique({ where: { id: orderId }, include: { invoice: true } }); if (!o) throw new HttpError(404, "Order not found");
     if (o.invoice) throw bad("An invoice was issued for this order. Raise a separate invoice for the extra charge.");
     if (["CANCELLED", "DELIVERED"].includes(o.status)) throw bad("This order is closed.");
     if (amountPaise <= 0) throw bad("Enter the extra amount.");
@@ -261,7 +263,7 @@ export const AUTO_PROGRESS_MS = 2 * 6e4;
 export async function autoProgress() {
   const due = await db.order.findMany({ where: { status: { in: ["PENDING", "CONFIRMED"] }, placedAt: { lte: new Date(Date.now() - AUTO_PROGRESS_MS) },
     OR: [{ paymentMethod: { in: ["COD", "BANK_TRANSFER"] } }, { paymentStatus: "PAID" }] }, select: { id: true } });
-  for (const { id } of due) await db.$transaction(async tx => {
+  for (const { id } of due) await transact(async tx => {
     const n = await tx.order.updateMany({ where: { id, status: { in: ["PENDING", "CONFIRMED"] } }, data: { status: "PROCESSING" } });
     if (n.count) await tx.orderStatusHistory.create({ data: { orderId: id, status: "PROCESSING", note: "Moved to In Progress automatically" } });
   });
@@ -271,8 +273,10 @@ export async function autoProgress() {
 export async function expireUnpaid() {
   const hrs = (await getSetting("orders"))?.pendingPaymentHoldHours ?? 24;
   const old = await db.order.findMany({ where: { paymentMethod: "RAZORPAY", paymentStatus: { in: ["PENDING", "FAILED"] }, status: "PENDING", placedAt: { lt: new Date(Date.now() - hrs * 36e5) } } });
-  for (const o of old) await db.$transaction(async tx => {
-    await releaseStock(tx, o, null);
+  for (const o of old) await transact(async tx => {
+    const cur = await lockOrder(tx, o.id);
+    if (cur.status !== "PENDING" || cur.paymentStatus === "PAID") return;     // paid or handled meanwhile
+    await releaseStock(tx, cur, null);
     await tx.orderStatusHistory.create({ data: { orderId: o.id, status: "CANCELLED", note: `Payment not completed within ${hrs} hours` } });
     await tx.order.update({ where: { id: o.id }, data: { status: "CANCELLED", cancelledAt: new Date() } });
   });

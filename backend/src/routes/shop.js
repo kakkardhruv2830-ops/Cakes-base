@@ -2,7 +2,7 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { bad, db, getSetting, h, HttpError, notFound, parse } from "../core.js";
+import { bad, db, getSetting, h, HttpError, notFound, parse, transact } from "../core.js";
 import { MAX_QTY, priceLine, productInclude, publicProduct, publishedProducts, quoteItems, stripPrivate } from "../catalog.js";
 import { deliveryEstimate } from "../checkout.js";
 import { ADMIN_ROLES, endSession, loadCustomer, publicUser, requireCustomer, startSession } from "../auth.js";
@@ -215,7 +215,7 @@ acct.put("/addresses/:id", h(async (req, res) => {
 }));
 acct.post("/addresses/:id/default", h(async (req, res) => {
   const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
-  await db.$transaction([db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } }), db.address.update({ where: { id: a0.id }, data: { isDefault: true } })]);
+  await transact(() => [db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } }), db.address.update({ where: { id: a0.id }, data: { isDefault: true } })]);
   await withHomePhone(req.user);
   res.json({ ok: true });
 }));
@@ -235,7 +235,7 @@ const keyOf = i => [i.id, i.size, i.colour, !!i.custom, i.custom ? i.customId ||
 async function saveCart(userId, list) {
   const cart = await db.cart.upsert({ where: { userId }, update: {}, create: { userId } });
   const uniq = Object.values(Object.fromEntries(list.map(i => [keyOf(i), i])));
-  await db.$transaction([db.cartItem.deleteMany({ where: { cartId: cart.id } }),
+  await transact(() => [db.cartItem.deleteMany({ where: { cartId: cart.id } }),
     ...uniq.map(i => db.cartItem.create({ data: { cartId: cart.id, slug: i.id, sizeLabel: i.size, colourKey: i.colour, custom: !!i.custom, customId: i.custom ? i.customId || "" : "", qty: i.qty } }))]);
   return db.cart.findUnique({ where: { userId }, include: { items: { orderBy: { id: "asc" } } } });
 }
@@ -251,7 +251,7 @@ shop.post("/cart/merge", requireCustomer, h(async (req, res) => {
 const wishOut = async userId => (await db.wishlistItem.findMany({ where: { userId }, include: { product: true }, orderBy: { id: "asc" } })).filter(w => w.product.status === "PUBLISHED").map(w => w.product.slug);
 async function saveWish(userId, slugs) {
   const prods = await db.product.findMany({ where: { slug: { in: slugs } } });
-  await db.$transaction([db.wishlistItem.deleteMany({ where: { userId } }), ...prods.map(p => db.wishlistItem.create({ data: { userId, productId: p.id } }))]);
+  await transact(() => [db.wishlistItem.deleteMany({ where: { userId } }), ...prods.map(p => db.wishlistItem.create({ data: { userId, productId: p.id } }))]);
   return wishOut(userId);
 }
 const ids = z.object({ ids: z.array(z.string().max(100)).max(200) });

@@ -5,7 +5,7 @@
 //   customer can create one) and the signup form says when it already has one; abuse is held back by the
 //   per-IP and per-email limits. The email is sent before answering, so a failed send is reported honestly.
 import crypto from "node:crypto";
-import { db, HttpError, isProd } from "./core.js";
+import { db, HttpError, isProd, transact } from "./core.js";
 import { mailOtp } from "./mail.js";
 
 export const OTP_TTL_MS = 5 * 60e3;
@@ -48,7 +48,7 @@ export async function requestOtp({ email, purpose, name = "", ip = "", userId = 
 
   const code = String(crypto.randomInt(0, 1e6)).padStart(6, "0");
   const publicId = crypto.randomBytes(24).toString("base64url");
-  await db.$transaction([
+  await transact(() => [
     db.otpChallenge.updateMany({ where: { email, purpose, consumedAt: null, invalidatedAt: null }, data: { invalidatedAt: new Date() } }),
     db.otpChallenge.create({ data: { publicId, email, purpose, codeHash: hmac(publicId, code), name, deliverable: true, userId, expiresAt: new Date(now + OTP_TTL_MS), ip } }),
   ]);

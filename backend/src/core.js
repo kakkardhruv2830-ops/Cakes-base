@@ -4,6 +4,22 @@ import crypto from "node:crypto";
 import path from "node:path";
 
 export const db = new PrismaClient();
+/* Every transaction goes through here. READ COMMITTED: each step sees what others have already saved (as on PostgreSQL), and MySQL
+   locks less. When two requests block each other MySQL cancels one; that one is simply run again.
+   work = async tx => …, or () => [queries] for a plain batch. It may run more than once: no emails or files inside. */
+const clash = e => e?.code === "P2034" || ["1213", "1205"].includes(String(e?.meta?.code)) || /deadlock|write conflict/i.test(e?.message || "");
+export async function transact(work, client = db) {
+  const o = { isolationLevel: "ReadCommitted" };
+  for (let i = 0; ; i++) {
+    try { return await (work.length ? client.$transaction(work, { ...o, timeout: 20e3, maxWait: 15e3 }) : client.$transaction(work(), o)); }
+    catch (e) { if (i >= 5 || !clash(e)) throw e; await new Promise(r => setTimeout(r, 25 * 2 ** i + Math.random() * 50)); }
+  }
+}
+/* the order's current row, locked until the transaction ends: two admins (or a double click) take turns */
+export async function lockOrder(tx, id) {
+  await tx.$queryRaw`SELECT id FROM \`Order\` WHERE id = ${id} FOR UPDATE`;
+  return tx.order.findUnique({ where: { id } });
+}
 export const isProd = process.env.NODE_ENV === "production";
 export const PUBLIC_URL = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "http://127.0.0.1:5173").replace(/\/$/, "");
 

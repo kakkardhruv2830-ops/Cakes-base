@@ -6,9 +6,9 @@ import PDFDocument from "pdfkit";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
-import { DATA_DIR, db, finYear, getSetting, nextNumber } from "./core.js";
+import { DATA_DIR, db, finYear, getSetting, nextNumber, lockOrder, transact } from "./core.js";
 import { foldFreight, roundOffOf } from "./freight.js";
-import { get, SELLER_GSTIN } from "./settings.js";
+import { DEFAULTS, SELLER_GSTIN } from "./settings.js";
 
 export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
 const r2 = n => Math.round(n);   // paise
@@ -27,7 +27,7 @@ export const printOf = (inv, brand) => ({ logoUrl: inv.logoUrl || brand?.logoUrl
 /* seller block: invoice settings first, business details as fallback */
 async function sellerOf(tx = db) {
   const read = async k => JSON.parse((await tx.setting.findUnique({ where: { key: k } }))?.value || "null");
-  const business = { ...(await read("business") || {}) }, inv = { ...(await get("invoice")), ...(await read("invoice") || {}) };
+  const business = { ...(await read("business") || {}) }, inv = { ...DEFAULTS.invoice, ...(await read("invoice") || {}) };
   const orders = await read("orders") || {};
   return {
     seller: { ...business, legalName: inv.legalName || business.legalName || "", address: inv.address || business.address || "", gstin: inv.gstin || business.gstin || SELLER_GSTIN },
@@ -63,7 +63,8 @@ async function paidNet(tx, orderId) {
 }
 
 export async function issueInvoice(orderId) {
-  const inv = await db.$transaction(async tx => {
+  const inv = await transact(async tx => {
+    await lockOrder(tx, orderId);          // one invoice per order, and no gaps in the numbers
     const ex = await tx.invoice.findUnique({ where: { orderId } });
     if (ex) return ex;
     const order = await tx.order.findUnique({ where: { id: orderId }, include: { items: true } });

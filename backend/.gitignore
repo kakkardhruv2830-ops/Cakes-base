@@ -5,3 +5,5 @@ node_modules/
 uploads/
 backups/
 private/
+prisma/postgres/client/
+migration-reports/

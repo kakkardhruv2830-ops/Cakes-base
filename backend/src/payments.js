@@ -5,7 +5,7 @@
 // without merchant keys (see README).
 import crypto from "node:crypto";
 import { Router } from "express";
-import { bad, db, h, HttpError, notFound } from "./core.js";
+import { bad, db, h, HttpError, notFound, transact } from "./core.js";
 import { requireCustomer, loadCustomer } from "./auth.js";
 import { mailOrderPlaced } from "./orders.js";
 
@@ -36,7 +36,7 @@ async function markPaid(providerOrderId, paymentId, raw) {
   const p = await db.payment.findFirst({ where: { providerOrderId }, include: { order: true } });
   if (!p) return null;
   if (p.status === "PAID") return p.order;
-  await db.$transaction([
+  await transact(() => [
     db.payment.update({ where: { id: p.id }, data: { status: "PAID", kind: "PAYMENT", paidAt: new Date(), providerPaymentId: paymentId, raw: JSON.stringify(raw) } }),
     db.order.update({ where: { id: p.orderId }, data: { paymentStatus: "PAID" } }),
     db.orderStatusHistory.create({ data: { orderId: p.orderId, status: p.order.status, note: `Payment received online (${paymentId})` } }),
@@ -70,7 +70,7 @@ export async function razorpayWebhook(req, res) {
   if (ev.event === "payment.captured" && pay) await markPaid(pay.order_id, pay.id, ev);
   if (ev.event === "payment.failed" && pay) {
     const p = await db.payment.findFirst({ where: { providerOrderId: pay.order_id } });
-    if (p && p.status !== "PAID") await db.$transaction([db.payment.update({ where: { id: p.id }, data: { status: "FAILED" } }), db.order.update({ where: { id: p.orderId }, data: { paymentStatus: "FAILED" } })]);
+    if (p && p.status !== "PAID") await transact(() => [db.payment.update({ where: { id: p.id }, data: { status: "FAILED" } }), db.order.update({ where: { id: p.orderId }, data: { paymentStatus: "FAILED" } })]);
   }
   res.json({ ok: true });
 }

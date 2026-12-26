@@ -15,7 +15,9 @@
     "db:deploy": "prisma migrate deploy",
     "catalogue:export": "node --env-file=.env scripts/export-catalogue.js",
     "db:seed": "node --env-file=.env prisma/seed.js",
-    "db:reset": "prisma migrate reset --force"
+    "db:reset": "prisma migrate reset --force",
+    "mysql:prepare": "prisma generate --schema prisma/postgres/schema.prisma",
+    "mysql:copy": "node scripts/copy-postgres-to-mysql.js"
   },
   "prisma": {
     "seed": "node --env-file=.env prisma/seed.js"

@@ -28,8 +28,8 @@ function orderWhere(q, { skipTab } = {}) {
   if (q.freight === "pending") w.AND.push({ freightStatus: "PENDING" });
   if (q.q) {
     const s = String(q.q).trim(), digits = s.replace(/\D/g, "");
-    w.AND.push({ OR: [{ number: { contains: s.toUpperCase(), mode: "insensitive" } }, { email: { contains: s.toLowerCase(), mode: "insensitive" } }, { customerName: { contains: s, mode: "insensitive" } }, { customerCompany: { contains: s, mode: "insensitive" } },
-      { user: { name: { contains: s, mode: "insensitive" } } }, ...(digits.length >= 4 ? [{ customerPhone: { contains: digits.slice(-10), mode: "insensitive" } }, { number: { endsWith: digits.padStart(6, "0") } }] : [])] });
+    w.AND.push({ OR: [{ number: { contains: s.toUpperCase() } }, { email: { contains: s.toLowerCase() } }, { customerName: { contains: s } }, { customerCompany: { contains: s } },
+      { user: { name: { contains: s } } }, ...(digits.length >= 4 ? [{ customerPhone: { contains: digits.slice(-10) } }, { number: { endsWith: digits.padStart(6, "0") } }] : [])] });
   }
   if (q.range || q.from || q.to) { const r = istRange(q); w.AND.push({ placedAt: { gte: r.from, lte: r.to } }); }
   return w;
@@ -204,7 +204,7 @@ orders.post("/invoices/:id/send", requireAdmin("invoices:write"), h(async (req, 
 // ---------- customers ----------
 orders.get("/customers", requireAdmin("customers:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim();
-  const us = await db.user.findMany({ where: { role: "CUSTOMER", ...(q ? { OR: [{ email: { contains: q.toLowerCase(), mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }, { phone: { contains: q, mode: "insensitive" } }] } : {}) },
+  const us = await db.user.findMany({ where: { role: "CUSTOMER", ...(q ? { OR: [{ email: { contains: q.toLowerCase() } }, { name: { contains: q } }, { phone: { contains: q } }] } : {}) },
     include: { orders: { select: { id: true, number: true, placedAt: true, totalPaise: true, status: true, freightStatus: true, customerName: true, customerPhone: true, customerCompany: true, invoice: { select: { id: true, number: true } } }, orderBy: { placedAt: "desc" } } }, orderBy: { createdAt: "desc" }, take: 500 });
   res.json({ customers: us.map(u => ({ id: u.id, name: u.name || u.orders[0]?.customerName || "", email: u.email, phone: u.phone || u.orders[0]?.customerPhone || "", company: u.company || u.orders[0]?.customerCompany || "",
     verified: !!u.emailVerifiedAt, disabled: u.disabled, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt, orders: u.orders.length, lastOrderAt: u.orders[0]?.placedAt || null,

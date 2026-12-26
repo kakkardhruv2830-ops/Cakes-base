@@ -4,7 +4,7 @@
 import { Router } from "express";
 import crypto from "node:crypto";
 import { z } from "zod";
-import { bad, db, h, logActivity, notFound, parse } from "../core.js";
+import { bad, db, h, logActivity, notFound, parse, transact } from "../core.js";
 import { requireAdmin } from "../auth.js";
 import { productInclude, stepsFor } from "../catalog.js";
 import { productCode } from "../productCode.js";
@@ -139,7 +139,7 @@ async function saveProduct(req, existing) {
     sku: b.sku, colourText: b.colourText, specs: b.specs.length ? JSON.stringify(b.specs.filter(s => s[0] && s[1])) : "", features: b.features.filter(Boolean).length ? JSON.stringify(b.features.filter(Boolean)) : "",
     usage: b.usage, available: b.available, featured: b.featured, bestSeller: b.bestSeller, seoTitle: b.seoTitle, seoDescription: b.seoDescription,
     weightGrams: b.weightGrams, cartonQty: b.cartonQty, shippingNote: b.shippingNote };
-  const p = await db.$transaction(async tx => {
+  const p = await transact(async tx => {
     const p = existing ? await tx.product.update({ where: { id: existing.id }, data }) : await tx.product.create({ data: { ...data, status: "DRAFT" } });
     await tx.productSize.deleteMany({ where: { productId: p.id } });
     await tx.productSize.createMany({ data: b.sizes.map((s, i) => ({ productId: p.id, label: s.label, sub: s.sub, sortOrder: i })) });
@@ -243,7 +243,7 @@ catalog.post("/products/:id/images/order", requireAdmin("products:write"), h(asy
   const { ids } = parse(z.object({ ids: z.array(z.number().int()).max(MAX_PHOTOS) }), req.body);
   const imgs = await db.productImage.findMany({ where: { productId: id(req) } });
   if (ids.length !== imgs.length || ids.some(x => !imgs.some(i => i.id === x))) throw bad("The photo list changed. Please reload.");
-  await db.$transaction(ids.map((x, k) => db.productImage.update({ where: { id: x }, data: { sortOrder: k } })));
+  await transact(() => ids.map((x, k) => db.productImage.update({ where: { id: x }, data: { sortOrder: k } })));
   await logActivity(req, "product.images_reorder", "product", id(req)); res.json({ ok: true });
 }));
 catalog.delete("/images/:id", requireAdmin("products:write"), h(async (req, res) => {
@@ -258,7 +258,7 @@ catalog.delete("/images/:id", requireAdmin("products:write"), h(async (req, res)
 catalog.get("/inventory", requireAdmin("inventory:read"), h(async (req, res) => {
   const q = String(req.query.q || "").trim(), size = [10, 20, 50, 100].includes(+req.query.size) ? +req.query.size : 10, page = Math.max(1, +req.query.page || 1);
   const ps = await db.product.findMany({ where: { status: req.query.status ? String(req.query.status) : { not: "ARCHIVED" },
-    ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { sku: { contains: q.toUpperCase(), mode: "insensitive" } }, { variants: { some: { sku: { contains: q.toUpperCase(), mode: "insensitive" } } } }] } : {}),
+    ...(q ? { OR: [{ name: { contains: q } }, { sku: { contains: q.toUpperCase() } }, { variants: { some: { sku: { contains: q.toUpperCase() } } } }] } : {}),
     ...(req.query.category ? { categoryId: +req.query.category } : {}), ...(req.query.avail === "on" ? { available: true } : req.query.avail === "off" ? { available: false } : {}) },
     include: { category: true, images: { orderBy: { sortOrder: "asc" } }, variants: { orderBy: { id: "asc" } }, tiers: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
   const rows = ps.map(p => {
@@ -305,7 +305,7 @@ const REASONS = { add: "RESTOCK", remove: "REMOVE", damaged: "DAMAGED", set: "CO
 catalog.post("/inventory/:id/adjust", requireAdmin("inventory:write"), h(async (req, res) => {
   const b = parse(z.object({ mode: z.enum(["add", "remove", "damaged", "set"]).optional(), qty: z.coerce.number().int().min(0).max(1e7).optional(), note: z.string().trim().max(200).optional().default(""),
     trackStock: z.boolean().optional(), lowStockAt: z.coerce.number().int().min(0).max(1e7).optional(), active: z.boolean().optional() }), req.body);
-  const r = await db.$transaction(async tx => {
+  const r = await transact(async tx => {
     const v = await tx.productVariant.findUnique({ where: { id: id(req) } }); if (!v) throw notFound("Variant not found");
     let stock = v.stock, delta = 0;
     if (b.mode) {
@@ -333,7 +333,7 @@ catalog.post("/inventory/bulk", requireAdmin("inventory:write"), h(async (req, r
   if (b.action === "available" || b.action === "unavailable") n = (await db.productVariant.updateMany({ where: { id: { in: b.variantIds } }, data: { active: b.action === "available" } })).count;
   else if (b.action === "add") {
     if (!b.value) throw bad("Enter how many pieces to add to each item.");
-    await db.$transaction(async tx => {
+    await transact(async tx => {
       const vs = await tx.productVariant.findMany({ where: { id: { in: b.variantIds } } });
       for (const v of vs) { const nv = await tx.productVariant.update({ where: { id: v.id }, data: { stock: { increment: b.value }, trackStock: true } });
         await tx.inventoryTransaction.create({ data: { variantId: v.id, delta: b.value, stockAfter: nv.stock, reason: "RESTOCK", note: b.note || "Bulk stock add", adminId: req.user.id } }); n++; }
@@ -370,7 +370,10 @@ catalog.post("/inventory/import", requireAdmin("inventory:write"), h(async (req,
     plan.push({ v, q, t: iT >= 0 && r[iT] !== "" ? r[iT] === "1" || /^(true|yes)$/i.test(r[iT]) : undefined, l: iL >= 0 && r[iL] !== "" ? Math.max(0, parseInt(r[iL]) || 0) : undefined });
   }
   if (errors.length) throw bad(`Nothing was changed. ${errors.length} problem(s): ${errors.slice(0, 5).join("; ")}`);
-  await db.$transaction(async tx => { for (const { v, q, t, l } of plan) {
+  await transact(async tx => { for (const { v, q, t, l } of plan) {
+    await tx.$queryRaw`SELECT id FROM ProductVariant WHERE id = ${v.id} FOR UPDATE`;
+    const now = await tx.productVariant.findUnique({ where: { id: v.id } });
+    if (now.stock !== v.stock || now.reserved !== v.reserved) throw bad(`Nothing was changed. The stock of ${v.sku} changed while the file was being read. Please try again.`);
     await tx.productVariant.update({ where: { id: v.id }, data: { stock: q, ...(t != null ? { trackStock: t } : {}), ...(l != null ? { lowStockAt: l } : {}) } });
     if (q !== v.stock) await tx.inventoryTransaction.create({ data: { variantId: v.id, delta: q - v.stock, stockAfter: q, reason: "IMPORT", note: "CSV import", adminId: req.user.id } });
   } });

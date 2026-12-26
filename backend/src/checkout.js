@@ -12,7 +12,7 @@
 // Prices, stock and freight are recalculated on the server at every stage; the browser only sends
 // product ids, sizes, colours and quantities.
 import crypto from "node:crypto";
-import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees } from "./core.js";
+import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { freightFor, roundOffOf, roundTotal, withFreight } from "./freight.js";
 import { ZONES } from "./zones.js";
@@ -219,15 +219,15 @@ async function createCodOrder(user, cs) {
   const items = json(cs.items) || [], ship = json(cs.shipping), bill = json(cs.billing) || ship;
   await cancelOpenPayments(cs.id);          // no QR may stay payable once the customer chose pay on delivery
   let repeated = false;
-  const order = await db.$transaction(async tx => {
-    await tx.$queryRaw`SELECT "id" FROM "CheckoutSession" WHERE "id" = ${cs.id} FOR UPDATE`;   // repeated taps wait here, then find the first one's order
+  const order = await transact(async tx => {
+    await tx.$queryRaw`SELECT id FROM CheckoutSession WHERE id = ${cs.id} FOR UPDATE`;   // repeated taps wait here, then find the first one's order
     const fresh = await tx.checkoutSession.findUnique({ where: { id: cs.id } });
     if (fresh.orderId) { repeated = true; return tx.order.findUnique({ where: { id: fresh.orderId } }); }
     const short = [];
     for (const l of items) {
       if (!l.trackStock || !l.variantId) continue;
-      const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
-      if (!n) short.push(`${l.name}${spSize(l.size)}`); else l._reserved = true;
+      const n = await tx.$executeRaw`UPDATE ProductVariant SET reserved = reserved + ${l.qty} WHERE id = ${l.variantId} AND trackStock = true AND stock - reserved >= ${l.qty}`;
+      if (!n) short.push(`${l.name}${spSize(l.size)}`); l._reserved = !!n;
     }
     if (short.length) throw new HttpError(409, `Sorry, not enough stock for: ${short.join(", ")}. Please reduce the quantity.`);
     const o = await tx.order.create({ data: {
@@ -320,8 +320,10 @@ export async function handleEvent(prov, ev) {
     row = await db.paymentEvent.create({ data: { provider: prov.id, eventId: String(ev.eventId), type: String(ev.type), verified: true, amountPaise: ev.amountPaise ?? null,
       currency: ev.currency || "", payload: JSON.stringify(ev.payload ?? {}).slice(0, 8000) } });
   } catch (e) {
-    if (e.code === "P2002") return { result: "ALREADY_PROCESSED" };          // same notification again
-    throw e;
+    if (e.code !== "P2002") throw e;
+    /* same notification again. Without a result the first handling was cut off (server stopped, database busy): finish it now (confirmPaid never makes a second order) */
+    row = await db.paymentEvent.findUnique({ where: { provider_eventId: { provider: prov.id, eventId: String(ev.eventId) } } });
+    if (row.result) return { result: "ALREADY_PROCESSED" };
   }
   const done = result => db.paymentEvent.update({ where: { id: row.id }, data: { result } }).then(() => ({ result }));
   const p = await db.paymentSession.findUnique({ where: { reference: String(ev.reference || "") } });
@@ -346,7 +348,9 @@ export async function handleEvent(prov, ev) {
 export async function confirmPaid(paymentSessionId, providerPaymentId) {
   let res;
   try {
-    res = await db.$transaction(async tx => {
+    res = await transact(async tx => {
+      /* everything about one checkout happens one at a time: a repeated message or a second payment waits here, then sees the first one's order */
+      await tx.$queryRaw`SELECT c.id FROM CheckoutSession c JOIN PaymentSession p ON p.checkoutId = c.id WHERE p.id = ${paymentSessionId} FOR UPDATE`;
       const p = await tx.paymentSession.findUnique({ where: { id: paymentSessionId }, include: { checkout: true } });
       if (p.status === "PAID" && p.orderId) return { order: await tx.order.findUnique({ where: { id: p.orderId } }), repeated: true };
       const cs = p.checkout;
@@ -366,8 +370,8 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
       const short = [];
       for (const l of items) {
         if (!l.trackStock || !l.variantId) continue;
-        const n = await tx.$executeRaw`UPDATE "ProductVariant" SET "reserved" = "reserved" + ${l.qty} WHERE "id" = ${l.variantId} AND "trackStock" = true AND "stock" - "reserved" >= ${l.qty}`;
-        if (!n) short.push(`${l.name}${spSize(l.size)}`); else l._reserved = true;
+        const n = await tx.$executeRaw`UPDATE ProductVariant SET reserved = reserved + ${l.qty} WHERE id = ${l.variantId} AND trackStock = true AND stock - reserved >= ${l.qty}`;
+        if (!n) short.push(`${l.name}${spSize(l.size)}`); l._reserved = !!n;
       }
       const simulated = providerById(p.provider)?.testMode || (p.provider === "CASHFREE" && cashfreeSandbox());
       const num = orderNumber(await nextNumber(tx, "order-seq"));
