@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, ROOT } from "../api.js";
 import { PHONE, TEL } from "../data.js";
+import { swap } from "../nav.js";
 import { useStore } from "../store.jsx";
 import { Field, Msg } from "../components/form.jsx";
 import { AuthLogo, AuthScene } from "./AuthScene.jsx";
@@ -157,7 +158,7 @@ function useOtp(path) {
 /* request (or re-request) a code and report the result honestly */
 function useSender(otp, toast, onFieldErr, setMsg) {
   const [sending, setSending] = useState(false);
-  const go = async (body, resend) => {
+  const ask = async (body, resend) => {
     setSending(true); setMsg(null);
     try {
       const r = await otp.send(body);
@@ -170,7 +171,7 @@ function useSender(otp, toast, onFieldErr, setMsg) {
       if (x.status === 0) toast(x.message, "Network error", "err");
     } finally { setSending(false); }
   };
-  return [sending, go];
+  return [sending, ask];
 }
 
 /* Login and "Create an Account" on one page (owner-approved design, Dec 2026):
@@ -203,7 +204,7 @@ function AuthPage({ focus, next }) {
     document.getElementById(id)?.focus({ preventScroll: true });
   }, 40);
   /* swap the form inside the one card; replaceState changes the address without remounting the page */
-  const swap = m => {
+  const flip = m => {
     setMode(m); setLMsg(null); setSMsg(null); setEErr(null); setErr({});
     const h = (m === "signup" ? "/signup" : "/login") + (next === "checkout" || next === "return" ? "/" + next : "");
     history.replaceState(history.state, "", h);
@@ -219,7 +220,7 @@ function AuthPage({ focus, next }) {
     if (pw) return adminLogin();
     const r = await lSend({ email: email.trim() }, !!login.ch);
     /* no account for this email: offer to create one, with the email already filled in */
-    if (r?.exists === false) { setF(x => ({ ...x, email: email.trim() })); swap("signup"); toast("Please create an account first. No OTP was sent.", "No account exists", "err");
+    if (r?.exists === false) { setF(x => ({ ...x, email: email.trim() })); flip("signup"); toast("Please create an account first. No OTP was sent.", "No account exists", "err");
       setSMsg({ kind: "warn", text: `No account exists for ${email.trim()}, so no OTP was sent. Add your name below to create an account.` }); return; }
     if (r?.password) { setPw(email.trim()); setPass(""); setPErr(null); setTimeout(() => document.getElementById("li-p")?.focus(), 30); }
   };
@@ -244,7 +245,7 @@ function AuthPage({ focus, next }) {
     if (Object.values(er).some(Boolean)) { setErr(er); firstBad(sRef); return; }
     sSend({ name: f.name.trim(), email: f.email.trim(), acceptTerms: true }, !!signup.ch).then(r => {
       /* this email already has an account: send the customer to log in instead */
-      if (r?.exists === true) { setEmail(f.email.trim()); swap("login"); toast("Please log in instead. No OTP was sent yet.", "Account already exists", "err"); setLMsg({ kind: "warn", text: `You already have an account with ${f.email.trim()}. Log in with a one-time code.` }); }
+      if (r?.exists === true) { setEmail(f.email.trim()); flip("login"); toast("Please log in instead. No OTP was sent yet.", "Account already exists", "err"); setLMsg({ kind: "warn", text: `You already have an account with ${f.email.trim()}. Log in with a one-time code.` }); }
     });
   };
   const verifySignup = c => signup.verify(c, async r => {
@@ -255,8 +256,8 @@ function AuthPage({ focus, next }) {
     swap(nextHash(next));   /* so Back does not return to the login form */
   });
   const back = (o, id) => () => { o.reset(); setLMsg(null); setSMsg(null); toCard(id); };
-  const goSignup = e => { e.preventDefault(); swap("signup"); };
-  const goLogin = e => { e.preventDefault(); swap("login"); };
+  const goSignup = e => { e.preventDefault(); flip("signup"); };
+  const goLogin = e => { e.preventDefault(); flip("login"); };
   const otp = login.ch ? login : signup.ch ? signup : null;
   /* bring the code screen into view on phones (the card sits under the product scene there) */
   useEffect(() => { if (otp) sideRef.current?.scrollIntoView({ block: "start" }); }, [otp]);

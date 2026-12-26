@@ -31,6 +31,7 @@ All names are explained in `backend/.env.example`. Special ones for this move:
 | `SETTINGS_KEY`, `OTP_SECRET` | **the same values as on Render**, or saved email settings can't be read |
 | `BACKUP_KEY` | 32+ random characters. Keep a copy away from the server: without it no backup opens |
 | `CASHFREE_ENV` | `sandbox` until Cashfree approves production |
+| `NO_INDEX` | `1` on the test address, so Google never lists it. **Remove it on the real domain** |
 | `CLOUDFLARE` | `1` only if the domain runs through Cloudflare |
 
 A cron job does not see the variables typed into the Node.js app screen, so put the same settings in `backend/.env` (permission 600).
@@ -43,6 +44,8 @@ On your computer: `npm ci` and `npm run build` in `frontend/`. Upload `backend/`
     npm ci --include=dev
     npx prisma generate
     npx prisma migrate deploy
+
+The shop must be at the root of its domain or subdomain (`https://shop.example/`), not in a folder: pages have real addresses. Every address must reach the app.
 
 Startup file: `app.cjs`. Restart the app. Make a backup before every update.
 
@@ -79,7 +82,8 @@ Needs outside access to the Render database for a short time (the owner opens it
 - [ ] Client told about the break and about any Cashfree test payment
 - [ ] New orders stopped on Render, final backup taken, data copied, report IDENTICAL
 - [ ] Keys entered by the owner; `PUBLIC_URL`, Cashfree webhook and allowed website changed
-- [ ] Domain pointed to cPanel, https works
+- [ ] Domain pointed to cPanel, https works, `NO_INDEX` removed, `/sitemap.xml` shows the real domain
+- [ ] Search Console and Bing set up (`SPEED-AND-SEO.md`)
 - [ ] One test order: invoice, customer email, owner email, stock. Cash on Delivery still off
 - [ ] Cron jobs run, first backup made, opened and copied elsewhere
 

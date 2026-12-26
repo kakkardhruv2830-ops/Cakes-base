@@ -71,14 +71,14 @@ it("the shop gets the same titles, so they stay right while clicking around", as
   assert.ok(c.pages["/"] && c.categories.every(x => x.slug) && c.products.every(x => x.seo?.title && x.seo?.desc));
 });
 
-test("no page has its own function with the name of a navigation function (it would call itself instead of opening the page)", async () => {
-  const { readdirSync, readFileSync } = await import("node:fs"), bad = [], dir = new URL("../../frontend/src/", import.meta.url);
-  for (const f of readdirSync(dir, { recursive: true }).filter(f => /\.jsx?$/.test(f))) {
-    const s = readFileSync(new URL(f.replaceAll("\\", "/"), dir), "utf8");
-    for (const [line, names] of s.matchAll(/import \{([^}]*)\} from "[^"]*(?:nav|ctx)\.js"/g)) for (const n of names.split(",").map(x => x.trim().split(" as ").at(-1)).filter(Boolean)) {
-      const rest = s.replace(line, ""); if (new RegExp(`(?:const|let|function)\\s+${n}\\b|(?:const|let)\\s+[\\[{][^=;]*\\b${n}\\b[^=;]*=|[(,]\\s*${n}\\s*(?:,[^()]*)?\\)\\s*=>|\\b${n}\\s*=>`).test(rest)) bad.push(`${f}: ${n}`);
+test("the names of the navigation functions are used for nothing else, and never without importing them (a page would call itself or stay where it is)", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs"), bad = [], dir = new URL("../../frontend/src/", import.meta.url), names = ["go", "swap", "quiet", "goUp", "skipCheckout"];
+  for (const f of readdirSync(dir, { recursive: true }).map(f => f.replaceAll("\\", "/")).filter(f => /\.jsx?$/.test(f) && !/^(nav|admin\/ctx)\.js$/.test(f))) {
+    const s = readFileSync(new URL(f, dir), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""), got = [...s.matchAll(/import \{([^}]*)\} from "[^"]*(?:nav|ctx)\.js"/g)].flatMap(m => m[1].split(",").map(x => x.trim().split(" as ").at(-1)));
+    for (const n of names) {
+      if (new RegExp("(?:const|let|function)\\s+" + n + "\\b|\\b" + n + "\\s*=>").test(s)) bad.push(f + ": has its own " + n);
+      if (new RegExp("(?<![.\\w\"'-])" + n + "\\(").test(s) && !got.includes(n)) bad.push(f + ": uses " + n + "() without importing it");
     }
-    if (/\bgo\(["`]\//.test(s) && !/import \{[^}]*\bgo\b[^}]*\} from "[^"]*(?:nav|ctx)\.js"|export (?:const|function) go\b/.test(s)) bad.push(`${f}: opens a page with go() without importing it`);
   }
   assert.deepEqual(bad, []);
 });

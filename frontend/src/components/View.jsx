@@ -20,6 +20,6 @@ export function View({ of: C, on, ...props }) {
 /* the pages most customers open next, fetched when the browser has nothing else to do (not on "save data") */
 export function warm(list) {
   if (navigator.connection?.saveData) return;
-  const go = () => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => list.forEach(C => C.load().catch(() => {})));
-  if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
+  const load = () => (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => list.forEach(C => C.load().catch(() => {})));
+  if (document.readyState === "complete") load(); else addEventListener("load", load, { once: true });
 }

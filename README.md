@@ -20,7 +20,7 @@ npm run dev        # API on http://127.0.0.1:4310
 ```
 cd frontend
 npm install
-npm run dev        # http://127.0.0.1:5173  (customers: #/login with an emailed code; admin: #/login/ADMIN)
+npm run dev        # http://127.0.0.1:5173  (customers: /login with an emailed code; admin: #/login/ADMIN)
 ```
 
 The website now loads its catalogue from the API, so the backend must be running.

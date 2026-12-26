@@ -43,7 +43,7 @@ Other scripts: `npm run db:deploy` (apply migrations in production), `npm run db
 ## What is still needed from the owner
 
 - **SMTP account** (host, port, user, password, from-address). **Customers cannot log in or sign up without it**, because they sign in with an emailed code; the login page says so and gives the phone number. Order and invoice emails also wait on it. In development the codes are printed in the API console (never in production).
-- **Terms of Use and Privacy Policy** text. Sign-up asks customers to accept them; `#/legal/terms` and `#/legal/privacy` currently only say the documents are being prepared.
+- **Terms of Use and Privacy Policy** text. Sign-up asks customers to accept them; `/legal/terms` and `/legal/privacy` currently only say the documents are being prepared.
 - **Razorpay** live or test keys, plus a webhook (`POST /api/payments/razorpay/webhook`, events `payment.captured`, `payment.failed`) and its secret. Then switch it on in Admin → Settings → Payments. The Razorpay flow is written but has **not been tested**, because there are no keys.
 - **Bank transfer details** (Admin → Settings) before enabling bank transfer.
 - **GSTIN** of the business (Admin → Settings → Business). Without it invoices are plain invoices, not tax invoices.

@@ -9,11 +9,11 @@ Branch `cpanel-mysql`. The live shop on Render (branch `main`, PostgreSQL) is no
 | 0 | Hosting check: open `cpanel-proof/` on the real cPanel | App ready, waiting for the cPanel |
 | 1 | MySQL schema, stock and payment locking, copy script | Done, tested on MariaDB 10.11 on this computer |
 | 2 | cPanel start file, cron jobs, encrypted backups and restore | Done, tested on this computer |
-| 3 | Speed: indexes, page-by-page admin lists, no full tables in memory, compression, cache headers, code splitting | Next |
-| 4 | Public data cache with a version number in the database, so every process sees an admin change | Next |
-| 5 | Photo sizes 320 to 1600 made on upload, for old photos too | Next |
-| 6 | Real page addresses (`/products/…`) with HTML, titles, structured data, sitemap, robots, old links redirected | Next |
-| 7 | Automatic SEO text per product with an SEO section in Add/Edit Product; Website Health in Settings | Next |
+| 3 | Speed: indexes, page-by-page admin lists, no full tables in memory, compression, cache headers, code splitting | Done |
+| 4 | Public data cache with a version number in the database, so every process sees an admin change | Done |
+| 5 | Photo sizes 320 to 1600 made on upload, for old photos too | Done |
+| 6 | Real page addresses (`/products/…`) with HTML, titles, structured data, sitemap, robots, old links redirected | Done |
+| 7 | Automatic SEO text per product with an SEO section in Add/Edit Product; Website Health in Settings | Done. See `SPEED-AND-SEO.md` |
 | 8 | Hero animation: measure first, change only what measures badly | Next |
 | 9 | Security review, Lighthouse before and after, full test run | Next |
 | 10 | Test copy on a protected cPanel address, then go live | Needs the cPanel and the owner's approval |
@@ -33,6 +33,12 @@ Branch `cpanel-mysql`. The live shop on Render (branch `main`, PostgreSQL) is no
 - `/api/catalog` and `/api/site` are read from the database on every visit. Phase 4.
 - The customer bundle holds checkout, account and designer code on every page (admin is already separate). Phase 3.
 - Orders, dashboard, reports, customers and exports read whole tables or date ranges. Phase 3.
+
+## MySQL against PostgreSQL (26 Dec 2026)
+
+The PostgreSQL version (commit `db7e43f`) and this one ran side by side on the same data, and got the same 363 requests: visitor, sign-up, addresses, cart, wishlist, logo design, paying, orders, support, and the whole admin. Every answer had the same status, and prices, totals, stock and order numbers were equal. Found and fixed: saved items changed their order, and lists with equal rows had no fixed order. Clicking through the screens also found two faults of step 6 (the address step and the sign-in page did not open the next page); both are fixed and have a test.
+
+This was on one Windows computer with MariaDB 10.11. **Repeat it on the cPanel test copy.**
 
 ## Not tested yet
 
