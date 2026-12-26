@@ -17,6 +17,8 @@
     "db:seed": "node --env-file=.env prisma/seed.js",
     "db:reset": "prisma migrate reset --force",
     "mysql:prepare": "prisma generate --schema prisma/postgres/schema.prisma",
+    "jobs": "node scripts/jobs.js",
+    "backup:restore": "node scripts/restore-backup.js",
     "mysql:copy": "node scripts/copy-postgres-to-mysql.js"
   },
   "prisma": {
@@ -35,6 +37,7 @@
     "nodemailer": "^10.6.7",
     "pdfjs-dist": "^4.10.38",
     "pdfkit": "^0.21.0",
+    "proxy-addr": "^2.0.8",
     "sharp": "^0.34.5",
     "zod": "^4.6.7"
   },

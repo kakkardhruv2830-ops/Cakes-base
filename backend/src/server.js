@@ -12,16 +12,15 @@ import { autoProgress, expireUnpaid } from "./orders.js";
 import { purgeOtps } from "./otp.js";
 import { reloadMail } from "./mail.js";
 import { restoreImages } from "./settingImages.js";
-import { scheduleBackups } from "./backup.js";
+import { listenOn, trustProxy } from "./hosting.js";
+import { purgeSessions, runJobs } from "./jobs.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
 import { customize, customizeAdmin } from "./routes/customize.js";
 import { expireCheckouts } from "./checkout.js";
 import { activeProvider } from "./payment/providers.js";
 
 const app = express();
-/* who may tell us the visitor's address: the Vite dev proxy on this machine; on Render, its private network and Cloudflare in front of it */
-const CLOUDFLARE = "173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32".split(" ");
-app.set("trust proxy", process.env.RENDER ? ["loopback", "linklocal", "uniquelocal", ...CLOUDFLARE] : "loopback");
+app.set("trust proxy", trustProxy());
 app.disable("x-powered-by");
 app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
 
@@ -75,14 +74,12 @@ app.use((err, req, res, _next) => {
 
 await reloadMail();
 await restoreImages().catch(e => console.error("restoreImages", e.message));
-scheduleBackups();
-const port = +(process.env.PORT || 4310);
-const host = process.env.HOST || "127.0.0.1";   // 0.0.0.0 on a hosting service
-app.listen(port, host, () => {
-  console.log(`PAPYRON API on http://${host}:${port} (${isProd ? "production" : "development"})`);
+const at = listenOn();
+app.listen(...at, () => {
+  console.log(`PAPYRON API on ${at.length > 1 ? `http://${at[1]}:${at[0]}` : at[0]} (${isProd ? "production" : "development"})`);
   const p = activeProvider();
   console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
 });
 setInterval(() => { autoProgress().catch(e => console.error("autoProgress", e.message)); }, 1e4);
-setInterval(() => { expireUnpaid().catch(e => console.error("expireUnpaid", e.message)); purgeOtps().catch(() => {}); expireCheckouts().catch(() => {}); }, 15 * 6e4);
+setInterval(() => runJobs({ expireUnpaid, expireCheckouts, purgeOtps, purgeSessions }), 15 * 6e4);
 process.on("SIGINT", async () => { await db.$disconnect(); process.exit(0); });

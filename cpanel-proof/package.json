@@ -1,0 +1,9 @@
+{
+  "name": "papyron-cpanel-proof",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Small test app: can this cPanel run the PAPYRON shop? Remove it from the server afterwards.",
+  "scripts": { "postinstall": "prisma generate" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "@napi-rs/canvas": "^0.1.100", "@prisma/client": "^6.19.3", "prisma": "^6.19.3", "sharp": "^0.34.5" }
+}

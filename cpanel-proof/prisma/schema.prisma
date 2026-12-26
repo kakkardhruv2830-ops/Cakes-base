@@ -1,0 +1,13 @@
+// Only for the hosting test. The app makes this one table and removes it again.
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+model papyron_proof {
+  id   Int    @id
+  note String @db.Text
+  data Bytes  @db.LongBlob
+}

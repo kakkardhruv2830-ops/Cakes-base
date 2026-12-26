@@ -550,8 +550,8 @@ function Activity() {
             <td style={{ maxWidth: 360, overflowWrap: "anywhere", fontSize: 13 }}>{a.details}</td></tr>)}</tbody></table></div>
           <Pager page={d.page} pages={d.pages} total={d.total} size={50} noun="entries" onPage={setPage} /></>}
     </Card>
-    {bk && <Card title="Database *backups*" actions={<Btn kind="ghost" icon="save" busy={busy} onClick={backup}>Back up now</Btn>}>
-      <p className="ad-muted" style={{ marginBottom: 10 }}>A copy of the database is made automatically every day on the server; the latest 14 are kept.</p>
+    {bk && <Card title="*Backups*" actions={<Btn kind="ghost" icon="save" busy={busy} onClick={backup}>Back up now</Btn>}>
+      <p className="ad-muted" style={{ marginBottom: 10 }}>Each backup is one encrypted file with the database, photos and customer files. The nightly job on the server makes one, and you can make one now. Keep a copy away from the server too.</p>
       {!bk.backups.length ? <p className="ad-muted">No backups yet.</p> : <ul className="ad-lowlist">{bk.backups.slice(0, 6).map(b => <li key={b.name}><Ico n="save" s={18} style={{ color: "var(--g)" }} /><div><b>{b.name}</b><small>{dt(b.at)} · {(b.size / 1048576).toFixed(1)} MB</small></div></li>)}</ul>}
     </Card>}
   </>;

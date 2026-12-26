@@ -6,9 +6,9 @@ Rules: see `../CLAUDE.md`. Never invent business data (prices, GST rates, HSN co
 
 ## Stack
 
-Node 20+ (tested on Node 26) · Express 5 · Prisma 6 · PostgreSQL · bcryptjs · nodemailer (SMTP) · pdfkit (invoices) · zod (validation).
+Node 22+ (tested on Node 26) · Express 5 · Prisma 6 · MySQL 8 / MariaDB 10.6+ (tested on MariaDB 10.11) · bcryptjs · nodemailer (SMTP) · pdfkit (invoices) · zod (validation).
 
-**Database:** PostgreSQL (Dec 2026: moved from SQLite). The old SQLite migrations are kept in `prisma/migrations-sqlite-archive/` for reference; `prisma/migrations/` holds the PostgreSQL baseline. Money is stored as whole paise (integers), never floats. Create a database and login, put the URL in `DATABASE_URL`, then `npm run db:deploy` and `npm run db:seed`.
+**Database:** MySQL / MariaDB on this branch (`cpanel-mysql`); the live shop on Render still runs the PostgreSQL code of `main`. `prisma/migrations/` holds the MySQL baseline, `prisma/postgres/` the old PostgreSQL schema that `npm run mysql:copy` reads from, `prisma/migrations-sqlite-archive/` the first SQLite ones. Hosting, cron jobs and the move itself: `../docs/CPANEL-DEPLOY.md`; progress: `../docs/PRODUCTION-PLAN.md`. Money is stored as whole paise (integers), never floats. Create a database and login, put the URL in `DATABASE_URL`, then `npm run db:deploy` and `npm run db:seed`.
 
 ## Run it locally
 
@@ -16,7 +16,7 @@ Node 20+ (tested on Node 26) · Express 5 · Prisma 6 · PostgreSQL · bcryptjs 
 cd backend
 npm install
 copy .env.example .env      # then fill in ADMIN_EMAIL and ADMIN_PASSWORD
-npx prisma migrate dev      # creates the tables in the PostgreSQL database
+npx prisma migrate dev      # creates the tables in the MySQL database
 npm run db:seed             # catalogue from frontend data + settings + first admin
 npm run dev                 # API on http://127.0.0.1:4310
 ```
@@ -33,7 +33,7 @@ Other scripts: `npm run db:deploy` (apply migrations in production), `npm run db
 |---|---|
 | `PUBLIC_URL` | The website address, used in email links |
 | `ALLOWED_ORIGINS` | Extra browser origins allowed to call the API (e.g. a tunnel hostname) |
-| `DATABASE_URL` | PostgreSQL URL, e.g. `postgresql://user:password@127.0.0.1:5432/shop?schema=public` |
+| `DATABASE_URL` | MySQL URL, e.g. `mysql://user:password@127.0.0.1:3306/shop?connection_limit=5` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created by the seed only if no admin exists. Stored hashed; must be changed at first sign-in |
 | `SMTP_*`, `MAIL_FROM` | Outgoing email. Empty = emails are logged as "not configured" and nothing is faked. SMTP can instead be set in Admin → Settings → Email / SMTP; once switched on there, those settings win; if a host is saved there but switched off, email stays off even with `SMTP_*` set |
 | `SETTINGS_KEY` | Long random string (e.g. `openssl rand -hex 32`) that encrypts secrets saved in the database, such as the SMTP password (AES-256-GCM). **Required in production**: the server refuses to save or read secrets without it. In development one is generated once and appended to `.env`. Keep it safe and keep it the same: changing it makes saved secrets unreadable, so they must be entered again |
@@ -69,7 +69,7 @@ Other scripts: `npm run db:deploy` (apply migrations in production), `npm run db
 
 **Security.** Admin passwords hashed with bcrypt (cost 12). Sessions are random tokens in HTTP-only, SameSite=Lax cookies (customer and admin cookies are separate); only a SHA-256 of the token is stored. Sign-in, code and order endpoints are rate-limited; admin accounts lock for 15 minutes after 8 wrong passwords. Changing an admin password signs out other sessions. Non-GET API calls must come from an allowed origin. Admin endpoints check the role's permissions on the server (`src/auth.js`, `PERMS`): **Owner** (everything, including admin users, settings, SMTP and the activity log), **Manager** (dashboard, products, inventory, orders, invoices, customers, reports and email log; can view settings but not change them), **Inventory Manager** (dashboard, products and inventory), **Order Manager** (dashboard, orders, invoices and the email log; can view customers, products and stock). The owner can grant extra permissions per user. There is no public admin sign-up: only the owner adds admins (Admin → Settings → Admin Users), and the new admin gets a temporary password that is shown once (and emailed when SMTP works) and must be changed at first sign-in. Nobody can change their own role or disable their own account, and the last active owner can't be disabled or demoted. Every admin change is written to the activity log.
 
-**Backups.** (Automatic copies work with SQLite only and are skipped on PostgreSQL.) With SQLite the server makes a consistent copy of the database (`VACUUM INTO`) at start-up when the newest copy is more than 20 hours old, then every 24 hours, and on demand from Admin → Settings → Activity Logs (owner only). Copies go to `backend/backups/` and the newest 14 are kept. They hold customer data, so keep that folder out of git and copy it off the machine regularly. To restore: stop the server, copy the chosen `.db` file over the database file named in `DATABASE_URL`, then start the server. With PostgreSQL in production, use the host's managed backups or `pg_dump`.
+**Backups.** One encrypted file (AES-256-GCM, key `BACKUP_KEY`) with the database, uploaded photos and private customer files. Made by the nightly cron job (`npm run jobs -- --backup`) or from Admin → Settings → Activity Logs (owner only); there is no automatic copy without that cron job. Files go to `DATA_DIR/backups` and the newest `BACKUP_KEEP` (14) are kept. Copy them, and the key, away from the server. Restore with `npm run backup:restore` into a new folder and an empty database (`test/backup.test.js` proves it).
 
 ## Folder layout
 

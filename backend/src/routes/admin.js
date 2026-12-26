@@ -264,7 +264,7 @@ admin.post("/users/:id/revoke", requireAdmin("users:manage"), h(async (req, res)
   await logActivity(req, "admin_user.revoke_sessions", "user", u.id, { count: r.count }); res.json({ ok: true, revoked: r.count });
 }));
 
-// ---------- backups (SQLite) ----------
+// ---------- backups ----------
 admin.get("/backups", requireAdmin("users:manage"), h(async (_req, res) => res.json({ backups: listBackups() })));
 admin.post("/backups", requireAdmin("users:manage"), h(async (req, res) => { const b = await backupNow("manual"); await logActivity(req, "backup.create", "backup", b.name); res.json({ backup: b, backups: listBackups() }); }));
 
