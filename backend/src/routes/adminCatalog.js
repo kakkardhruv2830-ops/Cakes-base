@@ -6,9 +6,10 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { bad, db, h, logActivity, notFound, parse, transact } from "../core.js";
 import { requireAdmin } from "../auth.js";
-import { productInclude, stepsFor } from "../catalog.js";
+import { productInclude, shownProducts, stepsFor } from "../catalog.js";
 import { productCode } from "../productCode.js";
 import { forgetPhoto, photosSoon } from "../photos.js";
+import { photoAlt, seoDescription, seoTips, seoTitle } from "../seo.js";
 import { id, memUpload, paise, removeUpload, saveImage, sendCsv, sendRows } from "./adminUtil.js";
 
 export const catalog = Router();
@@ -106,6 +107,15 @@ const productSchema = z.object({
   variants: z.array(variantSchema).max(200).optional(),
   publish: z.boolean().optional(),
 });
+/* the search texts the product would get, while the form is being filled in. Saves nothing. */
+const seoSchema = z.object({ id: z.number().int().optional(), name: z.string().max(200).default(""), slug: z.string().max(100).default(""), categoryId: z.coerce.number().int().optional().catch(undefined), short: z.string().max(500).default(""), description: z.string().max(6000).default(""), rangeText: z.string().max(200).default(""),
+  material: z.string().max(200).default(""), logoPrint: z.boolean().default(false), mixedColours: z.boolean().default(false), minQty: z.coerce.number().optional().catch(undefined), seoTitle: z.string().max(200).default(""), seoDescription: z.string().max(400).default(""),
+  sizes: z.array(z.object({ label: z.string().max(60) })).max(40).default([]), colours: z.array(z.string().max(40)).max(20).default([]), images: z.array(z.object({ url: z.string().max(500), alt: z.string().max(300).default(""), caption: z.string().max(300).default(""), colourKey: z.string().max(40).default(""), sizeLabel: z.string().max(60).default("") })).max(40).default([]) });
+catalog.post("/seo/suggest", requireAdmin("products:read"), h(async (req, res) => {
+  const b = parse(seoSchema, req.body), [cat, colours, all] = await Promise.all([b.categoryId ? db.category.findUnique({ where: { id: b.categoryId } }) : null, db.colour.findMany(), shownProducts()]);
+  const names = Object.fromEntries(colours.map(c => [c.key, c.name])), p = { ...b, category: cat, colours: b.colours.map(colourKey => ({ colourKey })) }, auto = { ...p, seoTitle: "", seoDescription: "" };
+  res.json({ title: seoTitle(auto, names), desc: seoDescription(auto, names, b.minQty), slug: slugify(b.name).slice(0, 80), alts: b.images.map(i => photoAlt(p, { ...i, alt: "" }, names)), ...seoTips(p, names, all) });
+}));
 async function saveProduct(req, existing) {
   const b = parse(productSchema, req.body);
   const slug = b.slug || existing?.slug || slugify(b.name);
@@ -120,6 +130,8 @@ async function saveProduct(req, existing) {
     if (b.tiers.some(t => !labels.includes(t.size))) throw bad("The price list has a size that isn't in the size list.");
     if (b.tiers.some(t => t.price <= 0)) throw bad("Prices must be above zero.");
   }
+  const moved = existing && existing.slug !== slug;
+  if (moved && existing.logoPrint) throw bad("The web address of a product with logo printing can't be changed: the designer and saved designs use it.", { field: "slug" });
   /* owner, 21 Dec 2026: printing on round, square and thumb cake bases only */
   if (b.logoPrint && !["round-cake-base", "square-cake-base", "cake-base-with-thumb"].includes(slug)) throw bad("Logo printing is only offered on round, square and thumb cake bases.");
   const colours = b.mixedColours ? ["mixed"] : b.colours;
@@ -142,6 +154,9 @@ async function saveProduct(req, existing) {
     weightGrams: b.weightGrams, cartonQty: b.cartonQty, shippingNote: b.shippingNote };
   const p = await transact(async tx => {
     const p = existing ? await tx.product.update({ where: { id: existing.id }, data }) : await tx.product.create({ data: { ...data, status: "DRAFT" } });
+    /* the old web address keeps leading here */
+    if (moved) await tx.oldAddress.upsert({ where: { slug: existing.slug }, update: { productId: p.id }, create: { slug: existing.slug, productId: p.id } });
+    await tx.oldAddress.deleteMany({ where: { slug } });
     await tx.productSize.deleteMany({ where: { productId: p.id } });
     await tx.productSize.createMany({ data: b.sizes.map((s, i) => ({ productId: p.id, label: s.label, sub: s.sub, sortOrder: i })) });
     await tx.productColour.deleteMany({ where: { productId: p.id } });

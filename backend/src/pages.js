@@ -85,7 +85,9 @@ export async function pageFor(url) {
 }
 async function movedTo(slug, f) {
   const to = RENAMED[slug] || slug.toLowerCase();
-  return to !== slug && f.prods.some(p => p.id === to) ? to : null;
+  if (to !== slug && f.prods.some(p => p.id === to)) return to;
+  const old = await db.oldAddress.findUnique({ where: { slug: slug.slice(0, 191) }, include: { product: { select: { slug: true } } } });
+  return old && f.prods.some(p => p.id === old.product.slug) ? old.product.slug : null;
 }
 
 let shell = null, stamp = 0;

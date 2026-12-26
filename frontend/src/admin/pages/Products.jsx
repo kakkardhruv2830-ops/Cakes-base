@@ -126,7 +126,7 @@ export function ProductEditor({ id }) {
       const r = await call(id ? `products/${id}` : "products", { method: id ? "PUT" : "POST", body: payload(publish) });
       let p = r.product, warn = r.warning;
       if (pending.length) {
-        const form = new FormData(); pending.forEach(x => { form.append("photos", x.file); form.append("alt", x.alt || f.name); });
+        const form = new FormData(); pending.forEach(x => { form.append("photos", x.file); form.append("alt", x.alt); });
         const up = await call(`products/${p.id}/images`, { method: "POST", form }); p = { ...p, images: up.images }; setPending([]);
       }
       if (publish && !id) { try { await call(`products/${p.id}/status`, { method: "POST", body: { status: "PUBLISHED" } }); p.status = "PUBLISHED"; } catch (x) { warn = x.message; } }
@@ -175,7 +175,6 @@ export function ProductEditor({ id }) {
 function Sec({ title, children, sub }) { return <section className="ad-card"><header className="ad-card-h"><div><h2>{title}</h2>{sub && <p className="ad-muted" style={{ fontSize: 13.5, marginTop: 4 }}>{sub}</p>}</div></header>{children}</section>; }
 
 function Basic({ f, set, inp, errs, cats, cat, id, pending, setPending, reloadImages }) {
-  const slugAuto = f.name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
   return <>
     <Sec title="Basic information">
       <Field label="Product name" req error={errs.name}><input {...inp("name")} maxLength={120} placeholder="e.g. Round Cake Base" /></Field>
@@ -183,7 +182,6 @@ function Basic({ f, set, inp, errs, cats, cat, id, pending, setPending, reloadIm
         <Field label="Category" req error={errs.categoryId}><select {...inp("categoryId")}><option value="">Choose a category</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
         <Field label="Product code (main)" error={errs.sku} hint="Used to make codes for new products. Products on the approved list get theirs automatically."><input {...inp("sku")} onChange={e => set("sku", e.target.value.toUpperCase())} maxLength={40} placeholder="e.g. RCB" /></Field>
       </div>
-      <Field label="Web address (slug)" error={errs.slug} hint={`Shown as …//products/${f.slug || slugAuto || "name"}${id ? ". Changing it breaks old links." : ""}`}><input {...inp("slug")} onChange={e => set("slug", e.target.value.toLowerCase())} placeholder={slugAuto} maxLength={80} /></Field>
       <Field label="Short description" hint={`${f.short.length}/200 · shown on product cards`}><input {...inp("short")} maxLength={200} /></Field>
       <Field label="Full description" hint="Plain text. Blank lines start a new paragraph."><textarea rows={6} {...inp("description")} maxLength={5000} /></Field>
       <div className="ad-row"><Field label="Material"><input {...inp("material")} maxLength={80} placeholder="e.g. MDF board" /></Field><Field label="Colour / finish text" hint="Optional wording shown with the colours."><input {...inp("colourText")} maxLength={80} /></Field></div>
@@ -197,10 +195,34 @@ function Basic({ f, set, inp, errs, cats, cat, id, pending, setPending, reloadIm
       <label className="ad-check"><Toggle on={f.featured} onChange={v => set("featured", v)} label="Featured" /> Featured product</label>
       <label className="ad-check"><Toggle on={f.bestSeller} onChange={v => set("bestSeller", v)} label="Best seller" /> Best seller badge</label>
       <Field label="Display order" hint="Lower numbers show first."><input type="number" {...inp("sortOrder")} style={{ maxWidth: 160 }} /></Field>
-      <Field label="SEO title" error={errs.seoTitle} hint={`${f.seoTitle.length}/70`}><input {...inp("seoTitle")} maxLength={80} placeholder={f.name ? `${f.name} — PAPYRON` : ""} /></Field>
-      <Field label="SEO description" error={errs.seoDescription} hint={`${f.seoDescription.length}/170`}><textarea rows={2} {...inp("seoDescription")} maxLength={180} /></Field>
     </Sec>
+    <Seo f={f} set={set} inp={inp} errs={errs} id={id} pending={pending} reloadImages={reloadImages} />
   </>;
+}
+
+/* how the product is found on Google. Everything is filled in by itself from the product's details; the owner may write their own. */
+function Seo({ f, set, inp, errs, id, reloadImages }) {
+  const { call, notify } = useAdmin();
+  const bad = !!(errs.slug || errs.seoTitle || errs.seoDescription), [open, setOpen] = useState(() => location.hash === "#seo"), [s, setS] = useState(null), box = useRef(null);
+  const minQty = f.priceMode === "TIERED" ? Math.min(...f.tiers.map(t => +t.qty).filter(Boolean)) : f.qtySteps.length ? Math.min(...f.qtySteps) : +f.minQty;
+  const ask = useDebounced(JSON.stringify({ id: id ? +id : undefined, name: f.name, slug: f.slug, categoryId: +f.categoryId || undefined, short: f.short, description: f.description, rangeText: f.rangeText, material: f.material, logoPrint: f.logoPrint, mixedColours: f.mixedColours, minQty: Number.isFinite(minQty) ? minQty : undefined,
+    seoTitle: f.seoTitle, seoDescription: f.seoDescription, sizes: f.sizes.map(x => ({ label: x.label })), colours: f.colours, images: f.images.map(i => ({ url: i.url, alt: i.alt || "", caption: i.caption || "", colourKey: i.colourKey || "", sizeLabel: i.sizeLabel || "" })) }), 500);
+  const shown = open || bad;
+  useEffect(() => { if (!shown) return; let on = true; call("seo/suggest", { method: "POST", body: JSON.parse(ask) }).then(r => on && setS(r), () => {}); return () => { on = false; }; }, [ask, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (location.hash === "#seo") box.current?.scrollIntoView({ block: "start" }); }, []);
+  const title = f.seoTitle || s?.title || f.name, desc = f.seoDescription || s?.desc || "", slug = f.slug || s?.slug || "name";
+  const alt = async (img, v) => { if (v === img.alt) return; try { const r = await call(`images/${img.id}`, { method: "PUT", body: { alt: v } }); reloadImages(f.images.map(x => x.id === img.id ? { ...x, alt: r.image.alt } : x)); notify("Photo description saved."); } catch (x) { notify(x.message, "err"); } };
+  return <details className="ad-card ad-seo" id="seo" ref={box} open={shown} onToggle={e => setOpen(e.currentTarget.open)}>
+    <summary><span><b>SEO Settings</b><small>Filled in automatically. Open to see or change how this product looks on Google.</small></span><Ico n="chev" s={20} /></summary>
+    <div className="ad-gprev" aria-label="Search result preview"><small>{location.host} › products › {slug}</small><b>{title}</b><p>{desc || "The description appears here once the product has some details."}</p></div>
+    <Field label="SEO title" error={errs.seoTitle} hint={f.seoTitle ? `${f.seoTitle.length}/70 · empty = automatic` : "Automatic. Write here to use your own."}><input {...inp("seoTitle")} maxLength={80} placeholder={s?.title || ""} /></Field>
+    <Field label="Meta description" error={errs.seoDescription} hint={f.seoDescription ? `${f.seoDescription.length}/170 · empty = automatic` : "Automatic. Write here to use your own."}><textarea rows={3} {...inp("seoDescription")} maxLength={180} placeholder={s?.desc || ""} /></Field>
+    <Field label="Web address" error={errs.slug} hint={id ? "If you change it, the old address keeps working and leads to the new one." : "Made from the name."}><input {...inp("slug")} onChange={e => set("slug", e.target.value.toLowerCase())} placeholder={s?.slug || ""} maxLength={80} /></Field>
+    {f.images.length > 0 && <div className="ad-alts"><b>What each photo shows</b><small className="ad-muted">Read aloud to people who can’t see the photo, and used by image search. Empty = automatic.</small>
+      {f.images.map((img, k) => <label key={img.id}><img src={imgUrl(img.url)} alt="" loading="lazy" /><input key={img.alt} aria-label={`Description of photo ${k + 1}`} defaultValue={img.alt} placeholder={s?.alts?.[k] || ""} maxLength={160} onBlur={e => alt(img, e.target.value.trim())} /></label>)}</div>}
+    {s && <div className="ad-tips">{s.problems.length ? s.problems.map(p => <p key={p}><Ico n="info" s={17} /><span>{p}</span></p>) : <p className="ok"><Ico n="ok" s={17} /><span>Nothing is missing.</span></p>}</div>}
+    {s?.phrases.length > 0 && <div className="ad-tips"><b>Phrases from this product’s details</b><small className="ad-muted">Use the ones that fit in the description, in normal sentences.</small><div className="ad-phr">{s.phrases.map(p => <Pill key={p.text} c={p.used ? "green" : "grey"}>{p.text}{p.used ? " · used" : ""}</Pill>)}</div></div>}
+  </details>;
 }
 
 /* photos: drag-and-drop upload, primary photo, reorder (drag or arrows), alt text, remove */
@@ -214,7 +236,7 @@ function Photos({ f, id, pending, setPending, reloadImages, err }) {
     if (!ok.length) return;
     if (!id) { setPending(p => [...p, ...ok.map(file => ({ file, url: URL.createObjectURL(file), alt: "" }))]); return; }
     setBusy(true);
-    try { const form = new FormData(); ok.forEach(x => { form.append("photos", x); form.append("alt", f.name); }); const r = await call(`products/${id}/images`, { method: "POST", form }); reloadImages(r.images); notify(`${ok.length} photo${ok.length > 1 ? "s" : ""} uploaded and optimised.`); }
+    try { const form = new FormData(); ok.forEach(x => { form.append("photos", x); form.append("alt", ""); }); const r = await call(`products/${id}/images`, { method: "POST", form }); reloadImages(r.images); notify(`${ok.length} photo${ok.length > 1 ? "s" : ""} uploaded and optimised.`); }
     catch (x) { notify(x.message, "err"); } finally { setBusy(false); }
   };
   const upd = async (img, body) => { try { await call(`images/${img.id}`, { method: "PUT", body }); const r = await call(`products/${id}`); reloadImages(r.product.images); } catch (x) { notify(x.message, "err"); } };
@@ -237,7 +259,7 @@ function Photos({ f, id, pending, setPending, reloadImages, err }) {
         onDragOver={e => { e.preventDefault(); setDropAt(k); }} onDrop={e => { e.preventDefault(); if (drag != null) move(drag, k); setDrag(null); setDropAt(null); }}>
         <div className="im"><img src={imgUrl(img.url)} alt={img.alt || ""} loading="lazy" /></div>
         {img === primary && <span className="pr"><Pill c="gold">Primary</Pill></span>}
-        <input aria-label="Alt text" placeholder="Alt text" defaultValue={img.alt} maxLength={160} onBlur={e => e.target.value !== img.alt && upd(img, { alt: e.target.value })} />
+        <input key={img.alt} aria-label="Alt text" placeholder="Alt text (automatic)" defaultValue={img.alt} maxLength={160} onBlur={e => e.target.value !== img.alt && upd(img, { alt: e.target.value })} />
         {f.sizes.length > 1 && <select aria-label="Show this photo for" value={img.sizeLabel || ""} onChange={e => upd(img, { sizeLabel: e.target.value })}><option value="">All sizes</option>{f.sizes.map(z => <option key={z.label} value={z.label}>{z.label} only</option>)}</select>}
         <div className="ctl">
           <button type="button" className="ad-ibtn" aria-label="Move earlier" disabled={k === 0} onClick={() => move(k, k - 1)}><Ico n="chevL" s={17} /></button>

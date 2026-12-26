@@ -32,7 +32,7 @@ export const cacheStats = () => ({ entries: kept.size, ...n, seconds: TTL / 1000
 export const sendPublic = (res, json) => res.set("Cache-Control", "public, no-cache").type("json").send(json);
 /* express: every successful change made in the admin panel is visible before the admin gets the answer */
 export function changesShow(req, res, next) {
-  if (["GET", "HEAD", "OPTIONS"].includes(req.method) || req.path.startsWith("/auth")) return next();
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method) || req.path.startsWith("/auth") || req.path === "/seo/suggest") return next();
   const json = res.json.bind(res);
   res.json = body => { if (res.statusCode < 400) changed().finally(() => json(body)); else json(body); return res; };
   next();

@@ -123,7 +123,7 @@ export async function loadCatalog(){
   Object.assign(COLOURS,j.colours);
   P.splice(0,P.length,...j.products);Object.assign(PH,j.photos);AVIF=await avif;
   CATS.splice(0,CATS.length,"All",...j.categories.map(c=>c.name));
-  for(const c of j.categories){CAT_L[c.name]=c.label;SLUG[c.name]=c.slug;}Object.assign(PAGES,j.pages);
+  for(const c of j.categories){CAT_L[c.name]=c.label;SLUG[c.name]=c.slug;}Object.assign(PAGES,j.pages);Object.assign(RENAMED,j.moved);
   SF.splice(0,SF.length,["All","All"],...j.categories.map(c=>[c.name,c.label]));
   if(!LOC)for(const p of P)if(p.entry&&asks(p))PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
   await site;

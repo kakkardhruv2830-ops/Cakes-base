@@ -101,11 +101,11 @@ export async function publishedProducts() {
 export const shownProducts = () => cached("products", publishedProducts);
 /* everything the shop needs to start, as ready-made JSON */
 export const catalogJson = () => cached("catalog", async () => {
-  const [prods, cats, colours] = await Promise.all([publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
+  const [old, prods, cats, colours] = await Promise.all([db.oldAddress.findMany({ select: { slug: true, product: { select: { slug: true } } } }), publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }), db.colour.findMany()]);
   const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).filter(Boolean));
   const names = Object.fromEntries(colours.map(c => [c.key, c.name])), shown = cats.filter(c => prods.some(p => p.categoryId === c.id));
   const pages = { ...PAGES, ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
-  return JSON.stringify({ products: prods.map(p => publicProduct(p, names)), photos, pages, categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug })),
+  return JSON.stringify({ products: prods.map(p => publicProduct(p, names)), photos, pages, moved: Object.fromEntries(old.map(o => [o.slug, o.product.slug])), categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug })),
     colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
 });
 

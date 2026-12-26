@@ -8,6 +8,7 @@ import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC
 import { ADMIN_ROLES, ALL_PERMS, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
 import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
+import { healthActions, websiteHealth } from "../health.js";
 import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
 import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
 import { backupNow, listBackups } from "../backup.js";
@@ -101,6 +102,11 @@ async function allSettings() {
   return { business, theme, brand, invoice: { ...invoice, prefix: invoice.prefix || ordersCfg?.invoicePrefix || "" }, payments, orders: ordersCfg, smtp: smtpOut(smtp), emails,
     shipping: { ...shipping, fixed: shipping.fixedPaise / 100, freeAbove: shipping.freeAbovePaise / 100, manualAbove: shipping.manualAbovePaise / 100, note: shipping.note || ordersCfg?.shippingNote || "" } };
 }
+admin.get("/website-health", requireAdmin("settings:read"), h(async (_req, res) => { res.json(await websiteHealth()); }));
+admin.post("/website-health/:action", requireAdmin("settings:write"), h(async (req, res) => {
+  const a = String(req.params.action); if (!Object.hasOwn(healthActions, a)) throw notFound("Not found");
+  await healthActions[a](); await logActivity(req, `website.${a}`, "website", a); res.json({ ok: true });
+}));
 admin.get("/settings", requireAdmin("settings:read"), h(async (_req, res) => {
   res.json({ settings: await allSettings(), defaults: { theme: DEFAULT_THEME }, roles: Object.keys(PERMS).map(r => ({ id: r, label: ROLE_LABEL[r], perms: PERMS[r] })), allPerms: ALL_PERMS,
     env: { smtp: smtpConfigured(), mailSource: mailSource(), razorpay: razorpayConfigured(), razorpayWebhook: !!process.env.RAZORPAY_WEBHOOK_SECRET, publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "", settingsKey: !!process.env.SETTINGS_KEY } });

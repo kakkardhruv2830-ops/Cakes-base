@@ -67,6 +67,11 @@ export async function photoWork({ only, minutes = 15 } = {}) {
   if (done + failed) await changed();
   return { done, failed, skipped: !!r.skipped };
 }
+/* for the Website Health page */
+export async function photoStatus() {
+  const [waiting, rows] = await Promise.all([todo(), db.photo.findMany({ orderBy: { updatedAt: "desc" } })]), ready = rows.filter(r => r.status === "READY");
+  return { ready: ready.length, waiting: waiting.length, savedBytes: ready.reduce((s, r) => s + r.savedBytes, 0), lastAt: ready[0]?.updatedAt ?? null, failed: rows.filter(r => r.status === "FAILED").slice(0, 20).map(r => ({ url: r.url, error: r.error, at: r.updatedAt })) };
+}
 /* in the background, so the admin does not wait: the given new photos, or everything that is missing.
    A photo itself is shown until its copies are ready. */
 let running = false, next = null;

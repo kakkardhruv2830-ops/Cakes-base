@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ROOT } from "../../api.js";
 import { Logo, setBrand } from "../../logo.jsx";
-import { useAdmin, rs, dt, ago, fileUrl } from "../ctx.js";
+import { useAdmin, rs, num, dt, ago, fileUrl } from "../ctx.js";
 import { Avatar, Btn, Card, Empty, ErrorBox, Field, Ico, L, Menu, Modal, PageHead, Pager, Pill, Search, Skel, Toggle, useDebounced, useLoad } from "../ui.jsx";
 
 /* one card per setting: [address, title, icon, permission, what is inside] */
@@ -15,6 +15,7 @@ const SECTIONS = [
   ["invoice", "Invoice", "file", "settings:read", "Invoice details, number prefix, logo and signature"],
   ["printing", "Custom printing", "brand", "settings:read", "Logo and text printing on cake bases: print area, margins, uploads"],
   ["users", "Admin Users", "users", "users:manage", "Who can sign in to admin and what they can do"],
+  ["health", "Website Health", "shield", "settings:read", "Search results, photo sizes, sitemap, shop memory and backups"],
   ["activity", "Activity & Backups", "history", "activity:read", "What admins changed, and database backups"],
 ];
 /* short line on the card: what is set now, or what is missing */
@@ -49,13 +50,13 @@ function Hub({ list }) {
 /* each section loads the saved settings afresh, so it never opens with old values */
 function Section({ cur: [k, title, , , about] }) {
   const { can } = useAdmin();
-  const [d, reload, err] = useLoad(!["users", "activity", "printing"].includes(k) && can("settings:read") ? "settings" : null);
+  const [d, reload, err] = useLoad(!["users", "activity", "printing", "health"].includes(k) && can("settings:read") ? "settings" : null);
   const p = { s: d && { ...d.settings, env: d.env }, all: d, reload };
   return <div className="ad-page">
     <L to="/settings" className="ad-hubback"><Ico n="chevL" s={18} />All settings</L>
     <PageHead title={title} sub={`${about}.`} />
     {err && <ErrorBox e={err} retry={reload} />}
-    {k === "users" ? <Users /> : k === "activity" ? <Activity /> : k === "printing" ? <Printing /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
+    {k === "users" ? <Users /> : k === "activity" ? <Activity /> : k === "health" ? <Health /> : k === "printing" ? <Printing /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
       general: <General {...p} />, brand: <Brand {...p} />, appearance: <Appearance {...p} />, email: <Email {...p} />, shipping: <Shipping {...p} />, payments: <div className="ad-sgrid"><Checkout {...p} /></div>, invoice: <Invoice {...p} />,
     }[k]}
   </div>;
@@ -556,6 +557,31 @@ function Activity() {
       {!bk.backups.length ? <p className="ad-muted">No backups yet.</p> : <ul className="ad-lowlist">{bk.backups.slice(0, 6).map(b => <li key={b.name}><Ico n="save" s={18} style={{ color: "var(--g)" }} /><div><b>{b.name}</b><small>{dt(b.at)} · {(b.size / 1048576).toFixed(1)} MB</small></div></li>)}</ul>}
     </Card>}
   </>;
+}
+
+/* ---------- website health: only what the server really knows, worked out when this page opens ---------- */
+const mb = n => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`);
+function Health() {
+  const { can, call, notify } = useAdmin();
+  const [d, reload, err] = useLoad("website-health"), [busy, setBusy] = useState("");
+  useEffect(() => { if (!d?.photos.waiting) return; const t = setTimeout(reload, 5000); return () => clearTimeout(t); }, [d, reload]);
+  const act = (a, msg) => async () => { setBusy(a); try { await call("website-health/" + a, { method: "POST", body: {} }); notify(msg); await reload(); } catch (x) { notify(x.message, "err"); } finally { setBusy(""); } };
+  const btn = (a, icon, label, msg) => can("settings:write") && <Btn kind="ghost" icon={icon} busy={busy === a} disabled={!!busy} onClick={act(a, msg)}>{label}</Btn>;
+  if (err) return <ErrorBox e={err} retry={reload} />;
+  if (!d) return <Card><Skel rows={8} h={30} /></Card>;
+  const { products: p, photos: f, cache: c, backup: b } = d, row = (t, v) => <><dt>{t}</dt><dd>{v}</dd></>;
+  const old = !b.last || Date.now() - new Date(b.last.at) > 2 * 864e5;
+  return <div className="ad-sgrid">
+    {d.hidden && <p className="ad-note warn span"><Ico n="info" s={18} /><span>This is a test copy: search engines are told not to list it.</span></p>}
+    <Card title="*Shop*"><dl className="ad-dl">{row("Website and database", <Pill c="green" dot>Working</Pill>)}{row("Database answer time", `${d.app.database} ms`)}{row("Running since", dt(d.app.since))}{row("Memory in use", `${d.app.memory} MB`)}</dl></Card>
+    <Card title="Last *Backup*"><dl className="ad-dl">{row("Last good backup", b.last ? <Pill c={old ? "amber" : "green"} dot>{dt(b.last.at)}</Pill> : <Pill c="red" dot>None yet</Pill>)}{b.last && row("Size", mb(b.last.size))}{row("Kept on this server", b.count)}</dl>{can("activity:read") && <p style={{ marginTop: 12 }}><L to="/settings/activity" className="ad-link">Open backups</L></p>}</Card>
+    <Card title="*Sitemap*" actions={btn("sitemap", "reset", "Make again", "The sitemap was made again.")}><dl className="ad-dl">{row("Last updated", dt(d.sitemap.at))}{row("Pages listed", d.sitemap.count)}</dl><p style={{ marginTop: 12 }}><a className="ad-link" href={ROOT + "sitemap.xml"} target="_blank" rel="noopener">Open the sitemap</a></p></Card>
+    <Card title="Shop *Memory*" actions={btn("cache", "reset", "Clear", "The shop's memory was cleared.")}><dl className="ad-dl">{row("Last change shown", c.changedAt ? dt(c.changedAt) : "—")}{row("Answered from memory", num(c.hits))}{row("Read from the database", num(c.loads))}{row("Kept for at most", c.seconds ? `${c.seconds} s` : "Off")}</dl><p className="ad-muted" style={{ marginTop: 12, fontSize: 13.5 }}>Changes made here show in the shop at once. Clearing is only needed after a change made outside this admin.</p></Card>
+    <Card className="span" title="*Photos*" actions={btn("photos", "image", "Process again", "Photos without smaller sizes are being processed.")}><dl className="ad-dl">{row("With smaller sizes", f.ready)}{row("Waiting", f.waiting)}{row("Could not be processed", f.failed.length ? <Pill c="red" dot>{f.failed.length}</Pill> : 0)}{row("Smaller on phones by", mb(f.savedBytes))}{row("Photos on products", d.alt.photos)}{row("With an automatic description", d.alt.automatic)}</dl>
+      {f.failed.length > 0 && <ul className="ad-lowlist" style={{ marginTop: 14 }}>{f.failed.map(x => <li key={x.url}><Ico n="info" s={18} style={{ color: "var(--red)" }} /><div><b>{x.url.split("/").pop()}</b><small>{x.error} · {dt(x.at)}</small></div></li>)}</ul>}</Card>
+    <Card className="span" title="Products in *Search*"><dl className="ad-dl">{row("Published products", p.published)}{row("With your own search texts", p.ownText)}{row("With automatic search texts", p.published - p.ownText)}{row("With something missing", p.warnings.length)}</dl>
+      {p.warnings.length ? <ul className="ad-lowlist" style={{ marginTop: 14 }}>{p.warnings.map(w => <li key={w.id}><Ico n="info" s={18} style={{ color: "var(--amber)" }} /><div><b>{can("products:read") ? <a className="ad-link" href={`${ROOT}admin/inventory/products/${w.id}#seo`}>{w.name}</a> : w.name}</b>{w.problems.map(t => <small key={t}>{t}</small>)}</div></li>)}</ul> : <p className="ad-note ok" style={{ marginTop: 14 }}><Ico n="ok" s={18} /><span>Every published product has what a good search result needs.</span></p>}</Card>
+  </div>;
 }
 
 /* ---------- custom printing on cake bases (owner, 21 Dec 2026) ---------- */

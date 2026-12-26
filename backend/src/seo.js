@@ -30,10 +30,28 @@ export function seoDescription(p, names = {}, minQty) {
 }
 /* what a photo shows, for people who can't see it and for image search */
 export function photoAlt(p, i, names = {}) {
-  if (clean(i.alt)) return clean(i.alt);
+  if (clean(i.alt) && clean(i.alt) !== clean(p.name)) return clean(i.alt);          // the bare name was filled in by the upload form before
   if (clean(i.caption)) return has(i.caption, p.name) ? clean(i.caption) : `${p.name}: ${clean(i.caption)}`;
   const c = i.colourKey ? names[i.colourKey] || i.colourKey : "", what = [p.name, i.sizeLabel && i.sizeLabel !== "One size" ? i.sizeLabel : ""].filter(Boolean).join(" ");
   return c && !has(p.name, c) ? `${what} in ${c.toLowerCase()}` : what;
+}
+
+/* what is missing for a good search result (only real gaps), and phrases from the product's own data */
+export function seoTips(p, names = {}, all = []) {
+  const problems = [], title = seoTitle(p, names), desc = seoDescription(p, names), others = all.filter(x => x.id !== p.id);
+  if (!clean(p.name)) return { problems: ["Give the product a name."], phrases: [] };
+  if (!clean(p.short)) problems.push("Add a short description: it starts the text in search results.");
+  if (clean(p.description).length < 80) problems.push("The full description is missing or very short. Say what it is made of and what it is used for.");
+  if (!p.images?.length) problems.push("Add at least one photo.");
+  if (!clean(p.material)) problems.push("Add the material.");
+  if (title.length > 65) problems.push("The search title is long and may be cut off. Up to 60 characters is best.");
+  const t = others.find(x => seoTitle(x, names) === title), d = others.find(x => seoDescription(x, names) === desc);
+  if (t) problems.push(`“${t.name}” has the same search title. Each product needs its own.`);
+  if (d && d !== t) problems.push(`“${d.name}” has the same search description. Each product needs its own.`);
+  const n = clean(p.name).toLowerCase(), size = p.sizes?.map(s => s.label.match(/^(\d+(?:\.\d+)?)\s*["″]$/)?.[1]).filter(Boolean) || [];
+  const said = [title, desc, p.short, p.description].join(" ").toLowerCase();
+  const phrases = [...new Set([...colourNames({ ...p, colours: p.colours || [] }, names).slice(0, 3).filter(c => !has(n, c)).map(c => `${c.toLowerCase()} ${n}`), ...size.slice(0, 3).map(s => `${s} inch ${n}`), p.material && !has(n, p.material) ? `${clean(p.material).toLowerCase()} ${n}` : ""].filter(Boolean))];
+  return { problems, phrases: phrases.map(text => ({ text, used: text.split(" ").every(w => said.includes(w)) })) };
 }
 
 /* the pages that are always there: title and description */
