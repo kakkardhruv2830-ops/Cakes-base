@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { applyPriceList } from "./apply-price-list-2026-12-26.js";
 
 const db = new PrismaClient();
 const src = JSON.parse(readFileSync(new URL("../prisma/catalogue-live.json", import.meta.url), "utf8"));
@@ -18,6 +19,9 @@ try {
     }, { timeout: 120e3, maxWait: 20e3 });
     console.log(`catalogue loaded: ${src.products.length} products`);
   }
+  /* the owner's price list of 26 Dec 2026, once per database; a problem here must not stop the shop from starting */
+  try { const r = await applyPriceList(db); if (r) console.log(`price list of 26 Dec 2026: ${r.length} price steps changed`); }
+  catch (e) { console.error("price list of 26 Dec 2026 NOT applied:", e.message); }
   if (!(await db.user.findFirst({ where: { role: "OWNER" } }))) {
     const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase(), pw = process.env.ADMIN_PASSWORD || "";
     if (!email || pw.length < 12) console.warn("No admin created: set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters).");
