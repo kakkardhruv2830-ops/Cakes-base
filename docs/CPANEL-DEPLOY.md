@@ -74,6 +74,10 @@ Needs outside access to the Render database for a short time (the owner opens it
     npm run mysql:copy              (copies into an empty MySQL database and compares every row)
     npm run mysql:copy -- --check   (compares again, writes nothing)
 
+After the copy is IDENTICAL, make sure the owner's prices of 26 Dec 2026 are in (safe to repeat; it changes nothing if they already are):
+
+    node --env-file=.env scripts/apply-price-list-2026-12-26.js
+
 `SOURCE_DATABASE_URL` is the PostgreSQL address, `DATABASE_URL` the MySQL one. Continue only if it says **IDENTICAL**; the report is in `backend/migration-reports/`. Uploaded photos and artwork are files: copy them into `DATA_DIR` separately. The report counts the missing ones.
 
 ## 8. Go live (only with the owner's approval)
