@@ -47,7 +47,7 @@ it("text is sent compressed; hashed files are kept for a year, pages and private
   assert.equal((await site.get("/static/none.js")).status, 404);
 });
 it("the busiest questions use an index instead of reading the whole table", async () => {
-  const uid = users[0].id, ask = async sql => { const r = await db.$queryRawUnsafe("EXPLAIN " + sql); assert.ok(r[0].key, `${sql} → no index`); return r[0]; };
+  const uid = users[0].id, ask = async sql => { const r = await db.$queryRawUnsafe("EXPLAIN " + sql); const key = r[0].key ?? r[0].f6; /* MySQL 9 names the columns f0…f11 through Prisma; the 7th is "key" */ assert.ok(key, `${sql} → no index`); return r[0]; };
   await ask(`SELECT * FROM \`Order\` WHERE userId = ${uid} ORDER BY placedAt DESC`);
   for (const [t, keys] of Object.entries({ Order: ["userId,placedAt", "status,placedAt", "paymentStatus,placedAt"], Payment: ["status,paidAt"], Invoice: ["issuedAt"], EmailLog: ["status,id", "createdAt"], User: ["role,createdAt"], Session: ["expiresAt"],
     OtpChallenge: ["createdAt"], CheckoutSession: ["stage,expiresAt"], PaymentSession: ["status,expiresAt"], InventoryTransaction: ["variantId,createdAt", "orderId,reason"], Product: ["status,sortOrder"] })) {

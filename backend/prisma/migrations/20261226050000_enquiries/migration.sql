@@ -4,7 +4,7 @@ CREATE TABLE `Enquiry` (
     `name` VARCHAR(191) NOT NULL,
     `phone` VARCHAR(191) NOT NULL,
     `product` VARCHAR(255) NOT NULL DEFAULT '',
-    `message` TEXT NOT NULL DEFAULT '',
+    `message` TEXT NOT NULL DEFAULT (''),
     `source` VARCHAR(191) NOT NULL,
     `status` VARCHAR(191) NOT NULL DEFAULT 'OPEN',
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
