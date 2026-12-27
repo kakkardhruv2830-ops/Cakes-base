@@ -8,8 +8,8 @@ import { ArrowR, AwardIco, CartIco, Heart, InfoIco, Layers, LeafLine, LockIco, S
 
 /* Quantity rules the admin set for a product and size: steps (fixed piece counts), or min / max /
    increment, plus the stock left when the owner tracks it. The server checks all of these again. */
-export function qtyRules(p, size, colour) {
-  const steps = tiersOf(p, size);
+export function qtyRules(p, size, colour, custom) {
+  const steps = tiersOf(p, size, custom);
   const stock = p.stock?.[`${size}|${colour}`];
   const max = Math.min(p.maxQty || 100000, stock ?? Infinity);
   return { steps, min: steps ? steps[0] : p.minQty || 1, inc: p.inc || 1, max, stock };
@@ -50,7 +50,7 @@ function CartPage() {
   }, [quote]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setQty = (i, v, why) => {
-    const c = cart[i], p = byId(c.id), r = qtyRules(p, c.size, c.colour), n = snapQty(r, v);
+    const c = cart[i], p = byId(c.id), r = qtyRules(p, c.size, c.colour, c.custom), n = snapQty(r, v);
     if (+v < r.min) toast(`The minimum for ${p.name}${spSize(c.size)} is ${pcs(r.min)}.`, "Minimum quantity", "err");
     else if (+v > r.max) toast(r.stock != null && r.stock < (p.maxQty || Infinity) ? `Only ${pcs(r.stock)} of ${p.name}${spSize(c.size)} in stock.` : `The most you can order online is ${pcs(r.max)}.`, r.stock != null ? "Insufficient stock" : "Maximum quantity", "err");
     if (n === c.packs) return;
@@ -58,7 +58,7 @@ function CartPage() {
     if (why !== "silent") toast(`${p.name}${dotSize(c.size)}: ${pcs(n)}`, "Quantity updated");
   };
   const step = (i, d) => {
-    const c = cart[i], r = qtyRules(byId(c.id), c.size, c.colour);
+    const c = cart[i], r = qtyRules(byId(c.id), c.size, c.colour, c.custom);
     if (r.steps) { const k = r.steps.indexOf(c.packs) + d; if (k >= 0 && k < r.steps.length) setQty(i, r.steps[k]); else setQty(i, d < 0 ? r.min - 1 : r.max + 1); return; }
     setQty(i, c.packs + d * r.inc);
   };
@@ -105,7 +105,7 @@ function CartPage() {
         <div className="cx-main">
           <ul className="cx-list" aria-label="Products in your cart">
             {cart.map((c, i) => {
-              const p = byId(c.id), l = lines[i], r = qtyRules(p, c.size, c.colour), saved = wish.includes(c.id);
+              const p = byId(c.id), l = lines[i], r = qtyRules(p, c.size, c.colour, c.custom), saved = wish.includes(c.id);
               /* "In Stock" only where the owner tracks the stock; otherwise the product is simply on sale */
               const out = r.stock != null && r.stock < c.packs;
               const last = r.steps ? r.steps.filter(x => x <= r.max).pop() : r.max;

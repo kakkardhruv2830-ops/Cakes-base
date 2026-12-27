@@ -15,7 +15,7 @@ import "@fontsource/libre-baskerville/400.css"; import "@fontsource/libre-basker
 import "@fontsource/bodoni-moda/400.css"; import "@fontsource/bodoni-moda/700.css";
 import "../design.css";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { byId, COLOURS, fixQty, gstText, inclText, inr, isReal, LOC, src, startQty } from "../data.js";
+import { byId, COLOURS, fixQty, gstText, inclText, inr, isReal, LOC, src } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { useLoc, useStore } from "../store.jsx";
 import { api, apiUrl } from "../api.js";
@@ -90,7 +90,6 @@ function Designer({ p, cfg, prod, onReset }) {
   const [colour, setColour] = useState(colours.includes(saved.colour) ? saved.colour : colours.includes("white") ? "white" : colours[0]);
   const sizes = prod.sizes.map(s => s[0]);
   const [size, setSize] = useState(sizes.includes(saved.size) ? saved.size : sizes[0]);
-  const [qty, setQty] = useState(() => (saved.qty ? fixQty(p, saved.qty, sizes.includes(saved.size) ? saved.size : sizes[0]) : startQty(p)));
   const [method, setMethod] = useState(saved.method === "TEXT" ? "TEXT" : "LOGO");
   const [art, setArt] = useState(saved.art || null);               /* uploaded artwork as the server returned it */
   const [localUrl, setLocalUrl] = useState("");                     /* the customer's own file, for raster formats */
@@ -107,7 +106,7 @@ function Designer({ p, cfg, prod, onReset }) {
   const inks = cfg.inks[colour] || ["BLACK"];
   const ink = colour === "white" ? whiteInk : inks[0];
   const pl = prod.places[colour]?.[size];
-  const nq = fixQty(p, qty, size);
+  const nq = fixQty(p, 0, size, true);                              /* printed boards: one quantity (owner, 26 Dec 2026) */
 
   /* keep the design while the customer browses */
   useEffect(() => { keep({ colour, size, qty: nq, method, art, ...t, whiteInk }); }, [colour, size, nq, method, art, t, whiteInk]);
@@ -123,7 +122,7 @@ function Designer({ p, cfg, prod, onReset }) {
     return () => { live = false; clearTimeout(id); };
   }, [method, t, pl]);
 
-  /* the price for printed boards (the tier's logo-order price, else the base price), with delivery */
+  /* the price for printed boards (worked out by the server), with delivery */
   const [price, setPrice] = useState(null);
   useEffect(() => {
     let live = true; setPrice(null);
@@ -285,12 +284,12 @@ function Designer({ p, cfg, prod, onReset }) {
           </fieldset>
 
           <fieldset className="cz-sec"><legend><b>3</b> Quantity</legend>
-            <div className="cz-qty"><div><span className="cz-l">{qtyLabel(p)}</span><QtyPick p={p} id="czQ" value={nq} onChange={setQty} size={size} /></div>
+            <div className="cz-qty"><div><span className="cz-l">{qtyLabel(p)}</span><QtyPick p={p} id="czQ" value={nq} onChange={() => {}} size={size} custom /></div>
               <div className="cz-tot"><small>{priceOk ? (isReal(p) ? inclText(p, price.delivery) || "Total" : <span className="sample">SAMPLE</span>) : "Total"}</small><b>{total}{priceOk && gstText(p) && <small className="inc"> {gstText(p)}</small>}</b></div></div>
             {price?.error && <p className="cz-err" role="status">{price.error}</p>}
             {priceOk && price.delivery === "quote" && <p className="cz-hint">Delivery quoted separately for your area.</p>}
             {!LOC && <p className="cz-hint">Set your delivery pincode to see prices with free delivery.</p>}
-            <BulkCall p={p} size={size} />
+            <BulkCall p={p} size={size} custom />
           </fieldset>
 
           {/* ---------- summary + confirmation ---------- */}

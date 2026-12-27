@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CATS, COLOURS, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
 import { ProductCard } from "../components/ProductCard.jsx";
-import { MailNote } from "../components/Chrome.jsx";
+import { EnquiryNote, useEnquiry } from "../components/EnquiryNote.jsx";
 import { Search } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 
@@ -57,16 +57,10 @@ export function About({ on }) {
 }
 
 export function Contact({ on }) {
-  const { toast, quoteMsg, setQuoteMsg } = useStore();
+  const { quoteMsg, setQuoteMsg } = useStore();
   const [f, setF] = useState({ n: "", p: "", c: "" });
-  const [ok, setOk] = useState(null);
-  const nRef = useRef(null), pRef = useRef(null);
-  const submit = e => {
-    e.preventDefault();
-    const n = f.n.trim(), ph = f.p.trim();
-    if (!n || !ph) { toast("Please add your name and phone number."); (n ? pRef : nRef).current.focus(); return; }
-    setOk({ subj: "Quote request — " + n, body: `Name: ${n}\nPhone: ${ph}\nProduct: ${f.c || "Any"}\n\n${quoteMsg}` });
-  };
+  const { st, send, nRef, pRef } = useEnquiry("CONTACT", () => { setF({ n: "", p: "", c: "" }); setQuoteMsg(""); });
+  const submit = e => { e.preventDefault(); send({ name: f.n, phone: f.p, product: f.c, message: quoteMsg }); };
   const fld = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) });
   return (
     <section className={on ? "on" : undefined} id="v-contact" aria-label="Contact"><div className="page wrap">
@@ -83,8 +77,8 @@ export function Contact({ on }) {
           <label htmlFor="qc">Product</label>
           <select id="qc" {...fld("c")}><option value="">Any product</option>{P.map(p => <option key={p.id}>{p.name}</option>)}</select>
           <label htmlFor="qm">Message</label><textarea id="qm" placeholder="Sizes, colours, quantity, logo printing…" value={quoteMsg} onChange={e => setQuoteMsg(e.target.value)} />
-          <button className="btn btn-p" type="submit">Prepare enquiry</button>
-          <p className="ok" role="status" style={ok ? { display: "block" } : undefined}>{ok && <MailNote {...ok} />}</p>
+          <button className="btn btn-p" type="submit" disabled={st?.busy}>{st?.busy ? "Sending…" : "Send enquiry"}</button>
+          <EnquiryNote st={st} />
         </form>
       </div>
     </div></section>

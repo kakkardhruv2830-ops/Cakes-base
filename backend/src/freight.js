@@ -10,6 +10,7 @@
 import { shippingSettings } from "./settings.js";
 import { ZONES } from "./zones.js";
 import { zoneForAddress } from "./pincode.js";
+import { tierFor } from "./catalog.js";
 
 /* q: a quote from quoteItems (lines still carry _p); addr: an address {pincode, state, city}, or {zone} when
    the zone is already known (the pincode the customer gave on the website), or null */
@@ -35,7 +36,7 @@ async function zoneFreight(q, addr) {
   const zone = ZONES[addr?.zone] ? addr.zone : addr?.state ? await zoneForAddress(addr) : null;
   if (!zone) return { ok: true, pending: true, paise: 0, label: "Calculated after address selection", mode: "ZONE" };
   const { name } = ZONES[zone];
-  const perLine = q.lines.map(l => l.error ? 0 : lineFreight(l._p, l.size, l.qty, zone));
+  const perLine = q.lines.map(l => l.error ? 0 : lineFreight(l._p, l.size, l.qty, zone, l.custom));
   if (perLine.some(x => x == null)) return { ok: true, pending: true, paise: 0, label: "To be confirmed", mode: "ZONE", zone, zoneName: name };
   return { ok: true, pending: false, paise: perLine.reduce((a, b) => a + b, 0), perLine, label: `Freight · ${name}`, mode: "ZONE", zone, zoneName: name };
 }
@@ -50,8 +51,8 @@ export function roundOffOf(o) {
 }
 
 /* freight in paise for one product line in a zone, or null when the price list has no add-on for it */
-export function lineFreight(p, size, qty, zone) {
-  const t = p?.priceMode === "TIERED" ? p.tiers.find(x => x.sizeLabel === size && x.qty === qty) : null;
+export function lineFreight(p, size, qty, zone, custom = false) {
+  const t = p?.priceMode === "TIERED" ? tierFor(p, size, qty, custom) : null;
   const rate = t?.[ZONES[zone]?.field];
   return rate == null ? null : rate * qty;
 }

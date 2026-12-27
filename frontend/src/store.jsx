@@ -24,7 +24,7 @@ export const lineKey = c => [c.id, c.size, c.colour, !!c.custom, c.custom ? c.cu
 const fromServer = items => items.map(i => ({ id: i.id, size: i.size, colour: i.colour, packs: i.qty, ...(i.custom ? { custom: true, ...(i.customId ? { customId: i.customId } : {}) } : {}) })).filter(valid);
 
 export function StoreProvider({ children }) {
-  const [cart, setCart] = useState(() => load("sb-cart", valid).map(c => ({ ...c, packs: fixQty(byId(c.id), c.packs, c.size) })));
+  const [cart, setCart] = useState(() => load("sb-cart", valid).map(c => ({ ...c, packs: fixQty(byId(c.id), c.packs, c.size, c.custom) })));
   const [wish, setWish] = useState(() => load("sb-wish", byId));
   const [user, setUser] = useState(null);
   const userRef = useRef(null); userRef.current = user;
@@ -63,7 +63,7 @@ export function StoreProvider({ children }) {
         api("cart/merge", { method: "POST", body: { items: toServer(load("sb-cart", valid)) } }),
         api("wishlist/merge", { method: "POST", body: { ids: load("sb-wish", byId) } }),
       ]);
-      setCart(fromServer(c.items).map(x => ({ ...x, packs: fixQty(byId(x.id), x.packs, x.size) })));
+      setCart(fromServer(c.items).map(x => ({ ...x, packs: fixQty(byId(x.id), x.packs, x.size, x.custom) })));
       setWish(w.ids.filter(byId));
     } catch { /* keep the local copies */ }
     synced.current = true;
@@ -146,7 +146,7 @@ export function StoreProvider({ children }) {
 
   /* after an order: the server removed the bought lines, so take its copy (never push the old one back) */
   const reloadCart = useCallback(async () => {
-    try { const r = await api("cart"); setCart(fromServer(r.items).map(x => ({ ...x, packs: fixQty(byId(x.id), x.packs, x.size) }))); } catch { /* keep */ }
+    try { const r = await api("cart"); setCart(fromServer(r.items).map(x => ({ ...x, packs: fixQty(byId(x.id), x.packs, x.size, x.custom) }))); } catch { /* keep */ }
   }, []);
 
   /* Buy now: one product straight to checkout, the cart untouched. Kept for this tab through login. */

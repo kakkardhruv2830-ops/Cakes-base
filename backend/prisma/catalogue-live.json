@@ -3443,6 +3443,15 @@
      "freightNorthPaise": 220,
      "freightRestPaise": 300,
      "logoPricePaise": null
+    },
+    {
+     "sizeLabel": "1250 ml",
+     "qty": 300,
+     "unitPricePaise": 1225,
+     "freightNcrPaise": 100,
+     "freightNorthPaise": 175,
+     "freightRestPaise": 300,
+     "logoPricePaise": null
     }
    ],
    "category": "paper-containers"

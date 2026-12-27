@@ -317,11 +317,11 @@ function Variants({ f, set, inp, errs, colours, variantRows, setVar }) {
           </table></div>
           {f.logoPrint && <>
             <h4 style={{ margin: "22px 0 6px", fontSize: 15 }}>Price for logo / text printed orders</h4>
-            <p className="ad-muted" style={{ fontSize: 13.5, marginBottom: 10 }}>₹ per piece when the customer adds a logo or custom text. Leave a cell blank to charge the normal price above. Freight is added the same way.</p>
+            <p className="ad-muted" style={{ fontSize: 13.5, marginBottom: 10 }}>Logo and text orders are sold in 1,000 pieces only. Leave a cell blank to charge the price of the size’s largest quantity above + ₹1 per piece, or type your own ₹ per piece. Freight is the largest quantity’s.</p>
             <div className="ad-tblw"><table className="ad-tbl ad-vtbl">
-              <thead><tr><th>Size</th>{allQ.map(q => <th key={q} className="num">{num(q)} pcs</th>)}</tr></thead>
-              <tbody>{f.sizes.map(s => <tr key={s.label}><td><b>{s.label}</b></td>{allQ.map(q => { const priced = tierVal(s.label, q) !== ""; return <td key={q}><input type="number" min="0" step="0.01" inputMode="decimal" disabled={!priced}
-                aria-label={`Logo-print price for ${s.label} at ${q} pcs, ₹ per piece`} placeholder={priced ? tierVal(s.label, q) : "—"} value={priced ? logoVal(s.label, q) : ""} onChange={e => setLogo(s.label, q, e.target.value)} /></td>; })}</tr>)}</tbody>
+              <thead><tr><th>Size</th><th className="num">1,000 pcs</th></tr></thead>
+              <tbody>{f.sizes.map(s => { const q = allQ.filter(x => tierVal(s.label, x) !== "").pop(), priced = q != null; return <tr key={s.label}><td><b>{s.label}</b></td><td><input type="number" min="0" step="0.01" inputMode="decimal" disabled={!priced}
+                aria-label={`Logo-print price for ${s.label}, 1,000 pcs, ₹ per piece`} placeholder={priced ? String(Math.round(+tierVal(s.label, q) * 100 + 100) / 100) : "—"} value={priced ? logoVal(s.label, q) : ""} onChange={e => setLogo(s.label, q, e.target.value)} /></td></tr>; })}</tbody>
             </table></div>
           </>}
         </>}

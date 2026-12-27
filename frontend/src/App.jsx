@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { byId } from "./data.js";
 import { BackBar, BuyBar, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
 import { AddressManager } from "./components/Address.jsx";
@@ -15,6 +15,7 @@ import { Products, About, Contact } from "./pages/Simple.jsx";
 import { ProductView } from "./pages/Product.jsx";
 import { DesignView } from "./pages/Design.jsx";
 import { LEGAL, LegalView, legalId } from "./pages/Legal.jsx";
+import { byBrowserBack } from "./nav.js";
 import { useHash, useStore } from "./store.jsx";
 
 const HOME_TITLE = "Papyron — Cake bases, drum boards & paper containers";
@@ -26,6 +27,8 @@ export default function App() {
   const { setCartOpen, setMenuOpen, setAddrOpen } = useStore();
   const navKey = { product: "products", design: "products", signup: "login" }[v] || v;
 
+  const lastV = useRef(v);
+
   const track = v === "account" && b === "orders" && d === "track";
   /* no footer on these pages (owner, Dec 2026): sign-in, cart, order confirmed, my orders (list, details, track) */
   const noFooter = v === "login" || v === "signup" || v === "cart" || (v === "checkout" && b === "confirmation") || (v === "account" && b === "orders");
@@ -36,11 +39,14 @@ export default function App() {
       : `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" })[v]} — Papyron`;
     document.body.classList.toggle("has-buybar", v === "product");
     setCartOpen(false); setMenuOpen(false); setAddrOpen(false);
-    const sec = b === "kraft" ? "containers" : b;   /* old #/s/kraft links land on the combined showcase */
-    const target = a === "s" && sec ? document.getElementById("s-" + sec) : null;
+    const fromProduct = lastV.current === "product"; lastV.current = v;
+    /* the phone's or browser's own Back from a product to the home page also lands on the products section */
+    const sec = !a && fromProduct && byBrowserBack() ? "shop" : a !== "s" ? "" : b === "kraft" ? "containers" : b;   /* old #/s/kraft links land on the combined showcase */
+    const target = sec ? document.getElementById("s-" + sec) : null;
     if (target) {
       target.querySelectorAll("[data-rv]").forEach(el => el.classList.add("in"));
-      requestAnimationFrame(() => { if (sec === "containers" && CINE.on) CINE.toEnd(); else target.scrollIntoView({ block: "start", behavior: "smooth" }); });
+      if (fromProduct && sec === "shop") target.scrollIntoView({ block: "start", behavior: "instant" });   /* Back from a product: straight there, no run through the hero */
+      else requestAnimationFrame(() => { if (sec === "containers" && CINE.on) CINE.toEnd(); else target.scrollIntoView({ block: "start", behavior: "smooth" }); });
     } else scrollTo({ top: 0, behavior: "smooth" });
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 

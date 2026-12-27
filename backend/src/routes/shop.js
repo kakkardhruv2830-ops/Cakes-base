@@ -10,6 +10,7 @@ import { checkOtp, requestOtp } from "../otp.js";
 import { smtpConfigured } from "../mail.js";
 import { orderView, placeOrder, changeStatus } from "../orders.js";
 import { createSupport, ISSUES, supportView } from "../support.js";
+import { createEnquiry } from "../enquiries.js";
 import { invoiceLinkOk, invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
 import { freightFor, lineFreight, roundTotal, withFreight } from "../freight.js";
@@ -41,7 +42,7 @@ shop.get("/price", h(async (req, res) => {
     const l = priceLine(p, String(req.query.size || ""), String(req.query.colour || (p?.mixedColours ? "mixed" : p?.colours[0]?.colourKey) || ""), Number(req.query.qty), req.query.custom === "1");
     /* with the customer's delivery zone (from their pincode) the price includes delivery (owner, 21 Dec 2026) */
     const zone = String(req.query.zone || ""), byZone = ZONES[zone] && (await shippingSettings()).mode === "ZONE";
-    const f = byZone ? lineFreight(p, l.variant.sizeLabel, l.qty, zone) : null;
+    const f = byZone ? lineFreight(p, l.variant.sizeLabel, l.qty, zone, req.query.custom === "1") : null;
     const total = l.lineTotalPaise + (f || 0);
     res.json({ unit: Math.round(total / l.qty) / 100, total: total / 100, sample: p.priceIsSample, gstIncl: p.pricesIncludeGst,
       delivery: !byZone ? undefined : f == null ? "quote" : "incl" });
@@ -291,6 +292,15 @@ shop.get("/orders/:number", requireCustomer, h(async (req, res) => {
   const o = await myOrder(req);
   const mail = await db.emailLog.findFirst({ where: { orderId: o.id, kind: "order_confirmed" }, orderBy: { id: "desc" }, select: { status: true, to: true, createdAt: true } });
   res.json({ order: { ...orderView(o), confirmationEmail: mail ? { status: mail.status, to: mail.to, at: mail.createdAt } : null } });
+}));
+/* bulk enquiry forms (footer, Contact page): open to visitors without an account */
+const enquiryLimit = rateLimit({ windowMs: 15 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many enquiries from this connection. Please try again in a few minutes." } });
+shop.post("/enquiries", enquiryLimit, h(async (req, res) => {
+  const b = parse(z.object({ name: z.string().trim().min(1, "Please enter your name.").max(100),
+    phone: z.string().trim().max(25).refine(v => /^\+?[\d\s()-]+$/.test(v) && /^\d{10,14}$/.test(v.replace(/\D/g, "")), "Please enter a valid phone number."),
+    product: z.string().trim().max(200).default(""), message: z.string().trim().max(2000).default(""), source: z.enum(["FOOTER", "CONTACT"]) }), req.body);
+  await createEnquiry(b);
+  res.status(201).json({ ok: true });
 }));
 /* Contact Support on an order: the customer's own requests, and a new one */
 shop.get("/orders/:number/support", requireCustomer, h(async (req, res) => {

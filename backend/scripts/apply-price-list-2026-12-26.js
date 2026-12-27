@@ -2,7 +2,7 @@
 // piece for each zone. Runs from load-catalogue.js at every start of the online shop, but changes prices only once per
 // database (setting DONE, which also keeps the old prices), so later price changes made in admin are never undone.
 // Not in the sheet, answered by the owner on 26 Dec 2026: 10" to Delhi NCR = 3 / 3 / 2.3 (same as 9"), and
-// 1250 ml kraft containers are no longer sold in 300 pcs.
+// 1250 ml kraft containers were taken off 300 pcs; later the same day the owner brought 300 pcs back (addKraft300 below).
 // By hand: node --env-file=.env scripts/apply-price-list-2026-12-26.js
 import { pathToFileURL } from "node:url";
 import { PrismaClient } from "@prisma/client";
@@ -41,7 +41,7 @@ export const PLAN = {
   },
   "kraft-paper-container": {
     "750 ml": [[50, 11, 1.2, 2.2, 3], [100, 11, 1.2, 2.2, 3], [450, 10.8, 0.75, 1.5, 2]],
-    "1250 ml": [[50, 12.5, 1.2, 2.2, 3], [100, 12.5, 1.2, 2.2, 3]],
+    "1250 ml": [[50, 12.5, 1.2, 2.2, 3], [100, 12.5, 1.2, 2.2, 3], [300, 12.25, 1, 1.75, 3]],
   },
 };
 export const tierData = ([, base, ncr, north, rest]) => ({ unitPricePaise: P(base), freightNcrPaise: P(ncr), freightNorthPaise: P(north), freightRestPaise: P(rest) });
@@ -70,8 +70,25 @@ export async function applyPriceList(db) {
   }, { timeout: 60e3, maxWait: 20e3 });
 }
 
+/* 1250 ml kraft containers in 300 pcs again (owner, 26 Dec 2026), for shops that already had the price list applied.
+   Once per database; a 300 pcs price already set in admin is left alone. */
+export const DONE_KRAFT = "kraft-1250-300-2026-12-26";
+export async function addKraft300(db) {
+  return db.$transaction(async tx => {
+    if (await tx.setting.findUnique({ where: { key: DONE_KRAFT } })) return null;
+    const slug = "kraft-paper-container", size = "1250 ml", row = PLAN[slug][size].find(r => r[0] === 300);
+    const p = await tx.product.findUnique({ where: { slug }, include: { sizes: true, tiers: true } });
+    if (!p?.sizes.some(s => s.label === size)) throw new Error(`not in the shop: ${slug} ${size}`);
+    const had = p.tiers.some(t => t.sizeLabel === size && t.qty === 300);
+    if (!had) await tx.priceTier.create({ data: { productId: p.id, sizeLabel: size, qty: 300, ...tierData(row) } });
+    await tx.setting.create({ data: { key: DONE_KRAFT, value: JSON.stringify({ at: new Date().toISOString(), had }) } });
+    return !had;
+  }, { timeout: 60e3, maxWait: 20e3 });
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const db = new PrismaClient();
-  try { const r = await applyPriceList(db); console.log(r ? `${r.length} price steps changed:\n${r.join("\n")}` : "already applied to this database; nothing changed"); }
+  try { const r = await applyPriceList(db); console.log(r ? `${r.length} price steps changed:\n${r.join("\n")}` : "already applied to this database; nothing changed");
+    console.log("1250 ml kraft, 300 pcs:", await addKraft300(db) ? "added" : "already there; nothing changed"); }
   finally { await db.$disconnect(); }
 }

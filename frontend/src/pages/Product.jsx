@@ -62,6 +62,14 @@ function ZoomImg({ src, alt, fill, scale }) {
 }
 
 
+/* Bulk Orders on a product: down to the enquiry form in the footer, without leaving the product (owner, 26 Dec 2026).
+   The first field gets the cursor on computers only, so a phone's keyboard doesn't cover the form. */
+const toBulkForm = () => {
+  const f = document.getElementById("bform");
+  f.closest(".ft-q").scrollIntoView({ block: "start", behavior: REDUCE() ? "auto" : "smooth" });
+  if (matchMedia("(hover:hover) and (pointer:fine)").matches) f.querySelector("input").focus({ preventScroll: true });
+};
+
 /* product detail — sizes sit in one swipeable row on phones and tablets, a grid of four on desktop */
 export function Product({ p }) {
   const { addToCart, setBuybar, buyNow: buyOne } = useStore();
@@ -160,7 +168,7 @@ export function Product({ p }) {
             {off && <p className="pp-off" role="status"><b>Unavailable</b> {p.available === false ? "This product can't be ordered online right now." : `${hasSize(st.size) ? st.size : p.name}${p.mixed ? "" : " in " + COLOURS[st.colour].n.toLowerCase()} can't be ordered online right now — try another ${!hasSize(st.size) ? "colour" : p.mixed ? "size" : "size or colour"}.`} Call <a href={TEL}>{PHONE}</a> to ask.</p>}
             <div className="pp-ctas"><button className="btn btn-p" type="button" onClick={add} disabled={off}><Bag />{off ? "Unavailable" : "Add to cart"}</button>
               <button className="btn btn-n pp-buynow" type="button" onClick={buyNow} disabled={off}>Buy now</button>
-              {p.logo ? <a className="btn btn-o" href={`#/design/${p.id}`}><Pen />Customize with logo</a> : <a className="btn btn-o" href="#/contact">Bulk Orders</a>}</div>
+              {p.logo ? <a className="btn btn-o" href={`#/design/${p.id}`}><Pen />Customize with logo</a> : <button className="btn btn-o" type="button" onClick={toBulkForm}>Bulk Orders</button>}</div>
           </div>
           <div className="pp-trust">{trust.map(([ic, [t, d]]) => <div key={t}><span>{ic}</span><p><b>{t}</b>{d}</p></div>)}</div>
           <div className="pp-tabs">

@@ -431,6 +431,24 @@ model SupportRequest {
   @@index([orderId])
 }
 
+/**
+ * a bulk enquiry from the website's footer form or Contact page (no account needed)
+ */
+model Enquiry {
+  id         Int       @id @default(autoincrement())
+  name       String
+  phone      String
+  product    String    @default("")
+  message    String    @default("")
+  source     String // FOOTER | CONTACT
+  status     String    @default("OPEN") // OPEN | DONE
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  @@index([status])
+  @@index([phone, createdAt])
+}
+
 model OrderNote {
   id        Int      @id @default(autoincrement())
   orderId   Int

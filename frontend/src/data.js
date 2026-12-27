@@ -62,13 +62,14 @@ export const isReal=p=>!p.sample;
 export const inclText=(p,delivery)=>delivery==="incl"?"Free delivery":"";
 /* small text right beside the price (owner, 24 Dec 2026): ₹4,000 (Incl. GST) */
 export const gstText=p=>isReal(p)&&p.gstIncl?"(Incl. GST)":"";
-/* quantity steps for a product and size (null = free piece count, min p.minQty) */
-export const tiersOf=(p,size)=>{const s=p.steps||{};return s[size]??s[defOf(p).size]??null};
+/* quantity steps for a product and size (null = free piece count, min p.minQty); logo / text printed boards come in
+   one quantity only (p.logoQty, owner, 26 Dec 2026) */
+export const tiersOf=(p,size,custom)=>{if(custom&&p.logoQty)return[p.logoQty];const s=p.steps||{};return s[size]??s[defOf(p).size]??null};
 export const unitOf=(p,n=2)=>n===1?"piece":"pieces";
 export const minOf=p=>p.minQty||2;
 export const startQty=(p,size)=>{const t=tiersOf(p,size??defOf(p).size);return t&&t.length?t[0]:minOf(p)};
 /* a valid quantity: an exact step, else the biggest step below it, else the first step */
-export const fixQty=(p,v,size)=>{const t=tiersOf(p,size);if(!t||!t.length)return Math.max(minOf(p),Math.min(100000,Math.round(+v)||minOf(p)));v=+v||0;return t.includes(v)?v:(t.filter(x=>x<=v).pop()||t[0])};
+export const fixQty=(p,v,size,custom)=>{const t=tiersOf(p,size,custom);if(!t||!t.length)return Math.max(minOf(p),Math.min(100000,Math.round(+v)||minOf(p)));v=+v||0;return t.includes(v)?v:(t.filter(x=>x<=v).pop()||t[0])};
 /* the customer's delivery location (asked on the first visit; owner, 21 Dec 2026): {pin, place, state, zone, zoneName}.
    Prices then include delivery to that zone (server: /api/price?zone=). Kept in localStorage. */
 export let LOC=(()=>{try{const v=JSON.parse(localStorage.getItem("sb-loc")||"null");return v&&v.zone?v:null}catch{return null}})();
