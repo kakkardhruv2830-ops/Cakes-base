@@ -20,7 +20,7 @@ const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { retur
   const q = new URLSearchParams(location.search), ck = q.get("ck");
   if (ck && /^[\w-]{6,60}$/.test(ck)) { ss.set(CK, ck); q.delete("ck"); history.replaceState(history.state, "", location.pathname + (q.size ? `?${q}` : "") + location.hash); }
 }
-/* Cashfree.js opens Cashfree's own payment page; loaded only when the customer presses Pay */
+/* Cashfree.js draws the UPI QR on our payment page and can open Cashfree's own page; loaded only on the payment step */
 let cfLoad = null;
 const loadCashfree = () => (cfLoad ||= new Promise((ok, no) => {
   if (window.Cashfree) return ok(window.Cashfree);
@@ -227,16 +227,53 @@ const PAY_TXT = {
 };
 /* paid on the provider's own page */
 const PAGE_TXT = {
-  PENDING: ["Payment not received yet", "Already paid? Stay here: this page confirms your order by itself, usually within a few seconds."],
+  PENDING: ["Waiting for payment…", "Already paid? Stay here: this page confirms your order by itself, usually within a few seconds."],
   EXPIRED: ["The time to pay ran out", "No order was placed. Start the payment again to continue."],
   CANCELLED: ["Payment cancelled", "No order was placed. Start the payment again to continue."],
 };
+/* Cashfree's own QR component (upiQr): a dynamic UPI QR for exactly this payment, drawn by Cashfree inside our page.
+   It needs no S2S permission, only the website whitelisted at Cashfree. It never confirms anything: the order is
+   placed only when the server has verified the payment (webhook or status check), which the page asks for every 3 s. */
+function CashfreeQr({ page, onState }) {
+  const box = useRef(null), tell = useRef(onState);
+  tell.current = onState;
+  useEffect(() => {
+    let off = false, qr = null, over = false;
+    const say = s => { if (!off && !over) { over = s === "error"; tell.current(s); } };
+    say("loading");
+    const slow = setTimeout(() => say("error"), 20000);
+    (async () => {
+      try {
+        const Cashfree = await loadCashfree();
+        if (off || !box.current) return;
+        const cf = Cashfree({ mode: page.sandbox ? "sandbox" : "production" });
+        const el = document.createElement("div");      /* Cashfree fills this one; React leaves it alone */
+        box.current.replaceChildren(el);
+        qr = cf.create("upiQr", { values: { size: "216px" } });
+        qr.on("loaderror", () => { clearTimeout(slow); say("error"); });
+        /* sent when Cashfree has made the QR; until then the box only holds a blurred sample or nothing */
+        qr.on("paymentrequested", () => { clearTimeout(slow); say("on"); });
+        let asked = false;
+        qr.on("ready", async () => {
+          if (asked || off) return;
+          asked = true;
+          try { const r = await cf.pay({ paymentMethod: qr, paymentSessionId: page.token, redirect: "if_required" }); if (r?.error) say("error"); }
+          catch { say("error"); }
+        });
+        qr.mount(el);
+      } catch { clearTimeout(slow); say("error"); }
+    })();
+    return () => { off = true; clearTimeout(slow); try { qr?.destroy(); } catch { /* already gone */ } box.current?.replaceChildren(); };
+  }, [page.token, page.sandbox]);
+  return <div className="cf-qr" ref={box} role="img" aria-label="UPI QR code for this payment" />;
+}
 function PaymentStage() {
   const { toast } = useStore();
   const [cv, setCv] = useState(null), [pay, setPay] = useState(null), [cfg, setCfg] = useState(null), [err, setErr] = useState(null), [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [codOn, setCodOn] = useState(false), [codBusy, setCodBusy] = useState(false);
   const said = useRef(""), [opening, setOpening] = useState(false);
+  const [qrSt, setQrSt] = useState("loading"), [qrTry, setQrTry] = useState(0);     /* Cashfree's QR: loading, on, error */
   const id = ss.get(CK);
   useEffect(() => { api("checkout/options").then(r => setCodOn(!!r.methods?.some(m => m.id === "COD"))).catch(() => {}); }, []);
   const placeCod = async () => {
@@ -320,6 +357,7 @@ function PaymentStage() {
 
   if (!cv) return <><Head at={1} back="/checkout/address" /><div className="ck-skel" aria-busy="true"><i /><i /></div></>;
   const left = pay?.expiresAt ? Math.max(0, Math.floor((new Date(pay.expiresAt).getTime() - now) / 1000)) : null;
+  const live = pay?.status === "PENDING" ? pay.page : null;     /* a cancelled or finished payment must not keep a QR that can be scanned */
   const byPage = pay ? !!pay.byPage : cfg !== false;     /* until it is known: no empty QR box */
   const [t1, t2] = (byPage && PAGE_TXT[pay?.status]) || PAY_TXT[pay?.status] || ["", ""];
   const test = cv.provider?.testMode || pay?.testMode;
@@ -336,7 +374,11 @@ function PaymentStage() {
           {noUpi && <div className="form-msg" role="status">The delivery charge for this order will be confirmed by our team, so online payment isn't available yet. You can place the order with Pay on Delivery below.</div>}
           {err && !noUpi && <div className="form-msg err" role="alert">{err.message}{err.data?.freightPending && <> <a href="/#bulk">Send a bulk enquiry</a> or call us.</>}
             {err.data?.lines && <ul>{err.data.lines.filter(l => l.error).map((l, i) => <li key={i}>{l.name || l.id}{spSize(l.size)}: {l.error}</li>)}</ul>}</div>}
-          {!noUpi && <div className={`pay-card${byPage ? " pay-page" : ""}`}>
+          {!noUpi && <div className="pay-card">
+            {byPage && cfg !== false && <div className="pay-qr">
+              {live && qrSt !== "error" ? <><CashfreeQr key={`${live.token}-${qrTry}`} page={live} onState={setQrSt} />{qrSt === "loading" && <span className="qr-wait" role="status"><i className="spin" aria-hidden="true" />Creating your QR…</span>}</>
+                : <QrPlaceholder label={live ? "QR NOT AVAILABLE" : busy || !pay ? "…" : (pay.status === "PAID" || pay.status === "DUPLICATE") ? "PAID" : "QR CLOSED"} seed={pay?.reference || "x"} dim />}
+            </div>}
             {!byPage && <div className="pay-qr">
               {cfg === false ? <QrPlaceholder label="NOT CONFIGURED" /> : pay?.qr && /^(data:image\/|https:)/.test(pay.qr) ? <img src={pay.qr} alt="UPI QR code for this payment" width="220" height="220" />
                 : <QrPlaceholder label={test ? "TEST MODE · NOT PAYABLE" : busy ? "…" : "QR UNAVAILABLE"} seed={pay?.reference || "x"} dim={pay && pay.status !== "PENDING"} />}
@@ -346,8 +388,8 @@ function PaymentStage() {
                 <h2>Payment service is not configured yet.</h2>
                 <p>Online UPI payment will be switched on by PAPYRON soon. Nothing can be paid here and no order has been placed. Please <a href="/#bulk">send a bulk enquiry</a> or call us to order.</p>
               </> : byPage ? <>
-                <h2>Pay with UPI</h2>
-                <p>You will pay on Cashfree's secure payment page and then come back here. Use any UPI app (GPay, PhonePe, Paytm, BHIM, etc.).</p>
+                <h2>Scan &amp; Pay with UPI</h2>
+                <p>{live && qrSt === "error" ? "The QR has ended or couldn't be loaded. Show a new QR, or pay on Cashfree's secure page instead." : live && qrSt === "loading" ? "Your QR is being created. This takes a few seconds." : "Scan this QR using any UPI app (GPay, PhonePe, Paytm, BHIM, etc.). The amount is filled in for you."}</p>
               </> : <>
                 <h2>Scan &amp; Pay with UPI</h2>
                 <p>Scan this QR using any UPI app (GPay, PhonePe, Paytm, BHIM, etc.).</p>
@@ -358,7 +400,9 @@ function PaymentStage() {
                 {pay && <div><dt>Payment reference</dt><dd className="ref">{pay.reference}</dd></div>}
                 {pay?.status === "PENDING" && left != null && <div><dt>{byPage ? "Time left to pay" : "QR valid for"}</dt><dd>{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</dd></div>}
               </dl>
-              {pay?.page && <button className="btn btn-p pay-go" type="button" disabled={opening || busy || codBusy} onClick={openPage}>{opening ? "Opening payment page…" : <>Pay {money(amount)}</>}</button>}
+              {live && qrSt === "error" && <button className="btn btn-p pay-go" type="button" disabled={opening} onClick={() => { setQrSt("loading"); setQrTry(x => x + 1); }}>Show a new QR</button>}
+              {/* a phone can't scan its own screen: there the UPI apps open from Cashfree's page. On a computer this is only the way out when the QR fails */}
+              {live && <button className={`btn btn-o pay-go${qrSt === "error" ? "" : " only-touch"}`} type="button" disabled={opening || busy || codBusy} onClick={openPage}>{opening ? "Opening payment page…" : qrSt === "error" ? "Pay on Cashfree's page" : "Pay with UPI App"}</button>}
             </div>
           </div>}
           {pay && <div className={`pay-st st-${pay.status.toLowerCase()}`} role="status" aria-live="polite">
@@ -378,7 +422,7 @@ function PaymentStage() {
             <a className="btn btn-o" href="/checkout/address" onClick={back}>Change address</a>
             {pay?.status === "PENDING" && <button className="btn btn-t" type="button" onClick={cancel}>Cancel payment</button>}
           </div>
-          {cfg !== false && !noUpi && !byPage && <ol className="pay-how"><li>Open any UPI app on your phone.</li><li>Scan the QR and check the amount and reference.</li><li>Approve the payment. This page confirms your order by itself — there is nothing else to press.</li></ol>}
+          {cfg !== false && !noUpi && (!byPage || (live && qrSt !== "error")) && <ol className="pay-how"><li>Open any UPI app on your phone.</li><li>Scan the QR and check the amount and reference.</li><li>Approve the payment. This page confirms your order by itself — there is nothing else to press.</li></ol>}
         </div>
         <Summary cv={cv} locked={cv.locked} />
       </div>

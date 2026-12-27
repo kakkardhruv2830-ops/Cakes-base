@@ -9,17 +9,19 @@ import { Ico, L, Btn, Avatar, Field } from "./ui.jsx";
 import { Dashboard } from "./pages/Dashboard.jsx";
 import { OrdersArea } from "./pages/Orders.jsx";
 import { Customers } from "./pages/Customers.jsx";
+import { Enquiries } from "./pages/Enquiries.jsx";
 import { InventoryArea } from "./pages/Inventory.jsx";
 import { SettingsArea } from "./pages/Settings.jsx";
 export { useAdmin, go, PORTAL };
 
 /* PAPYRON admin panel. Sign-in at "/#/login/ADMIN" (AdminPortal); the panel lives at /admin/<area>/<sub>.
-   Five areas: Dashboard, Orders (+ invoices), Customers, Inventory (+ products, categories) and Settings.
+   Six areas: Dashboard, Orders (+ invoices), Customers, Enquiries, Inventory (+ products, categories) and Settings.
    Every rule is enforced by the server; the menu only hides what a role can't open. */
 const NAV = [
   ["/dashboard", "Dashboard", "dash", "dashboard"],
   ["/orders", "Orders", "orders", "orders:read"],
   ["/customers", "Customers", "users", "customers:read"],
+  ["/enquiries", "Enquiries", "mail", "orders:read"],
   ["/inventory", "Inventory", "box", ["inventory:read", "products:read"]],
   ["/settings", "Settings", "gear", ["settings:read", "users:manage", "activity:read", "emails:read"]],
 ];
@@ -79,7 +81,7 @@ export default function AdminApp() {
   else {
     const bare = path.split("?")[0], [, sec, ...rest] = bare.split("/");
     const page = {
-      dashboard: <Dashboard sub={rest[0]} />, orders: <OrdersArea rest={rest} />, customers: <Customers />, inventory: <InventoryArea rest={rest} />,
+      dashboard: <Dashboard sub={rest[0]} />, orders: <OrdersArea rest={rest} />, customers: <Customers />, enquiries: <Enquiries />, inventory: <InventoryArea rest={rest} />,
       settings: <SettingsArea tab={rest[0]} />, account: <Account />,
     }[sec] || <Dashboard />;
     body = (
@@ -89,7 +91,7 @@ export default function AdminApp() {
             <Logo dark alt="" /></a>
           <nav className="ad-nav">
             {NAV.filter(n => can(n[3])).map(([h, l, ic]) => <a key={h} href={BASE + h} data-nav={h} aria-current={bare.startsWith(h) ? "page" : undefined}>
-              <Ico n={ic} s={21} /><span>{l}</span>{h === "/orders" && noti.ordersBadge > 0 && <b className="ad-badge" aria-label={`${noti.ordersBadge} orders need action`}>{noti.ordersBadge}</b>}</a>)}
+              <Ico n={ic} s={21} /><span>{l}</span>{h === "/orders" && noti.ordersBadge > 0 && <b className="ad-badge" aria-label={`${noti.ordersBadge} orders need action`}>{noti.ordersBadge}</b>}{h === "/enquiries" && noti.enquiriesBadge > 0 && <b className="ad-badge" aria-label={`${noti.enquiriesBadge} new enquiries`}>{noti.enquiriesBadge}</b>}</a>)}
           </nav>
           <div className="ad-side-photo" aria-hidden="true">
             <img src={ROOT + "assets/auth/round-gold-flat.webp"} alt="" className="p1" loading="lazy" />
@@ -166,7 +168,7 @@ function Bell({ noti, refresh }) {
     <button type="button" className="ad-ibtn ad-bell" aria-label={n ? `Notifications: ${n}` : "Notifications"} aria-expanded={open} onClick={() => setOpen(o => !o)}><Ico n="bell" s={21} />{n > 0 && <i aria-hidden="true" />}</button>
     {open && <div className="ad-menu-l right ad-noti" role="dialog" aria-label="Notifications">
       <h3>Notifications</h3>
-      {n ? noti.items.map((it, i) => <a key={i} href={BASE + it.link} data-nav={it.link} onClick={() => setOpen(false)}><Ico n={{ orders: "orders", freight: "truck", stock: "box", email: "mail" }[it.kind] || "info"} s={18} /><span>{it.text}</span></a>)
+      {n ? noti.items.map((it, i) => <a key={i} href={BASE + it.link} data-nav={it.link} onClick={() => setOpen(false)}><Ico n={{ orders: "orders", freight: "truck", stock: "box", email: "mail", enquiry: "mail" }[it.kind] || "info"} s={18} /><span>{it.text}</span></a>)
         : <p className="ad-muted">You're all caught up.</p>}
     </div>}
   </div>;

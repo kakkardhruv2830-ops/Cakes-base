@@ -743,6 +743,7 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
 .ad-sup-h{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .ad-sup p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5}
 .ad-sup small{color:#6b7069}
+.ad-enq-tel{justify-self:start;display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--g)}
 .ad-sup li>.ad-btn,.ad-sup li>button{justify-self:start}
 
 /* custom print on an order line (pages/Artwork.jsx) */

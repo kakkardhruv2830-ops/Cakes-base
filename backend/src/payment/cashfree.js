@@ -1,8 +1,8 @@
 // Cashfree Payments provider: UPI payments, confirmed by a signed webhook.
 //
 // Two ways to pay (CASHFREE_FLOW):
-//   checkout (default) → Cashfree's own payment page. POST /pg/orders gives a payment_session_id; the shop opens it
-//                        with Cashfree.js, the customer pays there and comes back to the payment step. Needs no
+//   checkout (default) → POST /pg/orders gives a payment_session_id. The payment step shows Cashfree.js's own UPI QR
+//                        for it (upiQr component), and can open Cashfree's payment page with it. Needs no
 //                        S2S permission. In production the website must be whitelisted in the Cashfree dashboard.
 //   qr                 → our own page shows a dynamic UPI QR (POST /pg/orders/sessions, channel "qrcode").
 //                        Needs the S2S / seamless flag, which Cashfree gives only to larger businesses.

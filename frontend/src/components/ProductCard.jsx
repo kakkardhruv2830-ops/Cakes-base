@@ -82,8 +82,8 @@ export function Qty({ id, value, onChange, min = 2 }) {
 export const packs = v => Math.max(2, +v || 2);
 
 /* quantity for any product: fixed piece steps for cake & pastry bases, the piece counter otherwise */
-export function QtyPick({ p, id, value, onChange, size }) {
-  const t = tiersOf(p, size);
+export function QtyPick({ p, id, value, onChange, size, custom }) {
+  const t = tiersOf(p, size, custom);
   if (!t) return <Qty id={id} value={value} onChange={onChange} min={minOf(p)} />;
   return (
     <div className="moq" role="group" aria-label="Quantity in pieces">
@@ -93,7 +93,7 @@ export function QtyPick({ p, id, value, onChange, size }) {
 }
 export const qtyLabel = p => tiersOf(p) ? "Quantity (pieces)" : `Pieces (min. ${minOf(p)})`;
 /* bulk orders above the largest step go by phone */
-export function BulkCall({ p, size }) {
-  const t = tiersOf(p, size); if (!t) return null;
+export function BulkCall({ p, size, custom }) {
+  const t = tiersOf(p, size, custom); if (!t) return null;
   return <p className="moq-call">Need more than {t[t.length - 1].toLocaleString("en-IN")} pieces? For bulk orders call <a href={TEL}>{PHONE}</a></p>;
 }

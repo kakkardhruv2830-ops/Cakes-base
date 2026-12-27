@@ -61,6 +61,10 @@ export function skipCheckout() {
   if (hit) nav.traverseTo(hit.key); else swap("/");
   return true;
 }
+/* true when the last page change was the browser's or phone's own Back/Forward, not a link */
+let stepped = false;
+window.navigation?.addEventListener("navigate", e => { stepped = e.navigationType === "traverse"; });
+export const byBrowserBack = () => stepped;
 /* onClick for such a link; opening it in a new tab still works as usual */
 export const upLink = e => {
   if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;

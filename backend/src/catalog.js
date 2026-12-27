@@ -18,9 +18,18 @@ export const productInclude = {
 export const ONE_SIZE = "One size";
 export const spSize = s => (s && s !== ONE_SIZE ? ` ${s}` : "");
 export const MAX_QTY = 100000;
+/* logo / text printed cake bases (owner, 26 Dec 2026): 1000 pieces only, at the price and freight of the size's largest
+   price step plus ₹1 per piece. Customers only see the final price, never the ₹1 as a line of its own. */
+export const LOGO_QTY = 1000, LOGO_ADD_PAISE = 100;
+/* the price step an order line is charged at */
+export const tierFor = (p, size, qty, custom = false) => {
+  const ts = p.tiers.filter(t => t.sizeLabel === size);
+  return custom ? ts.sort((a, b) => b.qty - a.qty)[0] : ts.find(t => t.qty === qty);
+};
 
 /* allowed piece counts for a size: tiered → the steps that have a price; flat → fixed steps or null (free count) */
-export function stepsFor(p, size) {
+export function stepsFor(p, size, custom = false) {
+  if (custom) return [LOGO_QTY];
   if (p.priceMode === "TIERED") return p.tiers.filter(t => t.sizeLabel === size).map(t => t.qty).sort((a, b) => a - b);
   if (p.qtySteps) { try { const s = JSON.parse(p.qtySteps); if (Array.isArray(s) && s.length) return s; } catch { /* ignore */ } }
   return null;
@@ -37,16 +46,17 @@ export function priceLine(p, size, colour, qty, custom = false) {
   if (!v || !v.active) throw new Error(`${p.name}${spSize(size)} isn't available right now.`);
   qty = Number(qty);
   if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) throw new Error("Please choose a valid quantity.");
-  const steps = stepsFor(p, size);
+  const steps = stepsFor(p, size, custom);
   const min = v.minQty ?? p.minQty, max = v.maxQty ?? p.maxQty, inc = Math.max(1, p.qtyIncrement || 1);
-  if (steps && !steps.includes(qty)) throw new Error(`${p.name}${spSize(size)} is sold in ${steps.join(", ")} pieces.`);
+  if (steps && !steps.includes(qty)) throw new Error(`${p.name}${spSize(size)}${custom ? " with your logo or text" : ""} is sold in ${steps.join(", ")} pieces.`);
   if (!steps && qty < min) throw new Error(`The minimum for ${p.name}${spSize(size)} is ${min} pieces.`);
   if (!steps && inc > 1 && (qty - min) % inc) throw new Error(`${p.name} is sold in steps of ${inc} pieces (from ${min}).`);
   if (max && qty > max) throw new Error(`The most you can order online for ${p.name}${spSize(size)} is ${max} pieces. Please call us for larger orders.`);
   let unit, base;
-  /* logo / text printing: the tier's logo-order price when the owner has set one, else the base price (owner, 21 Dec 2026) */
-  if (p.priceMode === "TIERED") { const t = p.tiers.find(x => x.sizeLabel === size && x.qty === qty); base = t?.unitPricePaise; unit = custom ? t?.logoPricePaise ?? base : base; }
-  else unit = base = v.pricePaise ?? p.flatPricePaise;
+  const t = p.priceMode === "TIERED" ? tierFor(p, size, qty, custom) : null;
+  unit = base = p.priceMode === "TIERED" ? t?.unitPricePaise : v.pricePaise ?? p.flatPricePaise;
+  /* printed: the owner's own logo-order price for the size when set in admin, else the normal price + ₹1 */
+  if (custom && base != null) unit = t?.logoPricePaise ?? base + LOGO_ADD_PAISE;
   if (unit == null) throw new Error(`${p.name}${spSize(size)} has no price yet — please ask us for a quote.`);
   if (v.trackStock && v.stock - v.reserved < qty) throw new Error(v.stock - v.reserved > 0 ? `Only ${v.stock - v.reserved} pieces of ${p.name}${spSize(size)} are in stock.` : `${p.name}${spSize(size)} is out of stock.`);
   /* the printing charge inside the line: logo price minus the plain price, for the whole quantity */
@@ -80,7 +90,7 @@ export function publicProduct(p, names = {}) {
   return {
     id: p.slug, cat: p.category.name, name: p.name, short: p.short, desc: p.description, range: p.rangeText,
     sizes: p.sizes.map(s => [s.label, s.sub]), colours: p.colours.map(c => c.colourKey), mixed: p.mixedColours || undefined,
-    logo: p.logoPrint, shape: p.shape || undefined, material: p.material || undefined, img, more, bySize: Object.keys(bySize).length ? bySize : undefined,
+    logo: p.logoPrint, logoQty: p.logoPrint ? LOGO_QTY : undefined, shape: p.shape || undefined, material: p.material || undefined, img, more, bySize: Object.keys(bySize).length ? bySize : undefined,
     tiered: p.priceMode === "TIERED", sample: p.priceIsSample, gstIncl: p.pricesIncludeGst,
     from: entry?.u ?? (p.priceMode === "FLAT" && p.flatPricePaise != null ? p.flatPricePaise / 100 : null),
     steps, minQty: p.minQty, maxQty: p.maxQty || undefined, inc: p.qtyIncrement > 1 ? p.qtyIncrement : undefined, entry,

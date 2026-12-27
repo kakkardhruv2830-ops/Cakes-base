@@ -6,6 +6,7 @@ import { bad, db, h, logActivity, notFound, parse, rupees } from "../core.js";
 import { ADMIN_ROLES, dropSessions, requireAdmin } from "../auth.js";
 import { addCharge, allowedNext, changeStatus, GROUP, isNew, newWhere, paidOf, PRIMARY, PRIMARY_TO, primaryNext, recordPayment, recordRefund, setFreight, STATUSES, designOf } from "../orders.js";
 import { supportView } from "../support.js";
+import { enquiryView } from "../enquiries.js";
 import { artSummaries } from "./customize.js";
 import { thumbs } from "../catalog.js";
 import { invoiceLink, invoicePdf, issueInvoice, previewPdf } from "../invoice.js";
@@ -201,6 +202,19 @@ orders.post("/invoices/:id/send", requireAdmin("invoices:write"), h(async (req, 
   await logActivity(req, inv.sentAt ? "invoice.resend" : "invoice.send", "invoice", inv.id, { to: b.to, status: r.status });
   if (r.status !== "SENT") return res.status(502).json({ error: `The invoice was not sent: ${r.error || "the mail server did not accept it"}.`, status: r.status });
   res.json({ status: r.status, sentAt: new Date(), to: b.to });
+}));
+
+// ---------- bulk enquiries ----------
+orders.get("/enquiries", requireAdmin("orders:read"), h(async (req, res) => {
+  const status = req.query.status === "DONE" ? "DONE" : "OPEN";
+  const [list, open, done] = await Promise.all([db.enquiry.findMany({ where: { status }, orderBy: { id: "desc" }, take: 300 }), db.enquiry.count({ where: { status: "OPEN" } }), db.enquiry.count({ where: { status: "DONE" } })]);
+  res.json({ status, enquiries: list.map(enquiryView), open, done });
+}));
+orders.post("/enquiries/:id", requireAdmin("orders:write"), h(async (req, res) => {
+  const { status } = parse(z.object({ status: z.enum(["OPEN", "DONE"]) }), req.body);
+  const r = await db.enquiry.findUnique({ where: { id: id(req) } }); if (!r) throw notFound("Enquiry not found");
+  await db.enquiry.update({ where: { id: r.id }, data: { status, resolvedAt: status === "DONE" ? new Date() : null } });
+  await logActivity(req, "enquiry.update", "enquiry", r.id, { status }); res.json({ ok: true });
 }));
 
 // ---------- customers ----------

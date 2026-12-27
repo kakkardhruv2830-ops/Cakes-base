@@ -191,7 +191,7 @@ function useBuyAgain() {
       const ck = p && (p.mixed ? "mixed" : p.colours.find(k => k === i.colour || (COLOURS[k]?.n || "").toLowerCase() === String(i.colour).toLowerCase()));
       if (!p || !ck || p.available === false || !p.sizes.some(z => z[0] === i.size)) { skipped.push(i.name); continue; }
       /* the same quantity, made valid for today's rules; today's price (the server prices it) */
-      const qty = snapQty(qtyRules(p, i.size, ck), i.qty);
+      const qty = snapQty(qtyRules(p, i.size, ck, i.custom), i.qty);
       if (await addToCart({ id: p.id, size: i.size, colour: ck, packs: qty, ...(i.custom ? { custom: true, ...(i.customId ? { customId: i.customId } : {}) } : {}) })) added++; else skipped.push(i.name);
     }
     if (skipped.length) toast(`${skipped.join(", ")} couldn't be added (no longer available as ordered).`, "Some items skipped", "err");

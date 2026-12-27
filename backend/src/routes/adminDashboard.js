@@ -112,6 +112,8 @@ dashboard.get("/notifications", requireAdmin(), h(async (req, res) => {
     if (fresh) items.push({ kind: "orders", text: `${fresh} new order${fresh > 1 ? "s" : ""} in the last 24 hours`, link: "/orders?tab=NEW" });
     if (freight) items.push({ kind: "freight", text: `${freight} order${freight > 1 ? "s need" : " needs"} a freight quote`, link: "/orders" });
     res.locals.badge = dispatch;
+    const enq = res.locals.enq = await db.enquiry.count({ where: { status: "OPEN" } });
+    if (enq) items.push({ kind: "enquiry", text: `${enq} new bulk enquir${enq > 1 ? "ies" : "y"}`, link: "/enquiries" });
   }
   if (can("inventory:read")) {
     const vs = await db.productVariant.findMany({ where: { trackStock: true, active: true, product: { status: { not: "ARCHIVED" } } }, select: { stock: true, reserved: true, lowStockAt: true } });
@@ -123,5 +125,5 @@ dashboard.get("/notifications", requireAdmin(), h(async (req, res) => {
     const failed = await db.emailLog.count({ where: { status: "FAILED", createdAt: { gte: new Date(Date.now() - 864e5) } } });
     if (failed) items.push({ kind: "email", text: `${failed} email${failed > 1 ? "s" : ""} failed in the last 24 hours`, link: "/settings/email" });
   }
-  res.json({ items, ordersBadge: res.locals.badge || 0 });
+  res.json({ items, ordersBadge: res.locals.badge || 0, enquiriesBadge: res.locals.enq || 0 });
 }));

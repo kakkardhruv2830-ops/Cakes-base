@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { byId, COLOURS, EMAIL, fixQty, picOf, inclText, inr, inr2, isReal, LOC, minOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
 import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
 import { placeOf } from "./Address.jsx";
+import { EnquiryNote, useEnquiry } from "./EnquiryNote.jsx";
 import { api } from "../api.js";
 import { Logo } from "../logo.jsx";
 import { go, goUp, skipCheckout, upLink } from "../nav.js";
@@ -13,16 +14,18 @@ const cur = (r, key) => (r && r === key ? { "aria-current": "page" } : {});
 const itemsLabel = n => `Open cart, ${n} item${n === 1 ? "" : "s"}`;
 
 /* Back, fixed just below the header (hidden on the landing page, which is the start).
-   Goes to the previous page of this site; a visitor who arrived straight on the page goes one level up. */
+   Goes to the previous page of this site; a visitor who arrived straight on the page goes one level up.
+   A product page always goes back to the products section of the home page (owner, 26 Dec 2026). */
 function goBack() {
   const h = location.pathname, own = document.querySelector("#v-checkout.on .ck-back");
   if (own) { own.click(); return; }                                   /* checkout has its own steps */
   if (/^\/checkout\/confirmation/.test(h)) { go("/products"); return; }   /* not back into a paid checkout */
   if (h.startsWith("/account/orders") && skipCheckout()) return;      /* the order is placed: its checkout pages are behind it */
+  if (/^\/products\/./.test(h)) { goUp("/#shop"); return; }
   const inSite = window.navigation ? window.navigation.canGoBack : history.length > 1;
   if (inSite) { history.back(); return; }
   const m = h.match(/^\/design\/([^/]+)/);
-  goUp(m ? `/products/${m[1]}` : /^\/products\//.test(h) ? "/products" : "/");
+  goUp(m ? `/products/${m[1]}` : "/");
 }
 
 export function BackBar({ cart, track }) {
@@ -150,21 +153,10 @@ export function Menu({ navKey }) {
 }
 
 /* enquiries: this prototype never sends forms — it prepares an email */
-export const MailNote = ({ subj, body }) => (
-  <>This prototype does not send forms. <a href={`mailto:${EMAIL}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`}>Open it in your email app</a> or call <a href={TEL}>{PHONE}</a>.</>
-);
-
 export function Footer() {
-  const { toast } = useStore();
   const [f, setF] = useState({ n: "", p: "", q: "" });
-  const [ok, setOk] = useState(null);
-  const nRef = useRef(null), pRef = useRef(null);
-  const submit = e => {
-    e.preventDefault();
-    const n = f.n.trim(), ph = f.p.trim();
-    if (!n || !ph) { toast("Please add your name and phone number."); (n ? pRef : nRef).current.focus(); return; }
-    setOk({ subj: "Bulk enquiry — " + n, body: `Name: ${n}\nPhone: ${ph}\nProduct & quantity: ${f.q}` });
-  };
+  const { st, send, nRef, pRef } = useEnquiry("FOOTER", () => setF({ n: "", p: "", q: "" }));
+  const submit = e => { e.preventDefault(); send({ name: f.n, phone: f.p, product: f.q }); };
   const fld = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) });
   return (
     <footer className="ft ft2" id="s-bulk" aria-labelledby="ftH">
@@ -181,8 +173,8 @@ export function Footer() {
             <label>Name<input className="s-in" ref={nRef} type="text" placeholder="Your name" autoComplete="name" {...fld("n")} /></label>
             <label>Phone<input className="s-in" ref={pRef} type="tel" placeholder="+91" autoComplete="tel" inputMode="tel" {...fld("p")} /></label>
             <label className="full">Product &amp; quantity<input className="s-in" type="text" placeholder="e.g. 1,000 pieces of 10&quot; round cake base" {...fld("q")} /></label>
-            <button className="btn btn-p full" type="submit">Send bulk enquiry →</button>
-            <p className="ok" role="status" style={ok ? { display: "block" } : undefined}>{ok && <MailNote {...ok} />}</p>
+            <button className="btn btn-p full" type="submit" disabled={st?.busy}>{st?.busy ? "Sending…" : "Send bulk enquiry →"}</button>
+            <EnquiryNote st={st} />
           </form>
         </div>
         <div className="fgrid">
@@ -223,7 +215,7 @@ export function CartSheet() {
   const quote = useCartQuote(cart, cartOpen);
   useEffect(() => { if (cartOpen) lastFocus.current = document.activeElement; }, [cartOpen]);
   useModal(cartOpen, closeRef, () => { const l = lastFocus.current; lastFocus.current = null; l && l.focus && l.focus({ preventScroll: true }); });
-  const setPacks = (i, v) => setCart(cs => cs.map((c, j) => (j === i ? { ...c, packs: fixQty(byId(c.id), v, c.size) } : c)));
+  const setPacks = (i, v) => setCart(cs => cs.map((c, j) => (j === i ? { ...c, packs: fixQty(byId(c.id), v, c.size, c.custom) } : c)));
   const anySample = cart.some(c => !isReal(byId(c.id)));
   const lineOf = i => quote?.lines?.[i];
   const blocked = !quote || quote.busy || quote.lines.some(l => l.error);
@@ -247,9 +239,9 @@ export function CartSheet() {
                   <b>{p.name}</b><small>{sizeDot(c.size)}{COLOURS[c.colour]?.n || c.colour}{c.custom ? " · custom printed" : ""} · {c.packs.toLocaleString("en-IN")} {unitOf(p, c.packs)}{inclText(p, l?.freightPaise ? "incl" : null) && <> · <span className="incl">{inclText(p, l?.freightPaise ? "incl" : null)}</span></>}</small>
                   {l?.error && <p className="ci-err" role="alert">{l.error}</p>}
                   <div className="row">
-                    {tiersOf(p, c.size) ? (
+                    {tiersOf(p, c.size, c.custom) ? (
                       <select className="ci-moq" value={c.packs} aria-label={`${p.name} quantity in pieces`} onChange={e => setPacks(i, e.target.value)}>
-                        {tiersOf(p, c.size).map(n => <option key={n} value={n}>{n.toLocaleString("en-IN")} pieces</option>)}
+                        {tiersOf(p, c.size, c.custom).map(n => <option key={n} value={n}>{n.toLocaleString("en-IN")} pieces</option>)}
                       </select>
                     ) : (
                     <div className="qty">
