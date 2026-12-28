@@ -47,7 +47,10 @@ On your computer: `npm ci` and `npm run build` in `frontend/`. Upload `backend/`
 
 The shop must be at the root of its domain or subdomain (`https://shop.example/`), not in a folder: pages have real addresses. Every address must reach the app.
 
-Startup file: `app.cjs`. Restart the app. Make a backup before every update.
+Make a backup before every update. How to connect and restart the app depends on the hosting:
+
+- **Application Manager** (cPanel's own; the papyron.co.in server, 28 Dec 2026): Node is in `/opt/cpanel/ea-nodejs22/bin`, so first run `export PATH=/opt/cpanel/ea-nodejs22/bin:$PATH`. Register the app once with path `papyron/backend`, its domain and Production. It always starts `app.js`. Restart: `mkdir -p tmp && touch tmp/restart.txt`. It stops the shop after some minutes without visitors, and the next visitor waits about 5 seconds, so the cron jobs below matter.
+- **Setup Node.js App** (CloudLinux): startup file `app.cjs`, and the Restart button.
 
 ## 5. Cron jobs
 

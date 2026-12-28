@@ -82,3 +82,9 @@ test("the names of the navigation functions are used for nothing else, and never
   }
   assert.deepEqual(bad, []);
 });
+it("/admin opens in one step, never in a circle, and folders of the site are not addresses", async () => {
+  let at = "/admin", r; const seen = [];
+  do { assert.ok(!seen.includes(at), "goes round in a circle: " + [...seen, at].join(" > ")); seen.push(at); r = await site.get(at); at = r.headers.location; } while (r.status === 301);
+  assert.equal(r.status, 200); assert.ok(seen.length <= 2); assert.equal((await site.get("/admin/")).headers.location, "/admin");
+  assert.equal((await site.get("/assets")).status, 404);
+});

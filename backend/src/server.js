@@ -69,7 +69,8 @@ app.use("/img", express.static(IMG_DIR, { maxAge: "1y", immutable: true, fallthr
 if (existsSync(dist)) {
   /* files in static/ carry a fingerprint in their name, so they never change; the others are asked about again after a day */
   app.use(["/static", "/admin/static"], express.static(path.join(dist, "static"), { index: false, immutable: true, maxAge: "1y", fallthrough: false }));
-  const files = { index: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : "public, max-age=86400, stale-while-revalidate=604800") };
+  /* redirect: false, or /admin would be sent to /admin/ here and back again by pages.js */
+  const files = { index: false, redirect: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : "public, max-age=86400, stale-while-revalidate=604800") };
   app.get("/robots.txt", robots);
   app.get("/sitemap.xml", sitemap);
   /* index.html itself is never sent as a file: every page gets its own title and content (pages.js) */
