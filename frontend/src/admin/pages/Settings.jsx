@@ -413,7 +413,13 @@ function Checkout({ s }) {
     <Card title="Payment *methods*">
       {ps.err && <p className="ad-err" role="alert">{ps.err}</p>}
       <fieldset disabled={ps.ro} style={{ border: 0, padding: 0, margin: 0 }}>
-        {[["COD", "Cash on delivery"], ["BANK_TRANSFER", "Bank transfer / UPI"], ["RAZORPAY", "Razorpay (online)"]].map(([k, l]) => pay.f[k] && <div key={k} style={{ borderBottom: "1px solid var(--line2)", padding: "6px 0 10px", marginBottom: 6 }}>
+        {/* online payment is Cashfree UPI, switched on by the keys on the server (PAYMENT_PROVIDER, CASHFREE_*), not by a switch here */}
+        {(op => <div style={{ borderBottom: "1px solid var(--line2)", padding: "6px 0 10px", marginBottom: 6 }}>
+          <b>Online payment (UPI)</b>
+          <p className="ad-muted" style={{ margin: "4px 0 2px", fontWeight: op.on ? 600 : 400 }}>{op.on ? `On — ${op.label}${op.testMode && !/test/i.test(op.label) ? " (test mode: no real money)" : ""}` : op.wanted ? "Off — Cashfree is chosen, but its keys are missing or are still test keys on the live shop." : "Off — Cashfree keys have not been added on the server yet. Customers are told that online payment is not available."}</p>
+          <small className="ad-muted">The Cashfree keys are added on the server by the developer, never typed here.</small>
+        </div>)(s.env?.payment || {})}
+        {[["COD", "Cash on delivery"], ["BANK_TRANSFER", "Bank transfer / UPI"]].map(([k, l]) => pay.f[k] && <div key={k} style={{ borderBottom: "1px solid var(--line2)", padding: "6px 0 10px", marginBottom: 6 }}>
           <label className="ad-check"><Toggle on={pay.f[k].enabled} onChange={v => setM(k, "enabled", v)} label={l} disabled={ps.ro || (k === "RAZORPAY" && !s.env?.razorpay)} /> <b>{l}</b>{k === "RAZORPAY" && !s.env?.razorpay && <small className="ad-muted">&nbsp;— keys not set on the server</small>}</label>
           <Field label="Label at checkout"><input value={pay.f[k].label} onChange={e => setM(k, "label", e.target.value)} maxLength={80} /></Field>
           {k === "BANK_TRANSFER" && <Field label="Bank / UPI details shown to the customer"><textarea rows={3} value={pay.f[k].details} onChange={e => setM(k, "details", e.target.value)} maxLength={1000} /></Field>}

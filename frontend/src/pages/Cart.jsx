@@ -2,6 +2,7 @@ import { go } from "../nav.js";
 import { dotSize, hasSize, spSize } from "../size.js";
 import { useEffect, useState } from "react";
 import { byId, COLOURS, gstText, inclText, inr2, isReal, LOC, picOf, src, tiersOf } from "../data.js";
+import { api } from "../api.js";
 import { useCartQuote } from "../components/Chrome.jsx";
 import { lineKey, useStore } from "../store.jsx";
 import { CartDesign, CustomThumb } from "../components/CustomLine.jsx";
@@ -43,6 +44,9 @@ function CartPage() {
   const { cart, setCart, toast, confirm, wish, toggleWish, setWish, user } = useStore();
   const [info, setInfo] = useState(false);
   const quote = useCartQuote(cart, true);
+  /* say it here, not only at the last step, when no way of paying is switched on */
+  const [payOn, setPayOn] = useState(null);
+  useEffect(() => { api("checkout/options").then(r => setPayOn(!!r.online || !!r.methods?.some(m => m.id === "COD"))).catch(() => {}); }, []);
   /* prices seen when the page opened: tell the customer if one changes before checkout */
   const [seen, setSeen] = useState({});
   useEffect(() => {
@@ -158,6 +162,7 @@ function CartPage() {
             <p id="cx-info" hidden={!info}>{quote?.deliveryIncluded ? "Delivery is free. The delivery date depends on your address." : "The delivery charge and date depend on your address. You will see them before you place the order."}</p></div>
           {anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Prices marked SAMPLE are examples until PAPYRON confirms its price list.</p>}
           {lines.some(l => l.error) && <p className="ci-err" role="alert">Please fix the items marked in red first.</p>}
+          {payOn === false && <p className="sum-f cx-nopay" role="note"><b>Online payment is not available yet.</b> You can keep your cart, but an order can't be paid here at the moment. Please <a href="/#bulk">send a bulk enquiry</a> or call us to order.</p>}
           <button className="btn btn-p cx-go" type="button" disabled={blocked} onClick={checkout}><LockIco size={22} />Proceed to Checkout<ArrowR size={20} /></button>
           <a className="btn cx-more" href="/products">Continue Shopping</a>
           <ul className="cx-trust"><li><ShieldTick size={30} />Secure Checkout</li><li><AwardIco size={30} />Quality Packaging</li><li><SupportIco size={30} />Support &amp; Assistance</li></ul>

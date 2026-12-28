@@ -14,6 +14,7 @@ import { createSupport, ISSUES, supportView } from "../support.js";
 import { createEnquiry } from "../enquiries.js";
 import { invoiceLinkOk, invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
+import { activeProvider } from "../payment/providers.js";
 import { freightFor, lineFreight, roundTotal, withFreight } from "../freight.js";
 import { pincodeZone } from "../pincode.js";
 import { ZONES, zoneOf } from "../zones.js";
@@ -261,7 +262,7 @@ shop.get("/checkout/options", h(async (_req, res) => {
   const methods = Object.entries(pay).filter(([k, v]) => v.enabled && (k !== "RAZORPAY" || razorpayConfigured()))
     .map(([k, v]) => ({ id: k, label: v.label, details: k === "BANK_TRANSFER" ? v.details || "" : undefined }));
   const ship = await publicSite();
-  res.json({ methods, shippingNote: ship.shipping.note || o.shippingNote || "", shipping: ship.shipping, requireVerifiedEmail: !!o.requireVerifiedEmail, razorpayKey: razorpayConfigured() ? process.env.RAZORPAY_KEY_ID : null });
+  res.json({ online: !!activeProvider(), methods, shippingNote: ship.shipping.note || o.shippingNote || "", shipping: ship.shipping, requireVerifiedEmail: !!o.requireVerifiedEmail, razorpayKey: razorpayConfigured() ? process.env.RAZORPAY_KEY_ID : null });
 }));
 const orderLimit = rateLimit({ windowMs: 10 * 6e4, limit: 15, standardHeaders: true, legacyHeaders: false, message: { error: "Too many orders in a short time. Please wait a few minutes." } });
 shop.post("/orders", orderLimit, requireCustomer, h(async (req, res) => {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { PinForm } from "./PinGate.jsx";
 import { api } from "../api.js";
 import { useStore } from "../store.jsx";
+import { LOC } from "../data.js";
 import { Field, Msg } from "./form.jsx";
 import { Close, EditIco, HomeIco, OfficeIco, PinIco, Plus, TrashIco, WarehouseIco } from "../icons.jsx";
 
@@ -42,8 +43,9 @@ const body = a => { const { id, isDefault, ...b } = a; void id; return { ...b, i
 
 /* ---------- the form ---------- */
 export function AddressForm({ init, onSaved, onCancel, idp = "af" }) {
-  const { toast } = useStore();
-  const [a, setA] = useState(() => ({ ...EMPTY, ...(init || {}) }));
+  const { toast, user } = useStore();
+  /* a new address starts with what is already known: the customer's name, and the delivery PIN code asked on the first visit (typed values still win) */
+  const [a, setA] = useState(() => ({ ...EMPTY, ...(init?.id ? {} : { name: (user?.name || "").trim(), pincode: /^[1-9][0-9]{5}$/.test(LOC?.pin || "") ? LOC.pin : "" }), ...(init || {}) }));
   const [err, setErr] = useState({});
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);

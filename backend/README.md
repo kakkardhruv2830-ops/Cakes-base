@@ -6,9 +6,9 @@ Rules: see `../CLAUDE.md`. Never invent business data (prices, GST rates, HSN co
 
 ## Stack
 
-Node 22+ (tested on Node 26) · Express 5 · Prisma 6 · MySQL 8 / MariaDB 10.6+ (tested on MariaDB 10.11) · bcryptjs · nodemailer (SMTP) · pdfkit (invoices) · zod (validation).
+Node 20.9+ (cPanel runs Node 22; tests pass on Node 20, 22 and 26) · Express 5 · Prisma 6 · MySQL 8 / MariaDB 10.6+ (tested on MariaDB 10.11 and MySQL 9.3) · bcryptjs · nodemailer (SMTP) · pdfkit (invoices) · zod (validation).
 
-**Database:** MySQL / MariaDB on this branch (`cpanel-mysql`); the live shop on Render still runs the PostgreSQL code of `main`. `prisma/migrations/` holds the MySQL baseline, `prisma/postgres/` the old PostgreSQL schema that `npm run mysql:copy` reads from, `prisma/migrations-sqlite-archive/` the first SQLite ones. Hosting, cron jobs and the move itself: `../docs/CPANEL-DEPLOY.md`; progress: `../docs/PRODUCTION-PLAN.md`. Money is stored as whole paise (integers), never floats. Create a database and login, put the URL in `DATABASE_URL`, then `npm run db:deploy` and `npm run db:seed`.
+**Database:** MySQL / MariaDB only (since 26 Dec 2026; the shop does not run on SQLite or PostgreSQL any more: it relies on row locks, `GET_LOCK` and `mysqldump`). Both `main` and `dev` hold this code. `prisma/migrations/` holds the MySQL baseline, `prisma/postgres/` the old PostgreSQL schema that `npm run mysql:copy` reads from, `prisma/migrations-sqlite-archive/` the first SQLite ones. Hosting, cron jobs and the move itself: `../docs/CPANEL-DEPLOY.md`; progress: `../docs/PRODUCTION-PLAN.md`. Money is stored as whole paise (integers), never floats. Create a database and login, put the URL in `DATABASE_URL`, then `npm run db:deploy` and `npm run db:seed`.
 
 ## Run it locally
 

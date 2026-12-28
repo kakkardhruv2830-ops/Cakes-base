@@ -3,6 +3,7 @@ import express from "express";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import { rateLimit } from "express-rate-limit";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { db, HttpError, isProd, PUBLIC_URL } from "./core.js";
@@ -26,13 +27,29 @@ import { activeProvider } from "./payment/providers.js";
 const app = express();
 app.set("trust proxy", trustProxy());
 app.disable("x-powered-by");
-app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "same-site" } }));
+/* Content security policy. CSP_MODE=enforce blocks what is not listed; anything else only reports it (default), so a missed address can't break
+   the shop. Reports arrive at /api/csp-report and show in the server log. Cashfree's script and payment pages are the only outside addresses. */
+const CASHFREE = ["https://sdk.cashfree.com", "https://*.cashfree.com"];
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: "same-site" },
+  contentSecurityPolicy: { reportOnly: process.env.CSP_MODE !== "enforce", useDefaults: false, directives: {
+    defaultSrc: ["'self'"], scriptSrc: ["'self'", ...CASHFREE], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", "data:", "blob:", "https:"], fontSrc: ["'self'", "data:"],
+    mediaSrc: ["'self'", "blob:"], connectSrc: ["'self'", ...CASHFREE], frameSrc: CASHFREE, objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'", ...CASHFREE],
+    frameAncestors: ["'self'"], reportUri: ["/api/csp-report"] } },
+}));
 app.use(compression());                 // Brotli or gzip for text; photos and videos are compressed already
 /* answers of the API are private unless a route says otherwise */
 app.use("/api", (_req, res, next) => { res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }); next(); });
 /* a test copy stays out of search altogether */
 if (hidden()) app.use((_req, res, next) => { res.set("X-Robots-Tag", "noindex"); next(); });
 
+/* what the browser reports about the policy: one short line each in the log, nothing stored */
+app.post("/api/csp-report", rateLimit({ windowMs: 15 * 6e4, limit: 30, standardHeaders: false, legacyHeaders: false, handler: (_q, r) => r.status(204).end() }),
+  express.json({ type: ["application/csp-report", "application/reports+json", "application/json"], limit: "8kb" }), (req, res) => {
+    const r = req.body?.["csp-report"] || (Array.isArray(req.body) ? req.body[0]?.body : null) || {}, short = v => String(v || "").replace(/[?#].*$/, "").slice(0, 120);
+    console.warn(`csp: ${short(r["violated-directive"] || r.effectiveDirective)} blocked ${short(r["blocked-uri"] || r.blockedURL)} on ${short(r["document-uri"] || r.documentURL)}`);
+    res.status(204).end();
+  });
 app.post("/api/payments/razorpay/webhook", express.raw({ type: "application/json", limit: "1mb" }), razorpayWebhook);
 /* payment-provider notifications: raw body for signature checks, no session, no Origin check */
 app.post("/api/payments/webhook/:provider", express.raw({ type: "*/*", limit: "1mb" }), paymentWebhook);

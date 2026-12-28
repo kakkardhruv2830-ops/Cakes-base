@@ -1,8 +1,8 @@
 # cPanel and MySQL: plan and progress
 
-Branch `cpanel-mysql`. The live shop on Render (branch `main`, PostgreSQL) is not touched.
+Since 29 Dec 2026 both `main` and `dev` hold the MySQL code (the old `cpanel-mysql` branch was merged).
 
-**Do not merge this branch into `main` while Render is the live shop.** Render deploys `main` by itself, and this code needs MySQL.
+**Check before anything is pushed to `main`:** if Render still deploys `main` against its PostgreSQL database, that deploy will fail to start. Point Render at an older commit or pause its auto-deploy until the shop has moved to cPanel.
 
 | Phase | What | State (26 Dec 2026) |
 |---|---|---|

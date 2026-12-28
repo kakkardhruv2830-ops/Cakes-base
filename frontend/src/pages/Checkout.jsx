@@ -205,7 +205,7 @@ function AddressStage() {
             {!same && <div className="ck-addrs" role="radiogroup" aria-label="Billing address">{addrs.map(a => <AddressCard key={a.id} a={a} compact name="ck-bill" selected={bill === a.id} onSelect={x => setBill(x.id)} />)}</div>}
             <div className="fld"><label htmlFor="ck-gst">GSTIN for the invoice</label><div className="fld-in"><input id="ck-gst" maxLength={15} value={gstin} onChange={e => setGstin(e.target.value.toUpperCase().trim())} placeholder="e.g. 06ABCDE1234F1Z5" /></div></div>
           </details>}
-          <div className="ck-cta">
+          <div className={`ck-cta${form ? " off" : ""}`}>
             <button className="btn btn-p ck-go" type="button" disabled={busy || !pick || !!form} onClick={next}>{busy ? "Checking prices & delivery…" : <>Continue to Payment <ArrowR size={20} /></>}</button>
             <p className="ck-fine"><ShieldIco size={16} />Prices, stock and delivery are checked again on our server before you pay.</p>
           </div>

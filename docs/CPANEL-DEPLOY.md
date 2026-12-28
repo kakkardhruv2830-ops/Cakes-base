@@ -32,6 +32,7 @@ All names are explained in `backend/.env.example`. Special ones for this move:
 | `BACKUP_KEY` | 32+ random characters. Keep a copy away from the server: without it no backup opens |
 | `CASHFREE_ENV` | `sandbox` until Cashfree approves production |
 | `NO_INDEX` | `1` on the test address, so Google never lists it. **Remove it on the real domain** |
+| `CSP_MODE` | empty = the content security policy only reports (lines starting `csp:` in the log). `enforce` = it blocks. Switch to `enforce` after a week without reports on the real domain, with Cashfree payments tried once |
 | `CLOUDFLARE` | `1` only if the domain runs through Cloudflare |
 
 A cron job does not see the variables typed into the Node.js app screen, so put the same settings in `backend/.env` (permission 600).
@@ -51,6 +52,16 @@ Make a backup before every update. How to connect and restart the app depends on
 
 - **Application Manager** (cPanel's own; the papyron.co.in server, 28 Dec 2026): Node is in `/opt/cpanel/ea-nodejs22/bin`, so first run `export PATH=/opt/cpanel/ea-nodejs22/bin:$PATH`. Register the app once with path `papyron/backend`, its domain and Production. It always starts `app.js`. Restart: `mkdir -p tmp && touch tmp/restart.txt`. It stops the shop after some minutes without visitors, and the next visitor waits about 5 seconds, so the cron jobs below matter.
 - **Setup Node.js App** (CloudLinux): startup file `app.cjs`, and the Restart button.
+
+### Update checklist (every time)
+
+1. `git pull` on your computer, then in `backend/`: `npm ci` and `npm test` (needs a local test database, see section 2).
+2. In `frontend/`: `npm ci` and `npm run build`. **Always rebuild:** an old `frontend/dist/` shows old pages and fails the page tests.
+3. Make a backup (Admin → Settings → Activity & Backups, or the cron command below) and download it.
+4. Upload `backend/` and `frontend/dist/` (same folder layout as in the repository, outside `public_html`). Not `.env`, `node_modules`, `uploads`, `private`, `backups`.
+5. In the app's Terminal: `npm ci --include=dev`, `npx prisma generate`, `npx prisma migrate deploy`.
+6. Restart the app, open `/api/health` (answers `{"ok":true}`), the home page, one product page and `/admin`.
+7. Look at the server log for `csp:` lines and errors.
 
 ## 5. Cron jobs
 

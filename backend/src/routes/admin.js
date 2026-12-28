@@ -8,6 +8,7 @@ import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC
 import { ADMIN_ROLES, ALL_PERMS, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
 import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
+import { activeProvider } from "../payment/providers.js";
 import { healthActions, websiteHealth } from "../health.js";
 import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
 import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
@@ -109,7 +110,7 @@ admin.post("/website-health/:action", requireAdmin("settings:write"), h(async (r
 }));
 admin.get("/settings", requireAdmin("settings:read"), h(async (_req, res) => {
   res.json({ settings: await allSettings(), defaults: { theme: DEFAULT_THEME }, roles: Object.keys(PERMS).map(r => ({ id: r, label: ROLE_LABEL[r], perms: PERMS[r] })), allPerms: ALL_PERMS,
-    env: { smtp: smtpConfigured(), mailSource: mailSource(), razorpay: razorpayConfigured(), razorpayWebhook: !!process.env.RAZORPAY_WEBHOOK_SECRET, publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "", settingsKey: !!process.env.SETTINGS_KEY } });
+    env: { payment: (p => ({ on: !!p, label: p?.label || "", testMode: !!p?.testMode, wanted: String(process.env.PAYMENT_PROVIDER || "").trim().toLowerCase() }))(activeProvider()), smtp: smtpConfigured(), mailSource: mailSource(), razorpay: razorpayConfigured(), razorpayWebhook: !!process.env.RAZORPAY_WEBHOOK_SECRET, publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || "", settingsKey: !!process.env.SETTINGS_KEY } });
 }));
 admin.put("/settings/:key", requireAdmin("settings:write"), h(async (req, res) => {
   const k = req.params.key, s = SCHEMAS[k]; if (!s) throw notFound("Unknown setting");
