@@ -140,7 +140,7 @@ export const LOGO_SPOT={
 };
 /* Contact details: these defaults are replaced at start-up by the ones saved in Admin › Settings › General
    (GET /api/site). WHATSAPP is digits only ("" = not set). */
-export let PHONE="+91 98118 64847",TEL="tel:+919811864847",EMAIL="balajiagroinds@gmail.com",WHATSAPP="";
+export let PHONE="+91 98118 64847",TEL="tel:+919811864847",EMAIL="info@papyron.co.in",WHATSAPP="";
 export const SITE={};
 /* Theme colours from Admin › Settings › Appearance. Only colours the owner has changed from the defaults
    (which equal styles.css :root) are applied, so the site looks exactly as designed until then. */
