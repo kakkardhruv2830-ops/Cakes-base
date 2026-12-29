@@ -16,6 +16,7 @@ const SECTIONS = [
   ["printing", "Custom printing", "brand", "settings:read", "Logo and text printing on cake bases: print area, margins, uploads"],
   ["users", "Admin Users", "users", "users:manage", "Who can sign in to admin and what they can do"],
   ["health", "Website Health", "shield", "settings:read", "Search results, photo sizes, sitemap, shop memory and backups"],
+  ["logs", "Logs", "clock", "activity:read", "Every order, stock change, new customer, enquiry and admin action"],
   ["activity", "Activity & Backups", "history", "activity:read", "What admins changed, and database backups"],
 ];
 /* short line on the card: what is set now, or what is missing */
@@ -50,13 +51,13 @@ function Hub({ list }) {
 /* each section loads the saved settings afresh, so it never opens with old values */
 function Section({ cur: [k, title, , , about] }) {
   const { can } = useAdmin();
-  const [d, reload, err] = useLoad(!["users", "activity", "printing", "health"].includes(k) && can("settings:read") ? "settings" : null);
+  const [d, reload, err] = useLoad(!["users", "logs", "activity", "printing", "health"].includes(k) && can("settings:read") ? "settings" : null);
   const p = { s: d && { ...d.settings, env: d.env }, all: d, reload };
   return <div className="ad-page">
     <L to="/settings" className="ad-hubback"><Ico n="chevL" s={18} />All settings</L>
     <PageHead title={title} sub={`${about}.`} />
     {err && <ErrorBox e={err} retry={reload} />}
-    {k === "users" ? <Users /> : k === "activity" ? <Activity /> : k === "health" ? <Health /> : k === "printing" ? <Printing /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
+    {k === "users" ? <Users /> : k === "logs" ? <Logs /> : k === "activity" ? <Activity /> : k === "health" ? <Health /> : k === "printing" ? <Printing /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
       general: <General {...p} />, brand: <Brand {...p} />, appearance: <Appearance {...p} />, email: <Email {...p} />, shipping: <Shipping {...p} />, payments: <div className="ad-sgrid"><Checkout {...p} /></div>, invoice: <Invoice {...p} />,
     }[k]}
   </div>;
@@ -538,6 +539,39 @@ function UserDialog({ u, roles, allPerms, close, done }) {
     {!base.includes("*") && <Field label="Extra permissions" hint="On top of the role. Greyed items are already included.">
       <div className="ad-perms">{allPerms.map(p => <label key={p} className="ad-check" style={{ minHeight: 38 }}><input type="checkbox" disabled={base.includes(p)} checked={base.includes(p) || f.perms.includes(p)} onChange={e => setF(x => ({ ...x, perms: e.target.checked ? [...x.perms, p] : x.perms.filter(y => y !== p) }))} /> {PERM_L[p] || p}</label>)}</div></Field>}
   </Modal>;
+}
+
+/* ---------- Logs: everything that happened in the shop, newest first (owner, 29 Dec 2026) ---------- */
+const LOG_KIND = { orders: ["Orders", "orders"], stock: ["Stock", "box"], customers: ["New customers", "user"], enquiries: ["Enquiries", "mail"], admin: ["Admin actions", "shield"] };
+/* "inventory.low_stock" -> "Inventory: low stock" */
+const actionText = a => { const [x, y = ""] = a.replace(/_/g, " ").split("."); return x[0].toUpperCase() + x.slice(1) + (y ? `: ${y}` : ""); };
+/* saved details are often JSON: show them as "name: value" */
+const plain = v => v == null || v === "" ? "none" : typeof v === "object" ? Object.entries(v).map(([k, x]) => (Array.isArray(v) ? plain(x) : `${k}: ${plain(x)}`)).join(", ") : String(v);
+const detailText = t => { if (!/^[{[]/.test(t || "")) return t; try { return plain(JSON.parse(t)); } catch { return t; } };
+function Logs() {
+  const [q, setQ] = useState(""), [kind, setKind] = useState(""), [page, setPage] = useState(1), dq = useDebounced(q);
+  useEffect(() => setPage(1), [dq]);
+  const [d, reload, err, busy] = useLoad(`logs?page=${page}${kind ? "&kind=" + kind : ""}${dq ? "&q=" + encodeURIComponent(dq) : ""}`);
+  const pick = k => { setKind(k); setPage(1); };
+  return <>
+    <div className="ad-logbar"><Search value={q} onChange={setQ} placeholder="Search order, product, customer or admin" /><Btn kind="ghost" icon="reset" busy={busy && !!d} onClick={reload}>Refresh</Btn></div>
+    <div className="ad-tabs" role="group" aria-label="Kind of log">
+      {["", ...(d?.kinds || [])].map(k => <button key={k} type="button" className="ad-tab" aria-current={kind === k ? "true" : undefined} onClick={() => pick(k)}>{k ? LOG_KIND[k][0] : "All"}</button>)}
+    </div>
+    {err && <ErrorBox e={err} retry={reload} />}
+    <div className="ad-card flush">
+      {!d ? !err && <div style={{ padding: 18 }}><Skel rows={8} /></div> : !d.logs.length ? <Empty icon="clock" title="No logs found">{q || kind ? "Nothing matches this search." : "Orders, stock changes and new customers will appear here."}</Empty>
+        : <><ul className="ad-logs" style={{ opacity: busy ? .6 : 1 }}>{d.logs.map(l => { const [, icon] = LOG_KIND[l.kind], text = detailText(l.text); return <li key={l.id}>
+          <span className="ic"><Ico n={icon} s={19} /></span>
+          <div className="tx"><b>{l.title || actionText(l.action)}</b>
+            {l.item && (l.link ? <L to={l.link} className="ad-link">{l.item}</L> : <span>{l.item}</span>)}
+            {l.change != null && <span className="st">{l.change !== 0 && <em className={l.change > 0 ? "up" : "down"}>{l.change > 0 ? "+" : "−"}{num(Math.abs(l.change))} pieces</em>}Stock now {num(l.stock)}</span>}
+            {text && <small>{text}</small>}</div>
+          <div className="wh"><time dateTime={l.at}>{dt(l.at)}</time>{l.by && <small>by {l.by}</small>}{l.ip && <small>{l.ip}</small>}</div>
+        </li>; })}</ul>
+          <Pager page={d.page} pages={d.pages} total={d.total} size={d.size} noun="logs" onPage={setPage} /></>}
+    </div>
+  </>;
 }
 
 /* ---------- Activity log + backups ---------- */

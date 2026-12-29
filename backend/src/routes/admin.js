@@ -5,10 +5,11 @@ import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC_URL, setSetting } from "../core.js";
-import { ADMIN_ROLES, ALL_PERMS, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
+import { ADMIN_ROLES, ALL_PERMS, can, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
 import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
 import { activeProvider } from "../payment/providers.js";
+import { shopLogs } from "../logs.js";
 import { healthActions, websiteHealth } from "../health.js";
 import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
 import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
@@ -215,6 +216,10 @@ admin.get("/activity", requireAdmin("activity:read"), h(async (req, res) => {
   const where = q ? { OR: [{ action: { contains: q } }, { entity: { contains: q } }, { details: { contains: q } }, { admin: { email: { contains: q.toLowerCase() } } }] } : {};
   const [total, rows] = await Promise.all([db.adminActivityLog.count({ where }), db.adminActivityLog.findMany({ where, orderBy: { id: "desc" }, skip: (page - 1) * 50, take: 50, include: { admin: { select: { email: true, name: true } } } })]);
   res.json({ total, page, pages: Math.max(1, Math.ceil(total / 50)), activity: rows.map(r => ({ id: r.id, at: r.createdAt, by: r.admin?.name || r.admin?.email || "", email: r.admin?.email || "", action: r.action, entity: r.entity, entityId: r.entityId, details: r.details, ip: r.ip })) });
+}));
+/* Settings → Logs: orders, stock, new customers, enquiries and admin actions in one list */
+admin.get("/logs", requireAdmin("activity:read"), h(async (req, res) => {
+  res.json(await shopLogs({ kind: String(req.query.kind || ""), q: String(req.query.q || "").trim().slice(0, 100), page: Math.trunc(+req.query.page) || 1, may: p => can(req.user, p) }));
 }));
 
 // ---------- admin users ----------
