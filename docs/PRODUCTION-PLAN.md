@@ -2,7 +2,7 @@
 
 Since 29 Dec 2026 both `main` and `dev` hold the MySQL code (the old `cpanel-mysql` branch was merged).
 
-**Check before anything is pushed to `main`:** if Render still deploys `main` against its PostgreSQL database, that deploy will fail to start. Point Render at an older commit or pause its auto-deploy until the shop has moved to cPanel.
+The shop is hosted on cPanel only (owner, 29 Dec 2026); Render is no longer used, so `main` can hold the MySQL code.
 
 | Phase | What | State (26 Dec 2026) |
 |---|---|---|

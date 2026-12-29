@@ -1,7 +1,7 @@
 # Fixes and open issues
 
 Checked on 28 and 29 December 2026: the local shop (MariaDB 10.11 and MySQL 9.3) and the cPanel test shop (https://test.papyron.co.in).
-The live shop is still the one on Render (branch `main`). This repository is public: never write passwords, keys or customer data here.
+The shop is hosted on cPanel only; Render is no longer used (owner, 29 Dec 2026). This repository is public: never write passwords, keys or customer data here.
 
 ## 1. Fixed
 
@@ -15,7 +15,7 @@ The live shop is still the one on Render (branch `main`). This repository is pub
 | `robots.txt` and `sitemap.xml` missing | Both are served |
 | Delivery rates missing for some products | All 306 size, quantity and area combinations have a price with delivery |
 
-The last three are fixed on `dev`, not on the live Render shop.
+The last three are fixed on `dev`.
 
 Fixed on 29 December 2026 (branch `Rahul_dev`):
 
