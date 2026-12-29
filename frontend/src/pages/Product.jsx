@@ -11,6 +11,9 @@ import { usePrice, useStore } from "../store.jsx";
    Mouse, one-column layout (narrow window): the photo zooms in place and follows the mouse.
    Touch: tap to zoom in place, drag to look around, tap again to zoom out. */
 const ZK = 2.5;
+/* the second selling point under the price, true for the kind of product (products with logo printing show that instead) */
+const USE = { "Cake Bases": FACTS[1], "Drum Boards": FACTS[1], "Pastry Bases": ["For small portions", "For slices, tarts and mini cakes."] };
+const LID = ["Transparent lid", "The food can be seen without opening it."], HOME = ["Made in Haryana", "From our factory in Rai, Sonipat."];
 function ZoomImg({ photo, alt, fill, scale }) {
   const ref = useRef(null);
   const [hz, setHz] = useState(null);     /* side-pane zoom: lens + pane geometry */
@@ -113,7 +116,7 @@ export function Product({ p }) {
 
   /* related: same family first, then the rest (catalogue products only) */
   const rel = [...P.filter(x => x.cat === p.cat && x.id !== p.id), ...P.filter(x => x.cat !== p.cat)].slice(0, 4);
-  const trust = [[<Leaf key="l" />, FACTS[0]], p.logo ? [<Star key="s" />, FACTS[2]] : [<Star key="s" />, FACTS[1]], [<Box key="b" />, FACTS[3]]];
+  const trust = [[<Leaf key="l" />, FACTS[0]], [<Star key="s" />, p.logo ? FACTS[2] : USE[p.cat] || (/container/i.test(p.cat) ? LID : HOME)], [<Box key="b" />, FACTS[3]]];
   const note = p.mixed ? "Orders come in mixed colours" : p.img[st.colour] ? "" : `Photo shows ${COLOURS[photos[0]].n.toLowerCase()} — ${COLOURS[st.colour].n.toLowerCase()} photo coming soon`;
 
   return (

@@ -6,6 +6,9 @@ import { ISSUES } from "./support.js";
 
 const STAGE = { SHIPPED: "Dispatched", DELIVERED: "Delivered", CANCELLED: "Cancelled" }, stage = s => STAGE[s] || "In Progress";
 const REASON = { INITIAL: "Opening stock", RESTOCK: "Stock added", REMOVE: "Stock removed", DAMAGED: "Damaged stock removed", CORRECTION: "Stock corrected", IMPORT: "Stock set from a file", ORDER: "Stock used for an order", DISPATCH: "Stock sent out with an order", CANCEL: "Stock returned from a cancelled order", RESERVE: "Stock reserved for an order", UNRESERVE: "Reserved stock released", RELEASE: "Reserved stock released" };
+/* a payment, refund, freight or extra charge is written with the status the order had: its own title says what happened */
+const MONEY = [[/Order placed/, "New order received"], [/^Refund of /, "Refund recorded"], [/^Payment of .* recorded/, "Payment recorded"], [/^Freight set to /, "Freight set"], [/^Additional charge /, "Extra charge added"]];
+const orderTitle = r => MONEY.find(([re]) => re.test(r.note))?.[1] || `Order ${stage(r.status)}`;
 const stockTitle = t => REASON[t.reason] || (t.delta > 0 ? "Stock added" : t.delta < 0 ? "Stock reduced" : "Stock checked");
 /* these admin actions already show as an order or stock entry */
 const TWICE = { OR: [{ action: { in: ["order.status", "order.payment", "order.refund", "order.freight", "order.charge"] } },
@@ -17,7 +20,7 @@ const SOURCES = [
   { kind: "orders", perm: "orders:read", table: "orderStatusHistory",
     find: q => ({ OR: [{ note: { contains: q } }, { order: { OR: [{ number: { contains: q } }, { customerName: { contains: q } }, { email: { contains: q } }] } }] }),
     include: { order: { select: { number: true, customerName: true, email: true } } },
-    out: r => ({ title: /Order placed/.test(r.note) ? "New order received" : `Order ${stage(r.status)}`, item: r.order.number, text: [r.order.customerName || r.order.email, r.note].filter(Boolean).join(" · "), link: `/orders/${r.orderId}` }) },
+    out: r => ({ title: orderTitle(r), item: r.order.number, text: [r.order.customerName || r.order.email, r.note].filter(Boolean).join(" · "), link: `/orders/${r.orderId}` }) },
   { kind: "stock", perm: "inventory:read", table: "inventoryTransaction",
     find: q => ({ OR: [{ note: { contains: q } }, { variant: { OR: [{ sku: { contains: q } }, { product: { name: { contains: q } } }] } }] }),
     include: { variant: { select: { sku: true, sizeLabel: true, product: { select: { name: true } } } } },

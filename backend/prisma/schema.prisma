@@ -352,7 +352,7 @@ model Order {
   userId             Int
   status             String               @default("PENDING") // PENDING | CONFIRMED | PROCESSING | PACKED | SHIPPED | DELIVERED | CANCELLED
   paymentMethod      String // COD | BANK_TRANSFER | RAZORPAY
-  paymentStatus      String               @default("UNPAID") // UNPAID | PENDING | PAID | FAILED | REFUNDED
+  paymentStatus      String               @default("UNPAID") // UNPAID | PENDING | PARTIAL | PAID | FAILED | PARTIALLY_REFUNDED | REFUNDED
   subtotalPaise      Int
   shippingPaise      Int                  @default(0)
   discountPaise      Int                  @default(0)

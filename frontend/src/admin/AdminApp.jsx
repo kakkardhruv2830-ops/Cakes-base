@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ROOT } from "../api.js";
+import { api, forgotPassword, ROOT } from "../api.js";
 import { Logo } from "../logo.jsx";
 import "./admin.css";
 import { AuthScene, AUTH_ASSETS } from "../pages/AuthScene.jsx";
@@ -168,7 +168,7 @@ function Bell({ noti, refresh }) {
     <button type="button" className="ad-ibtn ad-bell" aria-label={n ? `Notifications: ${n}` : "Notifications"} aria-expanded={open} onClick={() => setOpen(o => !o)}><Ico n="bell" s={21} />{n > 0 && <i aria-hidden="true" />}</button>
     {open && <div className="ad-menu-l right ad-noti" role="dialog" aria-label="Notifications">
       <h3>Notifications</h3>
-      {n ? noti.items.map((it, i) => <a key={i} href={BASE + it.link} data-nav={it.link} onClick={() => setOpen(false)}><Ico n={{ orders: "orders", freight: "truck", stock: "box", email: "mail", enquiry: "mail" }[it.kind] || "info"} s={18} /><span>{it.text}</span></a>)
+      {n ? noti.items.map((it, i) => <a key={i} href={BASE + it.link} data-nav={it.link} onClick={() => setOpen(false)}><Ico n={{ orders: "orders", freight: "truck", stock: "box", email: "mail", enquiry: "mail", problem: "warn" }[it.kind] || "info"} s={18} /><span>{it.text}</span></a>)
         : <p className="ad-muted">You're all caught up.</p>}
     </div>}
   </div>;
@@ -239,7 +239,17 @@ function PortalLogin() {
   const [f, setF] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [err, setErr] = useState({}), [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(""), [asking, setAsking] = useState(false);
   const formRef = useRef(null);
+  const forgot = async () => {
+    if (asking || busy) return;
+    const email = f.email.trim(); setSent("");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setErr({ email: "Please enter your admin email address first." }); formRef.current?.querySelector("#adp-e")?.focus(); return; }
+    setAsking(true); setErr({});
+    try { setSent(await forgotPassword(email)); setF(v => ({ ...v, password: "" })); }
+    catch (x) { setErr({ form: x.status === 0 ? "Network error: we couldn't reach the server. Check your connection and try again." : x.message }); }
+    finally { setAsking(false); }
+  };
   const set = k => e => { setF(x => ({ ...x, [k]: e.target.value })); if (err[k] || err.form) setErr({}); };
   const submit = async e => {
     e.preventDefault();
@@ -263,6 +273,7 @@ function PortalLogin() {
         <h1 id="adp-h">Administrator Login</h1>
         <p className="adp-sub">PAPYRON Admin Panel</p>
         {err.form && <p className="adp-err" role="alert">{err.form}</p>}
+        {sent && !err.form && <p className="adp-ok" role="status">{sent}</p>}
         <div className={`adp-fld${err.email ? " bad" : ""}`}>
           <label htmlFor="adp-e">Admin Email</label>
           <div className="adp-in"><span className="adp-ico" aria-hidden="true"><MailIco size={22} /></span>
@@ -278,6 +289,7 @@ function PortalLogin() {
             <button type="button" className="adp-eye" aria-label={show ? "Hide password" : "Show password"} aria-pressed={show} aria-controls="adp-p" onClick={() => setShow(s => !s)}>
               {show ? <EyeOffIco size={22} /> : <EyeIco size={22} />}</button></div>
           {err.password && <p className="adp-fe" id="adp-p-e">{err.password}</p>}
+          <button type="button" className="adp-forgot" onClick={forgot} disabled={asking} aria-busy={asking || undefined}>{asking ? "Sending…" : "Forgot password?"}</button>
         </div>
         <button className="adp-btn" type="submit" disabled={busy} aria-busy={busy || undefined}>
           {busy ? <><span className="au-spin" aria-hidden="true" />Signing in…</> : <>Login to Admin <ArrowR size={20} /></>}</button>
@@ -303,9 +315,9 @@ export function ChangePassword({ forced }) {
   return (
     <form className={`ad-card${forced ? " ad-forced" : ""}`} noValidate onSubmit={submit}>
       <header className="ad-card-h"><h2>{forced ? <>Choose a new <em>password</em></> : "Change password"}</h2></header>
-      {forced && <p className="ad-muted">You signed in with a temporary password. Please choose your own before continuing.</p>}
+      {forced && <p className="ad-muted">You signed in with a temporary password. Enter it once more, then choose your own new password.</p>}
       {err && <p className="ad-err" role="alert">{err}</p>}
-      <Field label="Current password"><input type={t} autoComplete="current-password" value={f.current} onChange={e => setF({ ...f, current: e.target.value })} /></Field>
+      <Field label={forced ? "Temporary password" : "Current password"}><input type={t} autoComplete="current-password" value={f.current} onChange={e => setF({ ...f, current: e.target.value })} /></Field>
       <Field label="New password" hint="At least 8 characters."><input type={t} autoComplete="new-password" value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></Field>
       <Field label="Confirm new password"><input type={t} autoComplete="new-password" value={f.password2} onChange={e => setF({ ...f, password2: e.target.value })} /></Field>
       <label className="ad-check"><input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} /> Show passwords</label>

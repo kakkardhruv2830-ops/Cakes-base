@@ -123,6 +123,7 @@ function AddressStage() {
   const [pick, setPick] = useState(null), [bill, setBill] = useState(null), [same, setSame] = useState(true), [gstin, setGstin] = useState("");
   const [form, setForm] = useState(null);           /* null | "new" | address being edited */
   const [busy, setBusy] = useState(false);
+  const [moved, setMoved] = useState(null), shown = useRef(null);   /* the total changed with the address: { was, now } */
   const { remove } = useAddressActions();
   const formRef = useRef(null);
 
@@ -148,7 +149,18 @@ function AddressStage() {
     const q = pick ? `addressId=${pick}` : LOC?.zone ? `zone=${encodeURIComponent(LOC.zone)}` : "";
     if (!q) return;
     let off = false;
-    api(`checkout/${encodeURIComponent(cvId)}?${q}`).then(r => { if (!off && r.checkout.stage === "ADDRESS") setCv(r.checkout); }).catch(() => {});
+    const known = c => (c.freight?.ok && !c.freight.pending ? c.total : null);
+    (async () => {
+      const r = await api(`checkout/${encodeURIComponent(cvId)}?${q}`);
+      if (off || r.checkout.stage !== "ADDRESS") return;
+      /* the price seen until now: the last address chosen here, or first the prices for the pincode given on the website */
+      if (pick && shown.current == null && LOC?.zone) shown.current = await api("cart/quote", { method: "POST", body: { zone: LOC.zone, items: r.checkout.lines.map(l => ({ id: l.id, size: l.size, colour: l.colour, qty: l.qty, custom: !!l.custom, ...(l.customId ? { customId: l.customId } : {}) })) } })
+        .then(x => (x.freight.ok && !x.freight.pending ? x.total : null)).catch(() => null);
+      if (off) return;
+      const now = known(r.checkout), was = shown.current;
+      if (now != null) { setMoved(was != null && was !== now ? { was, now } : null); shown.current = now; }
+      setCv(r.checkout);
+    })().catch(() => {});
     return () => { off = true; };
   }, [pick, cvId, cvStage, addrs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (form) setTimeout(() => formRef.current?.scrollIntoView({ block: "start", behavior: REDUCE_UI() ? "auto" : "smooth" }), 30); }, [form]);
@@ -205,6 +217,7 @@ function AddressStage() {
             {!same && <div className="ck-addrs" role="radiogroup" aria-label="Billing address">{addrs.map(a => <AddressCard key={a.id} a={a} compact name="ck-bill" selected={bill === a.id} onSelect={x => setBill(x.id)} />)}</div>}
             <div className="fld"><label htmlFor="ck-gst">GSTIN for the invoice</label><div className="fld-in"><input id="ck-gst" maxLength={15} value={gstin} onChange={e => setGstin(e.target.value.toUpperCase().trim())} placeholder="e.g. 06ABCDE1234F1Z5" /></div></div>
           </details>}
+          <p className="ck-moved" role="status">{moved && !form && <>Your order total is now <b>{money(moved.now)}</b> (it was {money(moved.was)}). Our prices include delivery, so they depend on the delivery address.</>}</p>
           <div className={`ck-cta${form ? " off" : ""}`}>
             <button className="btn btn-p ck-go" type="button" disabled={busy || !pick || !!form} onClick={next}>{busy ? "Checking prices & delivery…" : <>Continue to Payment <ArrowR size={20} /></>}</button>
             <p className="ck-fine"><ShieldIco size={16} />Prices, stock and delivery are checked again on our server before you pay.</p>

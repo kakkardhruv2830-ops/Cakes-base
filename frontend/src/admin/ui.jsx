@@ -71,8 +71,9 @@ export const NewBadge = () => <span className="ad-pill ad-new">New</span>;
 /* payment badge shows how the customer pays: COD, or paid by QR (UPI) */
 export const payBadge = (m, s) => {
   if (s === "REFUNDED") return ["Refunded", "blue"];
+  if (s === "PARTIALLY_REFUNDED") return ["Partly refunded", "blue"];
   if (m === "COD") return s === "PAID" ? ["COD · Paid", "green"] : s === "PARTIAL" ? ["COD · Part paid", "amber"] : ["COD", "amber"];
-  if (m === "UPI" || m === "RAZORPAY") return s === "PAID" ? ["Paid by QR", "green"] : s === "FAILED" ? ["QR payment failed", "red"] : ["QR · Not paid", "grey"];
+  if (m === "UPI" || m === "RAZORPAY") return s === "PAID" ? ["Paid by QR", "green"] : s === "FAILED" ? ["QR payment failed", "red"] : s === "PARTIAL" ? ["QR · Part paid", "amber"] : ["QR · Not paid", "grey"];
   if (m === "BANK_TRANSFER") return s === "PAID" ? ["Paid by bank transfer", "green"] : ["Bank transfer", "amber"];
   return [{ PAID: "Paid", PARTIAL: "Partly paid", UNPAID: "Unpaid", PENDING: "Pending", FAILED: "Failed" }[s] || s, s === "PAID" ? "green" : "grey"];
 };

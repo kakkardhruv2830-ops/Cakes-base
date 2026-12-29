@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { entryOf, P, SF } from "../data.js";
 import { orderWithFeature, ProductCard } from "../components/ProductCard.jsx";
 import { CartIco, Search } from "../icons.jsx";
+import { finds } from "../search.js";
 import { useStore } from "../store.jsx";
 
 /* 4 · ALL PRODUCTS — featured grid with filters, search and sort */
@@ -15,7 +16,7 @@ export function Shop() {
 
   const query = q.trim().toLowerCase();
   let list = shopF === "saved" ? P.filter(p => wish.includes(p.id)) : P.filter(p => shopF === "All" || p.cat === shopF);
-  if (query) list = list.filter(p => (p.name + " " + p.cat + " " + p.short).toLowerCase().includes(query));
+  if (query) list = list.filter(p => finds(p, query));
   if (sort === "lo") list = [...list].sort((a, b) => entryOf(a).total - entryOf(b).total);
   else if (sort === "hi") list = [...list].sort((a, b) => entryOf(b).total - entryOf(a).total);
   else if (sort === "az") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
@@ -81,8 +82,8 @@ export function Shop() {
             : <p className="empty">No products match.</p>}
           {promo && (
             <aside className="pc-promo" aria-label="Bulk and custom orders">
-              <div><span className="k">Bulk &amp; custom</span><h3>Your logo on every base, by the carton.</h3>
-                <p>Logo printing on cake bases and pastry bases. Final rates depend on quantity and printing — send us your list for a quote.</p></div>
+              <div><span className="k">Bulk &amp; custom</span><h3>Your logo on your cake bases, by the carton.</h3>
+                <p>Logo printing on cake bases. Final rates depend on quantity and printing — send us your list for a quote.</p></div>
               <div className="acts"><a className="btn btn-p" href="/contact">Request a bulk quote</a><a className="btn btn-o" href="/products">View all products</a></div>
             </aside>
           )}

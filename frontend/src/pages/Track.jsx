@@ -74,7 +74,7 @@ export function Track({ number }) {
             : <p className="tk-noinv">Invoice available once issued</p>}
         </div>
         {cancelled ? (
-          <div className="tr-cancel tk-cancel" role="status"><XCircle size={30} /><span><b>This order was cancelled</b><small>{firstAt(["CANCELLED"]) ? full(firstAt(["CANCELLED"])) : ""}{o.paymentStatus === "REFUNDED" ? " · Refunded" : paid ? " · Our team will contact you about the refund." : ""}</small></span></div>
+          <div className="tr-cancel tk-cancel" role="status"><XCircle size={30} /><span><b>This order was cancelled</b><small>{firstAt(["CANCELLED"]) ? full(firstAt(["CANCELLED"])) : ""}{o.paymentStatus === "REFUNDED" ? " · Refunded" : paid || o.paymentStatus === "PARTIALLY_REFUNDED" ? " · Our team will contact you about the refund." : ""}</small></span></div>
         ) : (
           <ol className="tk-steps" aria-label="Order progress">
             {STAGES.map(([title, Ico, sts, text, wait], i) => {

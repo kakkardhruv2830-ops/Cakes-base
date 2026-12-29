@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { CATS, catSlug, COLOURS, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
+import { CATS, catSlug, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { EnquiryNote, useEnquiry } from "../components/EnquiryNote.jsx";
 import { Search } from "../icons.jsx";
 import { useStore } from "../store.jsx";
 import { setHead } from "../head.js";
+import { finds } from "../search.js";
 import { quiet } from "../nav.js";
 
 
@@ -15,9 +16,7 @@ export function Products({ on, cat, n }) {
   const [nonce, setNonce] = useState(0);
   const tabs = useRef(null);
   useEffect(() => { if (on) { setPCat(CATS.includes(cat) ? cat : "All"); setNonce(0); } }, [on, cat, n]);
-  const query = q.trim().toLowerCase();
-  const list = P.filter(p => (pCat === "All" || p.cat === pCat) &&
-    (!query || [p.name, p.cat, p.short, p.range, ...p.colours.map(c => COLOURS[c].n), ...p.sizes.flat()].join(" ").toLowerCase().includes(query)));
+  const list = P.filter(p => (pCat === "All" || p.cat === pCat) && finds(p, q));
   const pick = (c, e) => {
     const b = e.currentTarget, el = tabs.current;
     el.scrollTo({ left: b.offsetLeft - el.clientWidth / 2 + b.offsetWidth / 2, behavior: REDUCE() ? "auto" : "smooth" });
@@ -50,7 +49,7 @@ export function About({ on }) {
       <h1 className="pt" style={{ marginTop: 14, maxWidth: "14ch" }}>Food-grade paper and board, <span className="it">made in Haryana.</span></h1>
       <div className="prose">
         <p>Papyron makes food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p>
-        <p>Our range covers three families. Cake and pastry bases carry cakes and slices to the counter and into the box. Drum boards hold heavy and tiered cakes. Kraft and white paper containers are for packing and delivering food.</p>
+        <p>Our range covers five families. Cake bases and pastry bases carry cakes and slices to the counter and into the box. Drum boards hold heavy and tiered cakes. Kraft containers and white paper containers are for packing and delivering food.</p>
       </div>
       <div className="facts">{FACTS.map(([b, s]) => <div key={b}><b>{b}</b><span>{s}</span></div>)}</div>
       <div className="cta" style={{ marginTop: 48 }}><div><h2 className="h2">See the range.</h2><p>Cake bases, pastry bases, drum boards and paper containers.</p></div>

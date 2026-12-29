@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api, ROOT } from "../api.js";
+import { api, forgotPassword, ROOT } from "../api.js";
 import { PHONE, TEL } from "../data.js";
 import { swap } from "../nav.js";
 import { useStore } from "../store.jsx";
@@ -231,6 +231,13 @@ function AuthPage({ focus, next }) {
     try { await api("admin/auth/login", { method: "POST", body: { email: pw, password: pass } }); location.replace(ROOT + "admin/dashboard"); }
     catch (x) { setPErr(x.status === 0 ? "Network error: we couldn't reach the server. Check your connection and try again." : x.message); setPass(""); setPBusy(false); setTimeout(() => document.getElementById("li-p")?.focus(), 0); }
   };
+  const forgot = async () => {
+    if (pBusy) return;
+    setPBusy(true); setPErr(null); setLMsg(null);
+    try { setLMsg({ kind: "ok", text: await forgotPassword(pw) }); setPass(""); }
+    catch (x) { setPErr(x.status === 0 ? "Network error: we couldn't reach the server. Check your connection and try again." : x.message); }
+    finally { setPBusy(false); }
+  };
   const verifyLogin = c => login.verify(c, async r => {
     doneRef.current = true;
     await signedIn(r.user);
@@ -283,9 +290,10 @@ function AuthPage({ focus, next }) {
               <p className="au-lead">{pw ? "Administrator account: enter your password to continue." : next === "checkout" ? "Log in to finish your order — your cart is saved." : "Login to your PAPYRON account with Email OTP"}</p>
               <Msg m={lMsg} />
               <Field id="li-e" label="Email Address" type="email" autoComplete="email" inputMode="email" placeholder="Enter your email address" error={eErr} icon={MailIco}
-                value={email} onChange={e => { setEmail(e.target.value); if (eErr) setEErr(null); if (pw) { setPw(null); setPass(""); setPErr(null); } }} enterKeyHint={pw ? "next" : "send"} />
+                value={email} onChange={e => { setEmail(e.target.value); if (eErr) setEErr(null); if (pw) { setPw(null); setPass(""); setPErr(null); setLMsg(null); } }} enterKeyHint={pw ? "next" : "send"} />
               {pw && <Field id="li-p" label="Password" type="password" autoComplete="current-password" placeholder="Enter your password" icon={LockIco} error={pErr}
                 value={pass} onChange={e => { setPass(e.target.value); if (pErr) setPErr(null); }} enterKeyHint="go" />}
+              {pw && <button type="button" className="au-link au-forgot" onClick={forgot} disabled={pBusy}>Forgot password?</button>}
               <button className="btn btn-p au-btn" type="submit" disabled={lSending || pBusy} aria-busy={lSending || pBusy || undefined}>
                 {pw ? (pBusy ? <><Spinner />Logging in…</> : <>Login <span className="ar"><ArrowR size={20} /></span></>)
                   : lSending ? <><Spinner />Sending OTP…</> : <>Send OTP <span className="ar"><ArrowR size={20} /></span></>}</button>

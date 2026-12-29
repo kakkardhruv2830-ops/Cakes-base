@@ -12,12 +12,12 @@
 import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees, lockOrder, stockChanged, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { foldFreight, freightFor, roundOffOf, roundTotal } from "./freight.js";
-import { esc, layout, sendMail } from "./mail.js";
+import { esc, layout, sendMail, smtpConfigured } from "./mail.js";
 import { sendOrderMail } from "./orderMails.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
 
 export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT", "DELIVERED", "CANCELLED"];
-export const PAY_STATUSES = ["UNPAID", "PENDING", "PARTIAL", "PAID", "FAILED", "REFUNDED"];
+export const PAY_STATUSES = ["UNPAID", "PENDING", "PARTIAL", "PAID", "FAILED", "PARTIALLY_REFUNDED", "REFUNDED"];
 /* the stages the admin works with (owner, 23 Dec 2026): In Progress → Dispatched → Delivered, or Cancelled.
    A placed order is In Progress for the admin at once, with a "New" badge for a day (isNew). The customer sees
    "Order placed" (PENDING, CONFIRMED) for two minutes first, until autoProgress moves the order to PROCESSING.
@@ -175,14 +175,17 @@ export async function paidOf(tx, orderId) {
   const refunded = ps.filter(p => p.kind === "REFUND").reduce((s, p) => s + p.amountPaise, 0);
   return { paid, refunded, net: paid - refunded };
 }
+/* what the customer still has to pay. Money given back after the order was fully paid is not owed again */
+export const dueOf = (total, { paid, net }) => paid >= total ? 0 : Math.max(0, total - net);
 async function syncPayStatus(tx, order) {
   const { paid, refunded, net } = await paidOf(tx, order.id);
   const total = order.totalPaise;
   let st = order.paymentStatus;
   if (refunded && net <= 0) st = "REFUNDED";
   else if (net >= total && total > 0) st = "PAID";
+  else if (refunded && paid >= total) st = "PARTIALLY_REFUNDED";   /* paid in full, part of it given back: nothing is due */
   else if (net > 0) st = "PARTIAL";
-  else if (paid === 0 && ["PAID", "PARTIAL", "REFUNDED"].includes(st)) st = order.paymentMethod === "RAZORPAY" ? "PENDING" : "UNPAID";
+  else if (paid === 0 && ["PAID", "PARTIAL", "PARTIALLY_REFUNDED", "REFUNDED"].includes(st)) st = order.paymentMethod === "RAZORPAY" ? "PENDING" : "UNPAID";
   return tx.order.update({ where: { id: order.id }, data: { paymentStatus: st } });
 }
 
@@ -200,7 +203,7 @@ export async function recordPayment(orderId, { amountPaise, method, reference, n
   });
 }
 export async function recordRefund(orderId, { amountPaise, reference, note }, adminId) {
-  return transact(async tx => {
+  const r = await transact(async tx => {
     const o = await lockOrder(tx, orderId); if (!o) throw new HttpError(404, "Order not found");
     const { net } = await paidOf(tx, orderId);
     if (amountPaise <= 0) throw bad("Enter the refund amount.");
@@ -211,7 +214,14 @@ export async function recordRefund(orderId, { amountPaise, reference, note }, ad
     await tx.orderStatusHistory.create({ data: { orderId, status: o.status, note: `Refund of ${rupees(amountPaise)}: ${note}`, adminId } });
     return syncPayStatus(tx, o);
   });
+  /* the refund is saved; the customer's email goes out in the background. The reason is the admin's own note, so it is not sent */
+  mailRefund(r, amountPaise, reference).catch(e => console.error("refund mail", e.message));
+  return { ...r, emailStatus: smtpConfigured() ? "SENDING" : "NOT_CONFIGURED" };
 }
+const mailRefund = (o, amountPaise, reference) => sendMail({ to: o.email, kind: "refund", orderId: o.id, subject: `Refund for order ${o.number} — PAPYRON`,
+  html: layout("Your refund", `<p>Hi ${esc(o.customerName || "there")},</p><p>We have refunded <b>${rupees(amountPaise)}</b> for your order <b>${esc(o.number)}</b>.</p>${reference ? `<p>Reference: <b>${esc(reference)}</b></p>` : ""}<p>If you have any questions about this refund, please contact us.</p>`,
+    { url: `${PUBLIC_URL}/account/orders/${o.number}`, label: "View order" }),
+  text: `Hi ${o.customerName || "there"},\n\nWe have refunded ${rupees(amountPaise)} for your order ${o.number}.${reference ? ` Reference: ${reference}.` : ""}\n\nIf you have any questions about this refund, please contact us.\n\nView order: ${PUBLIC_URL}/account/orders/${o.number}` });
 
 /* freight can be set or revised until the order is paid or invoiced. After that, use an adjustment.
    A pay-on-delivery order whose freight was to be quoted gets its invoice here, now that the total is final. */

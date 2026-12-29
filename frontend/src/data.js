@@ -15,7 +15,7 @@ export const CATS=["All"];
 /* web addresses of the categories, and the search texts of the public pages */
 const SLUG={};export const PAGES={};
 export const catSlug=name=>SLUG[name];export const catName=slug=>CATS.find(c=>SLUG[c]===slug);
-export const FACTS=[["Food-grade board","Made for direct contact with food."],["Strong & rigid","Stays flat under heavy and tiered cakes."],["Custom printing","Your bakery’s logo on bases and boards."],["Bulk supply","Wholesale quantities for trade buyers."]];
+export const FACTS=[["Food-grade board","Made for direct contact with food."],["Strong & rigid","Stays flat under heavy and tiered cakes."],["Custom printing","Your bakery’s logo on cake bases."],["Bulk supply","Wholesale quantities for trade buyers."]];
 /* home: tabbed families — every line is taken from the product data above */
 export const RANGE=[
  {label:"Cake Bases",meta:"3 PRODUCTS · LOGO PRINT",desc:"MDF bases in gold, white and black — round, square, and round with a thumb, all 6″–16″.",img:"hw-square-pair-foil",bg:"#F5EEDF",thumbs:["hw-round-gold-foil","hw-round-black-flat","hw-handle-gold","hw-square-gold-foil"],href:"/categories/cake-bases"},

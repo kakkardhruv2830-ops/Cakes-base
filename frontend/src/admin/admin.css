@@ -856,3 +856,27 @@ html:has(.ad-saverow.on):not(.ad-lock) .ad-toasts { bottom: calc(96px + env(safe
   .ad-logs .wh { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 2px 10px; white-space: normal; color: var(--mute); }
 }
 @media (pointer: coarse), (max-width: 699px) { .ad-logs .ad-link { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* phones and tablets: the orders list shows one card per order, with the total and the status in view (no sideways scrolling) */
+@media (max-width: 1199px) {
+  .ad-otbl { min-width: 0; }
+  .ad-otbl, .ad-otbl tbody, .ad-otbl tfoot, .ad-otbl tr.ad-exp, .ad-otbl .ad-exp-c, .ad-otbl .ad-otbl-empty, .ad-otbl tr:has(> .ad-otbl-empty) { display: block; }
+  .ad-otbl thead { display: none; }   /* sorting stays in the "Sort orders" list */
+  .ad-otbl tbody tr.ad-orow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 14px; border-bottom: 1px solid var(--line); }
+  .ad-otblw .ad-otbl tr.ad-orow > td { display: block; min-width: 0; max-width: none; padding: 0; border: 0; box-shadow: none !important; }
+  .ad-otbl tr.ad-orow > td:nth-child(1) { grid-area: 1 / 1; }
+  .ad-otbl tr.ad-orow > td:nth-child(9) { grid-area: 1 / 2; font-size: 16px; }
+  .ad-otbl tr.ad-orow > td:nth-child(2) { grid-area: 2 / 1; }
+  .ad-otbl tr.ad-orow > td:nth-child(5) { grid-area: 2 / 2; }
+  .ad-otbl tr.ad-orow > td:nth-child(5)::after { content: " pcs"; }
+  .ad-otbl tr.ad-orow > td:nth-child(3) { grid-area: 3 / 1; align-self: center; }
+  .ad-otbl tr.ad-orow > td:nth-child(10) { grid-area: 3 / 2; margin-top: 6px; }
+  .ad-otblw .ad-otbl tr.ad-orow > :is(td:nth-child(4), td:nth-child(6), td:nth-child(8), td:nth-child(7):not(:has(.ad-pill))) { display: none; }
+  .ad-otbl tr.ad-orow > td:nth-child(7)::before { content: "Freight: "; }
+  .ad-otbl tr.ad-orow > td:nth-child(7) { grid-area: 4 / 1 / auto / 3; margin-top: 6px; text-align: left; }
+  .ad-otbl tbody tr.ad-orow.open { background: var(--sage); box-shadow: inset 3px 0 0 var(--g); }
+  .ad-otbl tbody tr.ad-orow:focus-visible { box-shadow: inset 0 0 0 2px var(--g); }
+  .ad-otbl tfoot .ad-otot { display: flex; justify-content: space-between; position: sticky; bottom: 0; z-index: 2; background: #e9efdf; border-top: 2px solid var(--g); }
+  .ad-otblw .ad-otbl tfoot .ad-otot > * { position: static; border: 0; padding: 12px 14px; }
+  .ad-otbl tfoot .ad-otot > td:not(:nth-child(9)) { display: none; }
+}

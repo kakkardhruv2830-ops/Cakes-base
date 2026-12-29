@@ -28,3 +28,9 @@ export const apiUrl = path => ROOT + "api/" + path.replace(/^\//, "");
 
 /* unique key for one checkout attempt, so a double click or retry can't place two orders */
 export const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)) + "-" + Date.now().toString(36);
+
+/* admin "Forgot password": emails a temporary password; used by both login pages. Returns the message to show */
+export const forgotPassword = async email => {
+  const r = await api("admin/auth/forgot", { method: "POST", body: { email } });
+  return `If ${email} is an admin account, a temporary password has been sent to it. Check your inbox and spam folder, then log in with it within ${r.minutes} minutes.`;
+};

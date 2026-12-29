@@ -5,7 +5,7 @@ import { rateLimit } from "express-rate-limit";
 import crypto from "node:crypto";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC_URL, setSetting } from "../core.js";
-import { ADMIN_ROLES, ALL_PERMS, can, checkPassword, COOKIE, dropSessions, endSession, hashPassword, loadAdmin, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, verifyLogin } from "../auth.js";
+import { ADMIN_ROLES, ALL_PERMS, can, checkPassword, COOKIE, dropForgot, dropSessions, endSession, FORGOT_MINUTES, hashPassword, loadAdmin, newForgot, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, tempPassword, verifyLogin } from "../auth.js";
 import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
 import { activeProvider } from "../payment/providers.js";
@@ -25,6 +25,7 @@ export const admin = Router();
 admin.use(loadAdmin);
 
 const loginLimit = rateLimit({ windowMs: 15 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many sign-in attempts. Please wait 15 minutes." } });
+const forgotLimit = rateLimit({ windowMs: 15 * 6e4, limit: 5, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests for a new password. Please wait 15 minutes." } });
 const testLimit = rateLimit({ windowMs: 10 * 6e4, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many email tests. Please wait a few minutes." } });
 const me = u => ({ user: publicUser(u), perms: permsOf(u) });
 
@@ -46,9 +47,22 @@ admin.post("/auth/password", loginLimit, h(async (req, res) => {
   if (!(await checkPassword(b.current, req.user.passwordHash))) throw bad("Your current password is not right.", { field: "current" });
   if (b.current === b.password) throw bad("Choose a new password that's different from the current one.");
   const u = await db.user.update({ where: { id: req.user.id }, data: { passwordHash: await hashPassword(b.password), mustChangePassword: false } });
-  await dropSessions(u.id, req.cookies[COOKIE.admin]);
+  await dropSessions(u.id, req.cookies[COOKIE.admin]); await dropForgot(u.id);
   await logActivity(req, "admin.password_changed", "user", u.id);
   res.json(me(u));
+}));
+/* Forgot password: emails a temporary password (see auth.js). The answer is the same for every email address. */
+admin.post("/auth/forgot", forgotLimit, h(async (req, res) => {
+  const b = parse(z.object({ email: z.string().trim().toLowerCase().email("Please enter a valid email address.") }), req.body);
+  if (!smtpConfigured()) throw new HttpError(503, "The shop can't send email yet, so no temporary password was sent. Please ask another owner to reset your access.");
+  const u = await db.user.findFirst({ where: { email: b.email, role: { in: ADMIN_ROLES }, disabled: false } });
+  res.json({ ok: true, minutes: FORGOT_MINUTES });
+  if (!u) return;
+  try {
+    const temp = await newForgot(u.id);
+    const r = temp ? await mailForgot(u, temp, req.ip) : { status: "TOO_MANY" };
+    await logActivity(req, "admin.password_forgot", "user", u.id, { email: u.email, emailed: r.status });
+  } catch (e) { console.error("forgot password failed", e.message); }
 }));
 admin.patch("/auth/profile", requireAdmin(), h(async (req, res) => {
   const b = parse(z.object({ name: z.string().trim().min(1, "Please enter your name.").max(80), phone: z.string().trim().max(20).optional() }), req.body);
@@ -223,9 +237,11 @@ admin.get("/logs", requireAdmin("activity:read"), h(async (req, res) => {
 }));
 
 // ---------- admin users ----------
-const tempPassword = () => crypto.randomBytes(9).toString("base64url").replace(/[-_]/g, "x") + "7a";
 const userOut = (u, sessions) => ({ ...publicUser(u), disabled: u.disabled, lastLoginAt: u.lastLoginAt, createdAt: u.createdAt, perms: permsOf(u), extraPerms: JSON.parse(u.permissions || "[]"), sessions: sessions ?? 0, lockedUntil: u.lockedUntil });
 async function activeOwners(exceptId) { return db.user.count({ where: { role: "OWNER", disabled: false, ...(exceptId ? { NOT: { id: exceptId } } : {}) } }); }
+const mailForgot = (u, temp, ip) => sendMail({ to: u.email, kind: "admin_forgot", subject: "Your temporary PAPYRON admin password",
+  html: layout("Your temporary password", `<p>Hello${u.name ? " " + esc(u.name) : ""},</p><p>A new password was asked for on the PAPYRON admin login.</p><p>Sign in with this email address and this temporary password:</p><p style="font-family:monospace;font-size:20px;font-weight:bold">${esc(temp)}</p><p>It works once, for ${FORGOT_MINUTES} minutes. You'll then choose your own new password.</p><p>If you did not ask for this, ignore this email: your current password still works.</p>`, { url: `${PUBLIC_URL}/#/login/ADMIN`, label: "Sign in" }),
+  text: `A new password was asked for on the PAPYRON admin login.\n\nSign in at ${PUBLIC_URL}/#/login/ADMIN with this email address and the temporary password ${temp}\n\nIt works once, for ${FORGOT_MINUTES} minutes. You'll then choose your own new password.\n\nIf you did not ask for this, ignore this email: your current password still works.` });
 async function mailAccess(u, temp, reset, by) {
   if (!smtpConfigured()) return "NOT_CONFIGURED";
   const r = await sendMail({ to: u.email, kind: reset ? "admin_reset" : "admin_invite", subject: reset ? "Your PAPYRON admin access was reset" : "You have been added to the PAPYRON admin panel",
@@ -266,7 +282,7 @@ admin.post("/users/:id/reset", requireAdmin("users:manage"), h(async (req, res) 
   if (u.id === req.user.id) throw bad("Use Change password for your own account.");
   const temp = tempPassword();
   await db.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(temp), mustChangePassword: true, failedLogins: 0, lockedUntil: null } });
-  await dropSessions(u.id);
+  await dropSessions(u.id); await dropForgot(u.id);
   const mail = await mailAccess(u, temp, true, req.user.name || req.user.email);
   await logActivity(req, "admin_user.reset", "user", u.id, { emailed: mail }); res.json({ tempPassword: temp, emailStatus: mail });
 }));

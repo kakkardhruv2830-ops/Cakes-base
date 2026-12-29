@@ -19,6 +19,7 @@ import { ZONES } from "./zones.js";
 import { shippingSettings } from "./settings.js";
 import { smtpConfigured } from "./mail.js";
 import { sendOrderMail } from "./orderMails.js";
+import { checkPincode } from "./pincode.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
 import { mailOrderPlaced, notifyAdmins, orderNumber } from "./orders.js";
 import { activeProvider, providerById } from "./payment/providers.js";
@@ -134,6 +135,7 @@ export async function chooseAddress(user, cs, { addressId, billingAddressId, gst
   if (!["ADDRESS", "PAYMENT"].includes(cs.stage)) throw new HttpError(410, "This checkout has expired. Please start again from your cart.", { expired: true });
   const addr = await db.address.findFirst({ where: { id: addressId, userId: user.id } });
   if (!addr) throw bad("Please choose a delivery address.");
+  await checkPincode(addr);   /* addresses saved before this check */
   const bill = billingAddressId ? await db.address.findFirst({ where: { id: billingAddressId, userId: user.id } }) : addr;
   if (!bill) throw bad("Please choose a billing address.");
   const { q, fr, est, total } = await priceCheckout(cs, addr);

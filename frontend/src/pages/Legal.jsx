@@ -83,7 +83,7 @@ const Privacy = () => <>
     <li>the companies that host our website and send our emails;</li>
     <li>government authorities, when the law requires it.</li>
   </ul>
-  <p>We also send the pincode you enter to India Post’s pincode service to find your area. Only the pincode is sent, not your name or address. The website’s fonts load from Google Fonts, so Google receives your IP address when a page loads.</p>
+  <p>We also send the pincode you enter to India Post’s pincode service to find your area. Only the pincode is sent, not your name or address.</p>
   <h2>4. Cookies and browser storage</h2>
   <p>We use one cookie to keep you signed in, for up to 30 days. Your browser also stores your cart, delivery pincode and unfinished designs so they are there when you come back. We do not use advertising or tracking cookies. A payment provider may use its own cookies on its payment page.</p>
   <h2>5. How long we keep it</h2>

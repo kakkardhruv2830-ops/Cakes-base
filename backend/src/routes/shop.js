@@ -16,7 +16,7 @@ import { invoiceLinkOk, invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
 import { activeProvider } from "../payment/providers.js";
 import { freightFor, lineFreight, roundTotal, withFreight } from "../freight.js";
-import { pincodeZone } from "../pincode.js";
+import { checkPincode, pincodeZone } from "../pincode.js";
 import { ZONES, zoneOf } from "../zones.js";
 import { shippingSettings } from "../settings.js";
 import { publicSite } from "../settings.js";
@@ -194,6 +194,7 @@ const addrOut = a => ({ id: a.id, label: a.label, type: a.type, name: a.name, co
 acct.get("/addresses", h(async (req, res) => res.json({ addresses: (await db.address.findMany({ where: { userId: req.user.id }, orderBy: [{ isDefault: "desc" }, { id: "asc" }] })).map(addrOut) })));
 acct.post("/addresses", h(async (req, res) => {
   const b = parse(addressSchema, req.body);
+  await checkPincode(b);
   const count = await db.address.count({ where: { userId: req.user.id } });
   if (count >= 20) throw bad("You can save up to 20 addresses.");
   const isDefault = b.isDefault || count === 0;
@@ -205,6 +206,7 @@ acct.post("/addresses", h(async (req, res) => {
 acct.put("/addresses/:id", h(async (req, res) => {
   const a0 = await db.address.findFirst({ where: { id: +req.params.id, userId: req.user.id } }); if (!a0) throw notFound("Address not found");
   const b = parse(addressSchema, req.body);
+  await checkPincode(b);
   if (b.isDefault) await db.address.updateMany({ where: { userId: req.user.id }, data: { isDefault: false } });
   const a = await db.address.update({ where: { id: a0.id }, data: { ...b, isDefault: b.isDefault ?? a0.isDefault } });
   await withHomePhone(req.user);

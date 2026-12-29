@@ -112,7 +112,9 @@ dashboard.get("/notifications", requireAdmin(), h(async (req, res) => {
     if (fresh) items.push({ kind: "orders", text: `${fresh} new order${fresh > 1 ? "s" : ""} in the last 24 hours`, link: "/orders?tab=NEW" });
     if (freight) items.push({ kind: "freight", text: `${freight} order${freight > 1 ? "s need" : " needs"} a freight quote`, link: "/orders" });
     res.locals.badge = dispatch;
-    const enq = res.locals.enq = await db.enquiry.count({ where: { status: "OPEN" } });
+    const [enq, prob] = await Promise.all([db.enquiry.count({ where: { status: "OPEN" } }), db.supportRequest.count({ where: { status: "OPEN" } })]);
+    res.locals.enq = enq + prob;
+    if (prob) items.push({ kind: "problem", text: `${prob} problem${prob > 1 ? "s" : ""} reported by customers`, link: "/enquiries" });
     if (enq) items.push({ kind: "enquiry", text: `${enq} new bulk enquir${enq > 1 ? "ies" : "y"}`, link: "/enquiries" });
   }
   if (can("inventory:read")) {

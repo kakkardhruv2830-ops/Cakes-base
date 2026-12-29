@@ -4,7 +4,7 @@
 import readline from "node:readline";
 import { Writable } from "node:stream";
 import { db } from "../src/core.js";
-import { dropSessions, hashPassword, okPassword, PASSWORD_RULE } from "../src/auth.js";
+import { dropForgot, dropSessions, hashPassword, okPassword, PASSWORD_RULE } from "../src/auth.js";
 
 const rl = readline.createInterface({ input: process.stdin, output: new Writable({ write: (_c, _e, cb) => cb() }), terminal: !!process.stdin.isTTY });
 rl.on("SIGINT", () => { console.log("\nCancelled. Nothing was changed."); process.exit(1); });
@@ -24,7 +24,7 @@ else {
   else if (a !== await ask("Type it again: ")) console.log("The two passwords don't match. Nothing was changed.");
   else {
     await db.user.update({ where: { id: u.id }, data: { passwordHash: await hashPassword(a), mustChangePassword: false, failedLogins: 0, lockedUntil: null } });
-    await dropSessions(u.id);
+    await dropSessions(u.id); await dropForgot(u.id);
     await db.adminActivityLog.create({ data: { adminId: u.id, action: "admin.password_reset_local", entity: "user", entityId: String(u.id) } }).catch(() => {});
     console.log("Done. Sign in to the admin panel with the new password.");
     code = 0;

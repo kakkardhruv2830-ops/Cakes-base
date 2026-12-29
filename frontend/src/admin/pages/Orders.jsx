@@ -24,7 +24,7 @@ export function OrdersArea({ rest }) {
 
 const TABS = [["", "All Orders"], ["NEW", "New"], ["IN_PROGRESS", "In Progress"], ["DISPATCHED", "Dispatched"], ["DELIVERED", "Delivered"], ["CANCELLED", "Cancelled"]];
 const SORTS = [["date:desc", "Newest first"], ["date:asc", "Oldest first"], ["total:desc", "Highest total"], ["total:asc", "Lowest total"], ["freight:desc", "Highest freight"], ["customer:asc", "Customer A–Z"]];
-const PAYS = [["", "All payments"], ["COD", "COD"], ["UPI", "Paid by QR"], ["PAID", "Paid"], ["UNPAID", "Not paid yet"], ["REFUNDED", "Refunded"]];
+const PAYS = [["", "All payments"], ["COD", "COD"], ["UPI", "Paid by QR"], ["PAID", "Paid"], ["UNPAID", "Not paid yet"], ["PARTIALLY_REFUNDED", "Partly refunded"], ["REFUNDED", "Refunded"]];
 
 /* date ranges of the Orders page (India time, whole days, start and end included) */
 const ORANGES = [["today", "Today"], ["yesterday", "Yesterday"], ["week", "This week"], ["month", "This month"], ["lastmonth", "Last month"], ["custom", "Custom date range"], ["", "All time"]];
@@ -62,7 +62,7 @@ function Orders() {
     const motion = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
     scrollTo({ top: el.getBoundingClientRect().top + scrollY - 76, behavior: motion });
     el.scrollTo({ top: row.offsetTop - head, behavior: motion });
-  }, [open]);
+  }, [open, !!d]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <>
     <PageHead title="Orders *Management*" sub="Track, update and invoice every order.">
@@ -217,7 +217,7 @@ function OrderDetail({ id, status, onChange }) {
   if (!d) return <div className="ad-odet"><section><Skel rows={4} /></section><section><Skel rows={4} /></section><section><Skel rows={4} /></section></div>;
   const o = d.order, a = o.shippingAddress || {}, b = o.billingAddress || {};
   const sameAddr = JSON.stringify({ ...a, label: "" }) === JSON.stringify({ ...b, label: "" });
-  const w = can("orders:write");
+  const w = can("orders:write"), sent = ["DISPATCHED", "DELIVERED"].includes(o.stage);
   return <div className="ad-odet">
     <section aria-label="Order items">
       <h3>Order Items <span className="ad-pill grey">{num(o.pieces)} pcs</span></h3>
@@ -245,8 +245,10 @@ function OrderDetail({ id, status, onChange }) {
         <div><Ico n="file" s={18} /><div><small>Billing address</small><p>{sameAddr ? "Same as shipping" : addr(b)}</p></div></div>
         {o.gstin && <div><Ico n="shield" s={18} /><div><small>GSTIN</small><p>{o.gstin}</p></div></div>}
         <div><Ico n="truck" s={18} /><div><small>Shipment <Stage s={o.stage} /></small><p>{o.tracking.carrier ? <>{o.tracking.carrier}{o.tracking.number && ` · ${o.tracking.number}`}{o.tracking.url && <><br /><a href={o.tracking.url} target="_blank" rel="noopener noreferrer">Tracking link</a></>}
-          <br /><span className="ad-muted">Dispatched {dd(o.tracking.dispatchedAt)}{o.tracking.expectedDeliveryAt ? ` · expected ${dd(o.tracking.expectedDeliveryAt)}` : ""}{o.deliveredAt ? ` · delivered ${dd(o.deliveredAt)}` : ""}</span></> : o.stage === "CANCELLED" ? "Cancelled" : "Not dispatched yet"}</p>
-          {w && o.tracking.carrier && <Btn kind="ghost sm" icon="edit" onClick={() => setDlg("tracking")}>Edit tracking</Btn>}</div></div>
+          <br /></> : o.stage === "CANCELLED" ? "Cancelled" : !sent && "Not dispatched yet"}
+          {sent && <span className="ad-muted">Dispatched {dd(o.tracking.dispatchedAt)}{o.tracking.expectedDeliveryAt ? ` · expected ${dd(o.tracking.expectedDeliveryAt)}` : ""}{o.deliveredAt ? ` · delivered ${dd(o.deliveredAt)}` : ""}</span>}
+          {sent && !o.tracking.carrier && <><br />No courier details added.</>}</p>
+          {w && sent && <Btn kind="ghost sm" icon="edit" onClick={() => setDlg("tracking")}>{o.tracking.carrier ? "Edit tracking" : "Add courier details"}</Btn>}</div></div>
       </div>
       <h3 style={{ marginTop: 16 }}>Order History</h3>
       <ol className="ad-timeline">{o.timeline.map((t, k) => {
@@ -410,7 +412,7 @@ function MoneyDialog({ o, kind, close, done }) {
   const T = {
     freight: ["Set freight charge", `The new total is recalculated and the customer is emailed when email is set up.${o.paymentMethod === "COD" ? " The invoice is issued with this total, so check the amount: freight can’t be changed afterwards." : ""}`, `New total ${rs(Math.round(o.total - (o.roundOff || 0) - (o.freightPending ? 0 : o.freight) + amt))}`],
     payment: ["Record payment", "Use this for bank transfers, UPI, cash or cheques you have actually received.", `Outstanding after: ${rs(Math.max(0, o.outstanding - amt))}`],
-    refund: ["Record refund", `Record money you have returned to the customer. Up to ${rs(net)} can be refunded.`, ""],
+    refund: ["Record refund", `Record money you have returned to the customer. Up to ${rs(net)} can be refunded. The customer gets an email with the amount and the reference.`, ""],
     charge: ["Add a charge", "The order is invoiced or paid, so its total isn’t changed silently: this records a separate, visible charge the customer has to pay.", `New total ${rs(o.total + amt)}`],
   }[kind];
   const save = async () => {

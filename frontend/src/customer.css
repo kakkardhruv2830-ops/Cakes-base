@@ -659,3 +659,5 @@ b>small.inc,.pp-cost b small.inc,.cz-tot b small.inc{display:inline-block;margin
 .enq-note{grid-column:1/-1}.enq-note:empty{display:none}.enq-note .ok{margin:4px 0 0}
 .ft2 .bform .enq-note .ok{background:#fff;color:var(--g-d)}
 .enq-note .enq-err,.ft2 .bform .enq-note .enq-err{background:#fdecea;color:#8c1d13}.enq-note a{color:inherit;text-decoration:underline}
+.ck-moved{font-size:14px;line-height:1.5}
+.ck-moved:not(:empty){margin:16px 0 0;padding:12px 14px;border:1px solid #e9c77a;border-radius:12px;background:#fffaf0}

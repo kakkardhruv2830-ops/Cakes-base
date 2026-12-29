@@ -159,6 +159,11 @@
 .adp-eye:hover,.adp-eye:focus-visible{color:var(--g);background:#f3eee4}
 .adp-eye:focus-visible{outline:2px solid var(--g);outline-offset:1px}
 .adp-err{text-align:left;margin:0 0 16px;padding:12px 14px;border-radius:12px;font-size:14.5px;line-height:1.45;background:#FBEDEA;color:#7f2414;border:1px solid #F1CFC7}
+.adp-ok{text-align:left;margin:0 0 16px;padding:12px 14px;border-radius:12px;font-size:14.5px;line-height:1.45;background:#E9F3EC;color:#17452F;border:1px solid #C6DFCF;overflow-wrap:anywhere}
+.adp-forgot{justify-self:end;margin-left:auto;display:block;min-height:44px;padding:0 4px;border:0;background:none;color:var(--g);font:700 14.5px/1 var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.adp-forgot:disabled{opacity:.6;cursor:default}
+.adp-forgot:focus-visible{outline:3px solid rgba(24,71,53,.35);outline-offset:2px;border-radius:8px}
+.au-forgot{min-height:44px;margin:-6px 0 4px auto}
 .adp-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;margin-top:4px;border:0;border-radius:999px;background:var(--g);color:#fff;font:700 16.5px/1 var(--sans);cursor:pointer;
   box-shadow:0 10px 22px -14px rgba(15,51,38,.6);transition:background-color .25s,box-shadow .25s,transform .15s}
 .adp-btn:not(:disabled):hover{background:var(--g-d);box-shadow:0 14px 26px -14px rgba(15,51,38,.7)}

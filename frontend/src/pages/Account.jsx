@@ -20,13 +20,13 @@ export const STATUS_L = { PENDING: "Order placed", CONFIRMED: "Order placed", PR
 /* payment shown by how the customer pays: COD, or paid by QR */
 export const payText = o => {
   const m = o.paymentMethod, s = o.paymentStatus;
-  if (s === "REFUNDED") return "Refunded";
+  if (s === "REFUNDED" || s === "PARTIALLY_REFUNDED") return PAY_L[s];
   if (m === "COD") return s === "PAID" ? "COD · Paid" : "COD (cash on delivery)";
-  if (m === "UPI" || m === "RAZORPAY") return s === "PAID" ? "Paid by QR" : s === "FAILED" ? "QR payment failed" : "QR · Not paid";
+  if (m === "UPI" || m === "RAZORPAY") return s === "PAID" ? "Paid by QR" : s === "FAILED" ? "QR payment failed" : s === "PARTIAL" ? "QR · Partly paid" : "QR · Not paid";
   if (m === "BANK_TRANSFER") return s === "PAID" ? "Paid by bank transfer" : "Bank transfer";
   return PAY_L[s] || s;
 };
-const payCls = o => o.paymentStatus === "PAID" ? "pay-paid" : o.paymentStatus === "FAILED" ? "pay-failed" : o.paymentStatus === "REFUNDED" ? "pay-refunded" : "pay-due";
+const payCls = o => o.paymentStatus === "PAID" ? "pay-paid" : o.paymentStatus === "FAILED" ? "pay-failed" : ["REFUNDED", "PARTIALLY_REFUNDED"].includes(o.paymentStatus) ? "pay-refunded" : "pay-due";
 export const PAY_L = { UNPAID: "Not paid", PENDING: "Payment pending", PAID: "Paid", FAILED: "Payment failed", REFUNDED: "Refunded", PARTIALLY_REFUNDED: "Partly refunded", COD: "Pay on delivery", BANK_TRANSFER: "Bank transfer", RAZORPAY: "Online", UPI: "UPI" };
 const GROUP = { PENDING: "progress", CONFIRMED: "progress", PROCESSING: "progress", PACKED: "progress", SHIPPED: "dispatched", IN_TRANSIT: "dispatched", DELIVERED: "delivered", CANCELLED: "cancelled" };
 const FILTERS = [["all", "All Orders"], ["progress", "In Progress"], ["dispatched", "Dispatched"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];

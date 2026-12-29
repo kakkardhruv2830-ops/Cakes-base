@@ -9,8 +9,8 @@ import { Close, EditIco, HomeIco, OfficeIco, PinIco, Plus, TrashIco, WarehouseIc
 
 /* Saved addresses: the form, the cards and the manager (a modal on desktop, a bottom sheet on phones).
    Everything is stored on the server for the signed-in customer; guests are sent to log in and brought
-   back to the manager afterwards. City and state are typed by the customer: no PIN-code lookup service
-   is configured, so nothing is guessed. */
+   back to the manager afterwards. City and state are filled in from the PIN code (India Post) and can
+   be changed; the server refuses a state the PIN code is not in. */
 /* the 28 states and 8 union territories of India (Dadra and Nagar Haveli and Daman and Diu is one UT since 2020) */
 export const STATE_LIST = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala",
   "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal"];
@@ -52,6 +52,21 @@ export function AddressForm({ init, onSaved, onCancel, idp = "af" }) {
   const ref = useRef(null);
   const edit = !!init?.id;
   const isIndia = (a.country || "India").trim().toLowerCase() === "india";
+  /* PIN code → city and state. A saved address is left alone until its PIN code is changed, and a city the customer typed is kept.
+     When the lookup fails nothing happens: both boxes can always be typed. */
+  const filled = useRef(edit ? { pin: a.pincode, city: a.city } : { pin: "", city: "" });
+  useEffect(() => {
+    const pin = a.pincode.trim();
+    if (!isIndia || !/^[1-9][0-9]{5}$/.test(pin) || pin === filled.current.pin) return;
+    let off = false;
+    api(`pincode/${pin}`).then(v => {
+      if (off) return;
+      const auto = filled.current.city; filled.current = { pin, city: v.city };
+      setA(x => ({ ...x, city: !x.city.trim() || x.city === auto ? v.city : x.city, state: STATES.includes(v.state) ? v.state : x.state }));
+      setErr(x => ({ ...x, city: null, state: null, pincode: null }));
+    }).catch(x => { if (!off && x.status === 400) setErr(y => ({ ...y, pincode: x.message })); });
+    return () => { off = true; };
+  }, [a.pincode, isIndia]);
   const b = k => ({ value: a[k] ?? "", onChange: e => { setA(x => ({ ...x, [k]: e.target.value })); if (err[k]) setErr(x => ({ ...x, [k]: null })); } });
   const save = async e => {
     e.preventDefault(); if (busy) return;
@@ -96,7 +111,7 @@ export function AddressForm({ init, onSaved, onCancel, idp = "af" }) {
         <Field id={`${idp}-g`} label="GSTIN (optional, for a GST invoice)" maxLength={15} error={err.gstin} value={a.gstin} onChange={e => setA(x => ({ ...x, gstin: e.target.value.toUpperCase() }))} />
         <Field id={`${idp}-lb`} label="Address name (optional, e.g. Main shop)" maxLength={40} error={err.label} {...b("label")} />
       </div>
-      <p className="af-note">City and state are not filled in automatically — please type them as they appear on your bills.</p>
+      <p className="af-note">City and state are filled in from the PIN code. Please check them, and change them if your bills show something else.</p>
       <label className="chk"><input type="checkbox" checked={!!a.isDefault} onChange={e => setA(x => ({ ...x, isDefault: e.target.checked }))} /> Set as default address</label>
       <div className="af-acts">
         <button className="btn btn-p" type="submit" disabled={busy}>{busy ? "Saving…" : edit ? "Save changes" : "Save address"}</button>

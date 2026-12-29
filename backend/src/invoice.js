@@ -173,7 +173,7 @@ export function renderPdf(invoice, preview = false) {
   y = pairs([["Address", place(b)], ["Phone", d.phone || b.phone || s.buyer.phone], ["Email", s.buyer.email], ...(gstin ? [["GSTIN", gstin], ["PAN", gstin.slice(2, 12)]] : [["GSTIN", "-"]]),
     ["Place of Supply", placeOfSupply(b.state)], ...(sameAddr ? [] : [["Deliver To", `${who(d)}\n${place(d)}`]])], L + 8, y, 52, MID - L - 68, 2.5);
   const y2 = Math.max(y1 + 128, y + 4);
-  const paid = { PAID: "Paid", UNPAID: "Unpaid", PENDING: "Unpaid", REFUNDED: "Refunded" }[s.paymentStatus] || s.paymentStatus;
+  const paid = { PAID: "Paid", UNPAID: "Unpaid", PENDING: "Unpaid", PARTIALLY_REFUNDED: "Partly refunded", REFUNDED: "Refunded" }[s.paymentStatus] || s.paymentStatus;
   const method = { COD: "Cash on delivery", BANK_TRANSFER: "Bank transfer", ONLINE: "Online" }[s.paymentMethod] || String(s.paymentMethod || "").replace(/_/g, " ");
   const cw = (R - MID) / 2, ch = (y2 - y1) / 3;
   [["Invoice No.", preview ? "Not issued yet" : invoice.number], ["Invoice Date", day(invoice.issuedAt)], ["Order No.", s.orderNumber], ["Order Date", day(s.orderDate)],

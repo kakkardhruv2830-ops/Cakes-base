@@ -33,6 +33,30 @@ async function userFrom(req, kind) {
   return s.user;
 }
 
+/* ---------- forgot password (admins; owner, 29 Dec 2026) ----------
+   A temporary password is emailed. It works once, for 30 minutes, and only its hash is stored. The current
+   password keeps working until the temporary one is used, so a stranger asking for one can't lock an admin out. */
+export const FORGOT_MINUTES = 30;
+const FORGOT = "RESET_PASSWORD", forgotHash = (userId, temp) => sha256(`${userId}:${temp}`);
+export const tempPassword = () => randomToken().replace(/[^A-Za-z0-9]/g, "").slice(0, 12) + "7a";
+export const dropForgot = userId => db.authToken.deleteMany({ where: { userId, type: FORGOT, usedAt: null } });
+/* the temporary password, or null when this admin already got 3 in the last hour */
+export async function newForgot(userId) {
+  if (await db.authToken.count({ where: { userId, type: FORGOT, createdAt: { gt: new Date(Date.now() - 36e5) } } }) >= 3) return null;
+  const temp = tempPassword();
+  await db.authToken.create({ data: { userId, type: FORGOT, tokenHash: forgotHash(userId, temp), expiresAt: new Date(Date.now() + FORGOT_MINUTES * 6e4) } });
+  return temp;
+}
+/* true once per temporary password: it becomes the password and has to be changed straight away */
+async function useForgot(user, password) {
+  const now = new Date();
+  const n = await db.authToken.updateMany({ where: { userId: user.id, type: FORGOT, tokenHash: forgotHash(user.id, password), usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
+  if (!n.count) return null;
+  const u = await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password), mustChangePassword: true, failedLogins: 0, lockedUntil: null } });
+  await dropForgot(user.id); await dropSessions(user.id);
+  return u;
+}
+
 const DUMMY = bcrypt.hashSync("timing-equaliser", 12);   // same work for unknown emails
 /* failed-login lockout: 8 wrong passwords lock the account for 15 minutes */
 export async function verifyLogin(email, password) {
@@ -40,6 +64,8 @@ export async function verifyLogin(email, password) {
   const generic = new HttpError(401, "That email and password don't match.");
   /* unknown email, or a customer (customers have no password: they use email codes) */
   if (!user || !user.passwordHash) { await bcrypt.compare(password, DUMMY); throw generic; }
+  /* also for an account locked after wrong passwords: that is when people ask for a new one */
+  if (!user.disabled) { const u = await useForgot(user, password.trim()); if (u) return u; }
   if (user.lockedUntil && user.lockedUntil > new Date()) throw new HttpError(429, "Too many wrong passwords. Try again in 15 minutes.");
   if (!(await checkPassword(password, user.passwordHash))) {
     const n = user.failedLogins + 1;
