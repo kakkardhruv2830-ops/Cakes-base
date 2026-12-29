@@ -12,7 +12,8 @@ import { get, open } from "./settings.js";
 import { gmailFromEnv, gmailTransport } from "./gmailApi.js";
 
 let cfg = null;          /* resolved config, refreshed by reloadMail() */
-let transport = null;
+let infoCfg = null;      /* the second mailbox (info@), null = everything goes out from the first */
+let transport = null, infoTransport = null, team = "";
 
 function fromEnv(env) {
   if (!env.SMTP_HOST) return null;
@@ -31,13 +32,24 @@ export function mailConfig(s, env = process.env) {
   if (!gmail) return c;
   return { source: "gmail-api", host: "gmail.googleapis.com", gmail, from: c?.from || env.MAIL_FROM, replyTo: c?.replyTo || "" };
 }
+/* Two senders (owner, 29 Dec 2026): order emails come from the first mailbox (orders@); login codes, admin access
+   and the website's forms from the second (info@). Without a second mailbox the first one sends everything. */
+const INFO_KINDS = new Set(["signup_exists", "admin_forgot", "admin_reset", "admin_invite", "admin_enquiry", "admin_support", "smtp_test_info"]);
+export const fromInfo = kind => kind.startsWith("otp_") || INFO_KINDS.has(kind);
+export function infoConfig(s, main) {
+  const pass = main?.source === "settings" && s.infoEmail && s.infoPass ? open(s.infoPass) : "";
+  return pass ? { ...main, user: s.infoEmail, pass, from: s.fromName ? `"${s.fromName.replace(/"/g, "")}" <${s.infoEmail}>` : s.infoEmail, replyTo: "" } : null;
+}
 export async function reloadMail() {
   const s = await get("smtp");
-  transport?.close?.(); transport = null;
-  cfg = mailConfig(s);
+  transport?.close?.(); infoTransport?.close?.(); transport = infoTransport = null;
+  cfg = mailConfig(s); infoCfg = infoConfig(s, cfg); team = s.teamEmail || "";
   return cfg;
 }
 export const smtpConfigured = () => !!cfg?.host;
+export const infoReady = () => !!infoCfg;
+/* who gets new-order, enquiry and support alerts: the team address from the settings, else every admin who handles orders */
+export const teamTo = async () => team ? [team] : (await db.user.findMany({ where: { role: { in: ["OWNER", "MANAGER", "ORDER_MANAGER"] }, disabled: false } })).map(a => a.email);
 export const mailSource = () => cfg?.source || null;
 
 export function makeTransport(c) {
@@ -49,7 +61,7 @@ export function makeTransport(c) {
 }
 /* what Admin → Test Connection checks: the Gmail API when it is in use, else the SMTP values given */
 export const connectionToTest = (smtp, env = process.env) => { const gmail = gmailFromEnv(env); return makeTransport(gmail ? { gmail } : smtp); };
-const tx = () => (transport ||= makeTransport(cfg));
+const tx = info => info ? (infoTransport ||= makeTransport(infoCfg)) : (transport ||= makeTransport(cfg));
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 /* the logo travels inside the email (inline attachment), so it shows even while the website is asleep */
@@ -89,7 +101,8 @@ export async function sendMail({ to, subject, html, text, kind = "", attachments
     if (!isProd) console.log(`[mail not sent: SMTP not configured] to=${to} subject="${subject}"\n${text || ""}`);
   } else {
     try {
-      const info = await tx().sendMail({ from: cfg.from, replyTo: cfg.replyTo || undefined, to, subject, text, headers, ...withLogo({ html, attachments }, await currentLogo()) });
+      const second = !!infoCfg && fromInfo(kind), c = second ? infoCfg : cfg;
+      const info = await tx(second).sendMail({ from: c.from, replyTo: c.replyTo || undefined, to, subject, text, headers, ...withLogo({ html, attachments }, await currentLogo()) });
       messageId = info.messageId || "";
       if (!info.accepted?.length || info.rejected?.length) { status = "FAILED"; error = `Rejected by the mail server: ${(info.rejected || []).join(", ") || "no recipient accepted"}`; }
     } catch (e) { status = "FAILED"; error = e.message; console.error("mail failed", e.message); }

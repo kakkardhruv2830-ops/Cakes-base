@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, logActivity, notFound, parse, PUBLIC_URL, setSetting } from "../core.js";
 import { ADMIN_ROLES, ALL_PERMS, can, checkPassword, COOKIE, dropForgot, dropSessions, endSession, FORGOT_MINUTES, hashPassword, loadAdmin, newForgot, okPassword, PASSWORD_RULE, PERMS, permsOf, publicUser, requireAdmin, ROLE_LABEL, startSession, tempPassword, verifyLogin } from "../auth.js";
-import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mailSource, reloadMail, sendMail, smtpConfigured } from "../mail.js";
+import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mailSource, reloadMail, sendMail, infoReady, smtpConfigured } from "../mail.js";
 import { razorpayConfigured } from "../payments.js";
 import { activeProvider } from "../payment/providers.js";
 import { shopLogs } from "../logs.js";
@@ -112,7 +112,7 @@ const SCHEMAS = {
 };
 SCHEMAS.emails = z.object(Object.fromEntries(Object.keys(DEFAULTS.emails).map(k => [k, z.boolean()])));
 const smtpOut = s => ({ enabled: s.enabled, host: s.host, port: s.port, encryption: s.encryption, user: s.user, hasPassword: !!s.pass, fromName: s.fromName, fromEmail: s.fromEmail, replyTo: s.replyTo,
-  lastTestAt: s.lastTestAt, lastTestOk: s.lastTestOk, lastTestError: s.lastTestError, lastSuccessAt: s.lastSuccessAt });
+  infoEmail: s.infoEmail, hasInfoPassword: !!s.infoPass, teamEmail: s.teamEmail, lastTestAt: s.lastTestAt, lastTestOk: s.lastTestOk, lastTestError: s.lastTestError, lastSuccessAt: s.lastSuccessAt });
 async function allSettings() {
   const [business, theme, brand, shipping, invoice, smtp, emails, payments, ordersCfg] = await Promise.all(["business", "theme", "brand", "shipping", "invoice", "smtp", "emails"].map(get).concat([getSetting("payments"), getSetting("orders")]));
   return { business, theme, brand, invoice: { ...invoice, prefix: invoice.prefix || ordersCfg?.invoicePrefix || "" }, payments, orders: ordersCfg, smtp: smtpOut(smtp), emails,
@@ -164,42 +164,53 @@ admin.delete("/settings/images/:kind", requireAdmin("settings:write"), h(async (
 // ---------- email / SMTP ----------
 const smtpSchema = z.object({ enabled: z.boolean(), host: z.string().trim().max(200).refine(v => !v || /^[a-z0-9.-]+$/i.test(v), "Enter a host name like smtp.gmail.com."),
   port: z.coerce.number().int().min(1).max(65535), encryption: z.enum(["NONE", "SSL", "STARTTLS"]), user: z.string().trim().max(200).default(""),
-  password: z.string().max(300).optional(), clearPassword: z.boolean().optional(), fromName: z.string().trim().max(80).default(""), fromEmail: emailOpt, replyTo: emailOpt });
+  password: z.string().max(300).optional(), clearPassword: z.boolean().optional(), fromName: z.string().trim().max(80).default(""), fromEmail: emailOpt, replyTo: emailOpt,
+  infoEmail: emailOpt.unwrap().optional(), infoPassword: z.string().max(300).optional(), teamEmail: emailOpt.unwrap().optional() });
+/* the second mailbox: form values over the saved ones; a page from before it existed leaves it alone */
+const infoFromBody = (b, saved) => { const infoEmail = b.infoEmail ?? saved.infoEmail;
+  return { infoEmail, infoPass: !infoEmail ? "" : b.infoPassword ? seal(b.infoPassword) : infoEmail === saved.infoEmail ? saved.infoPass : "" }; };
 async function smtpFromBody(b, saved) {
   return { host: b.host, port: b.port, encryption: b.encryption, user: b.user, pass: b.password ? b.password : b.clearPassword ? "" : open(saved.pass) };
 }
 admin.put("/settings-smtp", requireAdmin("settings:smtp"), h(async (req, res) => {
   const b = parse(smtpSchema, req.body), saved = await get("smtp");
   if (b.enabled && (!b.host || !b.fromEmail)) throw bad("Enter the SMTP host and the sender email before switching email on.");
+  const info = infoFromBody(b, saved);
+  if (info.infoEmail && !info.infoPass) throw bad(`Enter the password of ${info.infoEmail}, or leave the second mailbox empty.`);
   const pass = b.password ? seal(b.password) : b.clearPassword ? "" : saved.pass;
-  const changed = b.host !== saved.host || b.port !== saved.port || b.user !== saved.user || b.encryption !== saved.encryption || !!b.password;
-  await setSetting("smtp", { ...saved, enabled: b.enabled, host: b.host, port: b.port, encryption: b.encryption, user: b.user, pass, fromName: b.fromName, fromEmail: b.fromEmail, replyTo: b.replyTo,
+  const changed = b.host !== saved.host || b.port !== saved.port || b.user !== saved.user || b.encryption !== saved.encryption || !!b.password || info.infoPass !== saved.infoPass;
+  await setSetting("smtp", { ...saved, enabled: b.enabled, host: b.host, port: b.port, encryption: b.encryption, user: b.user, pass, fromName: b.fromName, fromEmail: b.fromEmail, replyTo: b.replyTo, ...info, teamEmail: b.teamEmail ?? saved.teamEmail,
     ...(changed ? { lastTestAt: null, lastTestOk: null, lastTestError: "" } : {}) });
   await reloadMail();
-  await logActivity(req, "settings.smtp", "setting", "smtp", { host: b.host, port: b.port, user: b.user, enabled: b.enabled, passwordChanged: !!b.password || !!b.clearPassword });
+  await logActivity(req, "settings.smtp", "setting", "smtp", { host: b.host, port: b.port, user: b.user, enabled: b.enabled, passwordChanged: !!b.password || !!b.clearPassword, infoEmail: info.infoEmail, infoPasswordChanged: !!b.infoPassword, teamEmail: b.teamEmail ?? saved.teamEmail });
   res.json({ ok: true, settings: await allSettings(), active: smtpConfigured() });
 }));
 /* Test Connection: logs in to the SMTP server with the form's values (or the saved ones). Reports exactly what the server said. */
 admin.post("/settings-smtp/test", requireAdmin("settings:smtp"), testLimit, h(async (req, res) => {
   const b = parse(smtpSchema.partial({ enabled: true }), req.body), saved = await get("smtp");
   if (!b.host) throw bad("Enter the SMTP host first.");
-  const t = connectionToTest(await smtpFromBody(b, saved));
-  let ok = false, error = "";
-  try { ok = await t.verify(); } catch (e) { error = e.message; } finally { t.close(); }
-  const isSaved = b.host === saved.host && +b.port === +saved.port && b.user === saved.user && b.encryption === saved.encryption && !b.password;
+  const first = await smtpFromBody(b, saved), info = infoFromBody(b, saved);
+  if (info.infoEmail && !info.infoPass) throw bad(`Enter the password of ${info.infoEmail}, or leave the second mailbox empty.`);
+  let ok = true, error = "";
+  for (const c of [first, ...(info.infoEmail && mailSource() !== "gmail-api" ? [{ ...first, user: info.infoEmail, pass: open(info.infoPass) }] : [])]) {
+    const t = connectionToTest(c);
+    try { await t.verify(); } catch (e) { ok = false; error = [error, `${c.user || c.host}: ${e.message}`].filter(Boolean).join(" | "); } finally { t.close(); }
+  }
+  const isSaved = b.host === saved.host && +b.port === +saved.port && b.user === saved.user && b.encryption === saved.encryption && !b.password && info.infoPass === saved.infoPass;
   if (isSaved) await setSetting("smtp", { ...saved, lastTestAt: new Date(), lastTestOk: ok, lastTestError: error.slice(0, 300), ...(ok ? { lastSuccessAt: new Date() } : {}) });
   await logActivity(req, "settings.smtp_test", "setting", "smtp", { ok, error: error.slice(0, 200) });
-  res.status(ok ? 200 : 502).json(ok ? { ok, message: mailSource() === "gmail-api" ? "Connected: Google accepted the Gmail API sign-in." : "Connected: the SMTP server accepted the sign-in.", settings: await allSettings() } : { ok, error: `Connection failed: ${error || "no answer from the server"}`, settings: await allSettings() });
+  res.status(ok ? 200 : 502).json(ok ? { ok, message: mailSource() === "gmail-api" ? "Connected: Google accepted the Gmail API sign-in." : info.infoEmail ? `Connected: the mail server accepted both ${first.user} and ${info.infoEmail}.` : "Connected: the SMTP server accepted the sign-in.", settings: await allSettings() } : { ok, error: `Connection failed: ${error || "no answer from the server"}`, settings: await allSettings() });
 }));
 admin.post("/settings-smtp/test-email", requireAdmin("settings:smtp"), testLimit, h(async (req, res) => {
   const b = parse(z.object({ to: z.string().trim().toLowerCase().email("Please enter a valid email address.") }), req.body);
   if (!smtpConfigured()) throw bad("Save and switch on the SMTP settings first.");
-  const r = await sendMail({ to: b.to, kind: "smtp_test", subject: "PAPYRON test email", html: layout("Test email", `<p>This test email was sent from the PAPYRON admin panel by ${esc(req.user.email)}. Email sending works.</p>`), text: "Test email from the PAPYRON admin panel. Email sending works." });
+  const one = kind => sendMail({ to: b.to, kind, subject: "PAPYRON test email", html: layout("Test email", `<p>This test email was sent from the PAPYRON admin panel by ${esc(req.user.email)}. Email sending works.</p>`), text: "Test email from the PAPYRON admin panel. Email sending works." });
+  const all = [await one("smtp_test"), ...(infoReady() ? [await one("smtp_test_info")] : [])], r = all.find(x => x.status !== "SENT") || all[0];
   const saved = await get("smtp");
   await setSetting("smtp", { ...saved, lastTestAt: new Date(), lastTestOk: r.status === "SENT", lastTestError: r.error.slice(0, 300), ...(r.status === "SENT" ? { lastSuccessAt: new Date() } : {}) });
   await logActivity(req, "settings.smtp_test_email", "setting", "smtp", { to: b.to, status: r.status });
   if (r.status !== "SENT") return res.status(502).json({ error: `Not sent: ${r.error || "the mail server did not accept the message"}`, settings: await allSettings() });
-  res.json({ ok: true, message: `Test email accepted by the mail server for ${b.to}.`, settings: await allSettings() });
+  res.json({ ok: true, message: `${all.length > 1 ? "Two test emails (one from each mailbox)" : "Test email"} accepted by the mail server for ${b.to}.`, settings: await allSettings() });
 }));
 
 /* order email templates: preview with made-up details, and a test copy to any address */

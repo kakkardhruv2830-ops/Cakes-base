@@ -51,6 +51,7 @@ export const DEFAULTS = {
   shipping: { mode: "MANUAL", fixedPaise: 0, freeAbovePaise: 0, manualAbovePaise: 0, locations: [], ncrCities: DEFAULT_NCR_CITIES, couriers: [], estimate: "", note: "" },
   invoice: { logoUrl: "", legalName: "", address: "", gstin: "", prefix: "", terms: "", bankDetails: "Name: [Bank name]\nBranch: [Branch]\nAcc. Number: [Account number]\nIFSC: [IFSC code]", footer: "", signatureUrl: "" },
   smtp: { enabled: false, host: "", port: 587, encryption: "STARTTLS", user: "", pass: "", fromName: "", fromEmail: "", replyTo: "",
+    infoEmail: "", infoPass: "", teamEmail: "",   /* second mailbox on the same server, and where the shop's own alerts go */
     lastTestAt: null, lastTestOk: null, lastTestError: "", lastSuccessAt: null },
   /* which emails go out (Admin → Settings → Email & SMTP). Login codes and messages an admin sends by hand are always on. */
   emails: { order_confirmed: true, order_in_progress: true, order_out_for_delivery: true, order_delivered: true, order_updates: true, admin_orders: true },

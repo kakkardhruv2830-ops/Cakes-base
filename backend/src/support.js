@@ -1,7 +1,7 @@
 // Customer support requests about an order (Track Order → Contact Support, owner 21 Dec 2026).
 // Saved with the order, shown on the admin order page, and emailed to the order team.
 import { bad, db, HttpError } from "./core.js";
-import { esc, layout, sendMail, smtpConfigured } from "./mail.js";
+import { esc, layout, sendMail, smtpConfigured, teamTo } from "./mail.js";
 
 export const ISSUES = { DAMAGED: "Damaged product", WRONG_ITEM: "Wrong product received", MISSING: "Missing or short quantity", QUALITY: "Quality problem",
   DELIVERY: "Delivery problem", INVOICE: "Invoice or payment question", OTHER: "Something else" };
@@ -26,9 +26,8 @@ export async function createSupport(user, o, { issue, itemId, message, phone }) 
 
 async function notifyTeam(o, r) {
   if (!smtpConfigured()) return;
-  const team = await db.user.findMany({ where: { role: { in: ["OWNER", "MANAGER", "ORDER_MANAGER"] }, disabled: false } });
   const v = supportView(r);
-  for (const a of team) await sendMail({ to: a.email, kind: "admin_support", orderId: o.id, subject: `Support request on order ${o.number}: ${v.issueLabel}`,
+  for (const to of await teamTo()) await sendMail({ to, kind: "admin_support", orderId: o.id, subject: `Support request on order ${o.number}: ${v.issueLabel}`,
     html: layout(`Support request · ${o.number}`, `<p><b>${esc(o.customerName || o.email)}</b> (${esc(o.email)}${v.phone ? `, ${esc(v.phone)}` : ""}) reported a problem.</p>
 <p><b>Problem:</b> ${esc(v.issueLabel)}<br><b>About:</b> ${esc(v.item)}</p><p style="white-space:pre-wrap">${esc(v.message)}</p>`,
       { url: `${PUBLIC_URL.replace(/\/$/, "")}/admin/orders?q=${encodeURIComponent(o.number)}`, label: "Open the order" }),

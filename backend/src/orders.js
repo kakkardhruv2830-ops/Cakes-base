@@ -12,8 +12,8 @@
 import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees, lockOrder, stockChanged, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
 import { foldFreight, freightFor, roundOffOf, roundTotal } from "./freight.js";
-import { esc, layout, sendMail, smtpConfigured } from "./mail.js";
-import { sendOrderMail } from "./orderMails.js";
+import { esc, layout, sendMail, smtpConfigured, teamTo } from "./mail.js";
+import { addrLines, sendOrderMail } from "./orderMails.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
 
 export const STATUSES = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "IN_TRANSIT", "DELIVERED", "CANCELLED"];
@@ -306,14 +306,15 @@ ${roundOffOf(o) ? `<tr><td>Round off</td><td style="text-align:right">${rupees(r
 
 /* pay-on-delivery and bank-transfer orders: the same "confirmed" email, without saying a payment was received */
 export const mailOrderPlaced = (order, inv = null, pdf = null) => sendOrderMail("order_confirmed", order, { kind: "order", inv, pdf });
-/* new order alert to the admins who can handle orders (only when email is set up) */
+/* new order alert to the team (Admin → Settings → Email → Team email, else the admins): the whole order, so it can be prepared from the email */
 export async function notifyAdmins(o, inv = null, pdf = null) {
-  const { smtpConfigured } = await import("./mail.js");
   if (!smtpConfigured()) return;
-  const admins = await db.user.findMany({ where: { role: { in: ["OWNER", "MANAGER", "ORDER_MANAGER"] }, disabled: false } });
-  for (const a of admins) await sendMail({ to: a.email, kind: "admin_order", orderId: o.id, subject: `New order ${o.number} — ${rupees(o.totalPaise)}`,
-    html: layout(`New order ${o.number}`, `<p>${esc(o.customerName || o.email)} placed an order of ${rupees(o.totalPaise)} (${esc(o.paymentMethod)})${o.freightStatus === "PENDING" ? " (freight to be quoted)" : ""}.</p>`, { url: `${PUBLIC_URL.replace(/\/$/, "")}/admin/orders?q=${o.number}`, label: "Open in admin" }),
-    text: `New order ${o.number}: ${rupees(o.totalPaise)}`,
+  const pay = `${o.paymentStatus === "PAID" ? "Paid" : "Not paid yet"} (${o.paymentMethod === "COD" ? "cash on delivery" : o.paymentMethod})`, row = (k, v) => v ? `<b>${k}:</b> ${esc(v)}<br>` : "";
+  for (const to of await teamTo()) await sendMail({ to, kind: "admin_order", orderId: o.id, subject: `New order ${o.number} — ${rupees(o.totalPaise)}`,
+    html: layout(`New order ${o.number}`, `<p>${row("Customer", o.customerName || o.email)}${row("Email", o.email)}${row("GSTIN", o.customerGstin)}${row("Payment", pay)}${row("Customer's note", o.customerNote)}</p>
+${itemsTable(o)}<p style="margin-top:18px"><b>Deliver to</b><br>${addrLines(o).map(esc).join("<br>")}</p>`, { url: `${PUBLIC_URL.replace(/\/$/, "")}/admin/orders?q=${o.number}`, label: "Open in admin" }),
+    text: [`New order ${o.number}`, `Customer: ${o.customerName || o.email} (${o.email})`, `Payment: ${pay}`, ...o.items.map(i => `${i.productName}, ${i.sizeLabel}, ${i.colourName}: ${i.qty} pcs, ${rupees(i.lineTotalPaise)}`),
+      `Total: ${rupees(o.totalPaise)}`, `Deliver to: ${addrLines(o).join(", ")}`, o.customerNote && `Note: ${o.customerNote}`].filter(Boolean).join("\n"),
     attachments: pdf && inv ? [{ filename: `${inv.number.replace(/\//g, "-")}.pdf`, content: pdf }] : undefined });
 }
 const STATUS_MAIL = { PROCESSING: "order_in_progress", SHIPPED: "order_out_for_delivery", IN_TRANSIT: "order_out_for_delivery", DELIVERED: "order_delivered" };

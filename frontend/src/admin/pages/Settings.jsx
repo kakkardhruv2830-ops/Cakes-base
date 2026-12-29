@@ -223,15 +223,15 @@ function Appearance({ s, all }) {
 function Email({ s, reload }) {
   const { call, notify, can, me } = useAdmin();
   const sm = s.smtp;
-  const form = useForm({ enabled: sm.enabled, host: sm.host, port: sm.port || 587, encryption: sm.encryption || "STARTTLS", user: sm.user, password: "", clearPassword: false, fromName: sm.fromName, fromEmail: sm.fromEmail, replyTo: sm.replyTo });
+  const form = useForm({ enabled: sm.enabled, host: sm.host, port: sm.port || 587, encryption: sm.encryption || "STARTTLS", user: sm.user, password: "", clearPassword: false, fromName: sm.fromName, fromEmail: sm.fromEmail, replyTo: sm.replyTo, infoEmail: sm.infoEmail || "", infoPassword: "", teamEmail: sm.teamEmail || "" });
   const { f, inp, set, dirty, reset, commit } = form;
-  const [show, setShow] = useState(false), [busy, setBusy] = useState(""), [msg, setMsg] = useState(null), [to, setTo] = useState(me.email);
+  const [show, setShow] = useState(false), [show2, setShow2] = useState(false), [busy, setBusy] = useState(""), [msg, setMsg] = useState(null), [to, setTo] = useState(me.email);
   const [st, setSt] = useState(sm);
   const w = can("settings:smtp");
-  const body = () => ({ ...f, port: +f.port, password: f.password || undefined });
+  const body = () => ({ ...f, port: +f.port, password: f.password || undefined, infoPassword: f.infoPassword || undefined });
   const saveIt = async () => {
     setBusy("save"); setMsg(null);
-    try { const r = await call("settings-smtp", { method: "PUT", body: body() }); const n = r.settings.smtp; setSt(n); commit({ ...f, password: "", clearPassword: false }); notify(r.active ? "Email settings saved. Email sending is on." : "Email settings saved. Email sending is off."); }
+    try { const r = await call("settings-smtp", { method: "PUT", body: body() }); const n = r.settings.smtp; setSt(n); commit({ ...f, password: "", infoPassword: "", clearPassword: false }); notify(r.active ? "Email settings saved. Email sending is on." : "Email settings saved. Email sending is off."); }
     catch (x) { setMsg({ bad: true, t: x.message }); } finally { setBusy(""); }
   };
   const test = async () => {
@@ -273,6 +273,16 @@ function Email({ s, reload }) {
           <Field label="Sender email"><input type="email" {...inp("fromEmail")} /></Field>
           <Field label="Reply-to email"><input type="email" {...inp("replyTo")} /></Field>
         </div>
+        <h3 className="ad-mailh">Second mailbox</h3>
+        <p className="ad-hint" style={{ margin: "0 0 10px" }}>Sends login codes, admin passwords, bulk enquiries and support requests. Orders keep using the mailbox above. Leave it empty to send everything from the mailbox above.</p>
+        <div className="ad-row">
+          <Field label="Second mailbox email"><input type="email" {...inp("infoEmail")} placeholder="info@example.com" autoComplete="off" /></Field>
+          <Field label="Second mailbox password" hint={st.hasInfoPassword && f.infoEmail === st.infoEmail ? "A password is saved (hidden). Type a new one to replace it." : "Stored encrypted on the server; never shown again."}>
+            <div className="ad-in-pre"><input type={show2 ? "text" : "password"} {...inp("infoPassword")} placeholder={st.hasInfoPassword && f.infoEmail === st.infoEmail ? "•••••••• saved" : ""} autoComplete="new-password" style={{ paddingLeft: 13, paddingRight: 46 }} />
+              <button type="button" className="ad-ibtn sm" aria-label={show2 ? "Hide second password" : "Show second password"} aria-pressed={show2} onClick={() => setShow2(x => !x)}><Ico n={show2 ? "eyeOff" : "eye"} s={18} /></button></div></Field>
+        </div>
+        <h3 className="ad-mailh">Your team</h3>
+        <Field label="Team email" hint="Gets every new order, bulk enquiry and support request. Empty: all admins who handle orders get them."><input type="email" {...inp("teamEmail")} /></Field>
       </fieldset>
       {w && <div className={`ad-actions ad-saverow${dirty ? " on" : ""}`} style={{ alignItems: "center" }}>
         {dirty && <span className="ad-dirty" style={{ marginRight: "auto" }}>You have unsaved changes</span>}
@@ -304,7 +314,7 @@ const MAILS = [
 ];
 const OTHER_MAILS = [
   ["order_updates", "Other order updates", "refresh", "A short note when an order is packed, dispatched or cancelled."],
-  ["admin_orders", "New-order alerts", "bell", "Sent to your admins when a customer places an order."],
+  ["admin_orders", "New-order alerts", "bell", "Sent to the team email above (or your admins) when a customer places an order."],
 ];
 function Templates({ init, sending, canSend }) {
   const { call, notify, can } = useAdmin();

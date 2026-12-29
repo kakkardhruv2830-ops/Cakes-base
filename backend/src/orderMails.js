@@ -46,7 +46,7 @@ const facts = rows => `<table role="presentation" width="100%" cellpadding="0" c
   `<tr><td style="padding:9px 14px;font-size:14px;color:#556;vertical-align:top;width:44%">${esc(k)}</td><td style="padding:9px 14px;font-size:14px;font-weight:600;word-break:break-word">${esc(v)}</td></tr>`).join("")}</table>`;
 const button = (url, label, ghost) => `<p style="margin:20px 0"><a href="${esc(url)}" style="display:inline-block;${ghost ? "border:1px solid #184735;color:#184735" : "background:#184735;border:1px solid #184735;color:#fff"};padding:12px 22px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:600">${esc(label)}</a></p>`;
 const sign = `<p style="margin:22px 0 0;font-size:15px;line-height:1.55">Warm regards,<br><b>Team PAPYRON</b></p><p style="margin:14px 0 0;font-size:13px;font-style:italic;color:#667">Crafted for cakes, packed for perfection.</p>`;
-const addrLines = o => { const s = JSON.parse(o.shippingAddress); return [s.name, s.company, s.line1, s.line2, s.landmark && `Near ${s.landmark}`, `${s.city}, ${s.state} ${s.pincode}`, s.phone && `Mobile: ${s.phone}`].filter(Boolean); };
+export const addrLines = o => { const s = JSON.parse(o.shippingAddress); return [s.name, s.company, s.line1, s.line2, s.landmark && `Near ${s.landmark}`, `${s.city}, ${s.state} ${s.pincode}`, s.phone && `Mobile: ${s.phone}`].filter(Boolean); };
 const address = o => P(addrLines(o).map(esc).join("<br>"), "font-size:14px");
 
 function products(o, pics, src) {
