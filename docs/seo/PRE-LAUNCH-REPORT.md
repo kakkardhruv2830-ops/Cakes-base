@@ -45,7 +45,7 @@ Everything below was run on a local production copy with a test database. No rea
 - Lighthouse, phone: home 98–99, LCP 1.9–2.2 s (before 3.0–3.1 s). Category 100, 1.4 s (2.5 s). Product 99, 1.8 s (2.7–2.8 s). All inside the 2.5 s goal.
 - Not done: Search Console and a real order.
 
-## Search for the name PAPYRON (30 December 2026, not live yet)
+## Search for the name PAPYRON (live since 30 December 2026, version b23687f)
 
 - Home page title: PAPYRON | Bakery & Food Packaging Solutions. No ® until there is a trademark certificate.
 - The home page's opening sentence and description begin with PAPYRON; the hero stands in the same place at 9 widths.
