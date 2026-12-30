@@ -1,6 +1,42 @@
 # PAPYRON in search: report, 30 December 2026 (night)
 
-The changes under B are in the project folder, tested, **not committed and not live**.
+The changes under B are on GitHub (`main`, a89ec30), tested, **not live**: the update waits until the hosting is stable.
+
+## Follow-up, 11:07 to 11:20 pm
+
+**The outage is outside the shop's program, as far as can be seen from here.**
+
+- The shop failed from 12 of 12 places in Europe, Asia and the USA, cPanel (port 2083) from 12 of 12; example.com worked from 12 of 12. Most got "No route to host".
+- Ping answered from 10 of 10 places. So the address is alive, but connections are turned away: that points to a firewall or network device at the host. Only the host's logs can prove it.
+- It is not a ban on single visitors with many requests: places that had never opened the shop failed too.
+- SSH, mail and cPanel ports were silent as well. The shop's program does not run those.
+
+**The shop's program under load** (local production copy, 40 visitors at once without pause, about 257,000 requests, 183,000 of them animation pictures):
+
+| | Result |
+|---|---|
+| Failed requests | 0 |
+| Memory | 134 MB at the start, 301 MB at most, 262 MB at the end |
+| Database connections | 5, never more |
+| CPU | 2 to 2.6 cores at 2,700 to 14,800 requests a second |
+| 95 of 100 answers within | 26 ms |
+
+This computer is not the live server: its limits, processes and logs could not be read while cPanel was unreachable.
+
+**Uptime alerts:** `.github/workflows/uptime.yml` asks about every ten minutes; GitHub emails once when the shop goes down and once when it is back. The logic passed five local cases. GitHub had not started the first run after more than eight minutes, so **no alert has been proven yet**.
+
+**Google, first page, India, signed in, about 11:12 pm** (results change from minute to minute):
+
+| Search | Our website | Above unrelated brands? |
+|---|---|---|
+| papyron | 1st, a few minutes later 3rd (our Instagram 1st, a WordPress plugin 2nd) | Not always |
+| papyron india | 1st and 2nd, Instagram 3rd | Yes |
+| papyron packaging | Not on the first page; Google searches for another spelling and shows Papyrus companies | No |
+| papyron cake bases | Not on the first page; Google changes the spelling, shows Amazon, Flipkart and others | No |
+
+Sitemap: Success, 30 pages found.
+
+**Waiting for stable hosting:** update, check of the 30 pages, pincode, prices, login and checkout, PageSpeed, two indexing requests.
 
 ## Most urgent: the live shop is unreachable at times
 
@@ -57,7 +93,7 @@ Tests: 183 server tests pass. Two failed in the first run: a parameter name (fix
 | /products/round-cake-base, /products/cake-drum-board | **Indexed** |
 | /products/white-paper-container, /guides | Discovered, not indexed yet, never crawled |
 
-No new request was sent: the home page no longer needs one, and the other two need a shop that answers. Indexed does not mean first place for "Papyron"; the position was not checked.
+No new request was sent: the home page no longer needs one, and the other two need a shop that answers. Indexed does not mean first place; positions are in the follow-up.
 
 ## F. What limits it
 
@@ -81,7 +117,7 @@ No new request was sent: the home page no longer needs one, and the other two ne
 4. business.google.com: first search for "Shree Balaji Agro Industries" and "PAPYRON", so that no second profile is made.
 5. In every profile: the same company name, address (as on the website's contact page), +91 98118 64847, https://papyron.co.in/.
 
-> papyron.co.in (103.205.64.128) was unreachable on 30 December 2026 from about 10:41 to 10:55 pm and again from 10:59 pm IST, from our office and from Google's servers. Ping works, but ports 80, 443, 22 and 2083 time out. Please check the server and its firewall logs for this time, tell us the cause, and make sure that Googlebot and Bingbot are never blocked. Please also switch on HTTP/2.
+> papyron.co.in (103.205.64.128) was unreachable on 30 December 2026 from about 10:41 to 10:55 pm and again from 10:59 pm IST, from our office and from Google's servers. Ping works from everywhere, but connections to ports 80, 443, 22 and 2083 fail ("No route to host" from 12 of 12 test places worldwide at 11:16 pm). Please check the firewall, network and server logs for this time, tell us the cause, and make sure that Googlebot and Bingbot are never blocked. Please also switch on HTTP/2.
 
 ## I. 30 days
 
