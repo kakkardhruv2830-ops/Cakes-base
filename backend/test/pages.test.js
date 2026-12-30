@@ -32,6 +32,13 @@ it("structured data shows the price a customer pays, GST included, and the small
   assert.ok(!JSON.stringify(ld(h)).match(/aggregateRating|review/i)); assert.deepEqual(type(h, "BreadcrumbList").itemListElement.map(x => x.name), ["Home", cat.name, a.name]);
   const home = (await site.get("/")).text; assert.ok(type(home, "Organization").name); assert.equal(type(home, "WebSite").url, URL_ + "/");
 });
+it("a search for the brand finds the home page: name, title, address, logo and icon", async () => {
+  const r = await site.get("/"), h = r.text, w = type(h, "WebSite"), o = type(h, "Organization");
+  assert.equal(w.name, "PAPYRON"); assert.deepEqual(w.publisher, { "@id": o["@id"] }); assert.equal(o.name, "PAPYRON"); assert.ok(o.logo.startsWith(URL_ + "/"));
+  assert.match(h, /<p class="hz-lead">PAPYRON /); assert.ok(h.includes(`<link rel="canonical" href="${URL_}/">`)); assert.ok(!/noindex/.test(h)); assert.equal(r.headers["x-robots-tag"], undefined); assert.ok(!h.includes("®"));
+  assert.ok((await site.get("/sitemap.xml")).text.includes(`<loc>${URL_}/</loc>`));
+  for (const u of ["/favicon.ico", h.match(/rel="icon"[^>]*href="([^"]+)"/)[1], o.logo.slice(URL_.length)]) assert.equal((await site.get(u)).status, 200, u);
+});
 it("GST is added when the price is without it; no offer for sample prices; sold out is said", async () => {
   const x = await make("Plus GST", { pricesIncludeGst: false }), s = await make("Sample", { priceIsSample: true }), off = await make("Paused", { available: false }), n = await make("No Price", { flatPricePaise: null });
   const s2 = await startSite({ PUBLIC_URL: URL_, NODE_ENV: "production", PHOTO_JOBS: "0" }); try {

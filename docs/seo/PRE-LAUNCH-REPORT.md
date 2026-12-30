@@ -36,3 +36,19 @@ Everything below was run on a local production copy with a test database. No rea
 - Google shows its own view only after the update: Rich Results Test, live speed, Search Console.
 - The popup covers the page on a first visit. Google may rank such pages lower on phones. Owner's decision.
 - Materials, thickness and descriptions: [product-descriptions-for-approval.md](product-descriptions-for-approval.md). Nothing of it is in the shop.
+
+## After going live (30 December 2026, 5:50 pm, version 0390537)
+
+- The backup was opened and read in full before the database change. The update script ended with DONE.
+- On papyron.co.in: 30 sitemap pages, 61 images and 33 links without a problem; the pincode popup at 9 widths; www and http move to the one address; the Google product list is off.
+- Google's Rich Results Test, Round Cake Base: 26 valid items (1 product, 24 merchant listings, 1 breadcrumb), only optional notes.
+- Lighthouse, phone: home 98–99, LCP 1.9–2.2 s (before 3.0–3.1 s). Category 100, 1.4 s (2.5 s). Product 99, 1.8 s (2.7–2.8 s). All inside the 2.5 s goal.
+- Not done: Search Console and a real order.
+
+## Search for the name PAPYRON (30 December 2026, not live yet)
+
+- Home page title: PAPYRON | Bakery & Food Packaging Solutions. No ® until there is a trademark certificate.
+- The home page's opening sentence and description begin with PAPYRON; the hero stands in the same place at 9 widths.
+- WebSite and Organization data name PAPYRON, the full name with the tagline, and Shree Balaji Agro Industries as the legal name.
+- /favicon.ico added. Address, sitemap, logo and access for search engines were already right.
+- Instagram: goes into sameAs as soon as the link is saved in Admin → Settings → General. Not saved yet.

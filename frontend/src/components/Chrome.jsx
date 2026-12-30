@@ -200,7 +200,7 @@ export function Footer() {
         </div>
         <svg className="ft-word" viewBox="0 0 1000 132" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
           <text x="2" y="118" textLength="996" lengthAdjust="spacing">PAPYRON</text></svg>
-        <div className="fbot"><span>© 2026 Papyron Bakery & Food Packaging Solutions · Product photos from the 2026–27 catalogue</span>
+        <div className="fbot"><span>© 2026 PAPYRON Bakery & Food Packaging Solutions · Product photos from the 2026–27 catalogue</span>
           <button className="totop" type="button" onClick={() => scrollTo({ top: 0, behavior: REDUCE() ? "auto" : "smooth" })}>Back to top <i aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 19V5M6 11l6-6 6 6" /></svg></i></button></div>
       </div>
