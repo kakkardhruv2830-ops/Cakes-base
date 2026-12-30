@@ -4,6 +4,7 @@ import { cacheStats, changed } from "./cache.js";
 import { shownProducts } from "./catalog.js";
 import { db, PUBLIC_URL } from "./core.js";
 import { feedItems } from "./feed.js";
+import { indexNowStatus } from "./indexNow.js";
 import { hidden, sitemap } from "./pages.js";
 import { photosSoon, photoStatus } from "./photos.js";
 import { homeSeo, seoTips, seoTitle } from "./seo.js";
@@ -29,7 +30,7 @@ export async function searchStatus() {
   const u = new URL(PUBLIC_URL), site = u.protocol !== "https:" ? "The website address does not start with https." : /localhost|127\.0\.0\.1|onrender\.com/.test(u.host) ? "The website address is not the shop's own domain." : "";
   return { url: PUBLIC_URL, site, hidden: hidden(), home: homeSeo({}), products: prods.length, complete: prods.length - new Set(issues.map(i => i.id)).size, noDescription: prods.filter(p => !p.seoDescription && !p.short && !p.description).length, noAlt: pics.filter(i => !i.alt.trim() && !i.caption.trim()).length, photos: pics.length,
     twins: Object.values(titles).filter(l => l.length > 1), dead: dead.map(o => o.slug), issues, sitemap: { at: map.at, count: map.count }, images: { ready: photos.ready, waiting: photos.waiting, failed: photos.failed.length },
-    feed: { on: seo.feed, items: fd.items.length, left: fd.left.slice(0, 50), leftCount: fd.left.length } };
+    feed: { on: seo.feed, items: fd.items.length, left: fd.left.slice(0, 50), leftCount: fd.left.length }, indexNow: await indexNowStatus() };
 }
 export const healthActions = {
   cache: changed,

@@ -105,7 +105,7 @@ const SCHEMAS = {
   shipping: z.object({ mode: z.enum(["ZONE", "FIXED", "FREE", "FREE_ABOVE", "MANUAL"]), fixed: z.coerce.number().min(0).max(1e6).default(0), freeAbove: z.coerce.number().min(0).max(1e8).default(0),
     manualAbove: z.coerce.number().min(0).max(1e8).default(0), locations: z.array(z.string().trim().min(2).max(60)).max(40).default([]), ncrCities: z.array(z.string().trim().min(2).max(60)).max(60).optional(),
     couriers: z.array(z.object({ name: z.string().trim().min(1).max(60), trackingUrl: url })).max(20).default([]), estimate: z.string().trim().max(200).default(""), note: z.string().trim().max(500).default("") }),
-  seo: z.object({ homeTitle: z.string().trim().max(70, "Home page title: up to 70 characters.").default(""), homeDescription: z.string().trim().max(170, "Home page description: up to 170 characters.").default(""), google: code, bing: code, feed: z.boolean().default(false) }),
+  seo: z.object({ homeTitle: z.string().trim().max(70, "Home page title: up to 70 characters.").default(""), homeDescription: z.string().trim().max(170, "Home page description: up to 170 characters.").default(""), google: code, bing: code, feed: z.boolean().default(false), indexNow: z.boolean().default(true) }),
   invoice: z.object({ legalName: z.string().trim().max(120).default(""), address: z.string().trim().max(400).default(""), gstin: z.string().trim().toUpperCase().refine(GSTIN, "That GSTIN doesn't look right.").default(""),
     prefix: z.string().trim().regex(/^([A-Z0-9-]{1,12})?$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default(""), terms: z.string().trim().max(1500).default(""),
     bankDetails: z.string().trim().max(800).default(""), footer: z.string().trim().max(200).default("") }),

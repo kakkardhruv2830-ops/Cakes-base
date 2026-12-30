@@ -54,8 +54,8 @@ export const DEFAULTS = {
     infoEmail: "", infoPass: "", teamEmail: "",   /* second mailbox on the same server, and where the shop's own alerts go */
     lastTestAt: null, lastTestOk: null, lastTestError: "", lastSuccessAt: null },
   /* which emails go out (Admin → Settings → Email & SMTP). Login codes and messages an admin sends by hand are always on. */
-  /* Admin → Settings → Search & Google. feed: the Google product list, off until the owner decides on it */
-  seo: { homeTitle: "", homeDescription: "", google: "", bing: "", feed: false },
+  /* Admin → Settings → Search & Google. feed: the Google product list, off until the owner decides on it. indexNow: tell Bing about changed pages (indexNow.js) */
+  seo: { homeTitle: "", homeDescription: "", google: "", bing: "", feed: false, indexNow: true },
   emails: { order_confirmed: true, order_in_progress: true, order_out_for_delivery: true, order_delivered: true, order_updates: true, admin_orders: true },
 };
 export async function get(key) {

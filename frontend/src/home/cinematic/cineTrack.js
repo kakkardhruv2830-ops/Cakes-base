@@ -24,7 +24,7 @@
    Section 1 → nothing is pinned and the complete static layout stays.
    ===================================================================== */
 import { REDUCE } from "../../data.js";
-import { FrameSequence } from "./FrameSequence.js";
+import { FrameSequence, onFirstUse } from "./FrameSequence.js";
 import { frameAt, loadManifest, MOBILE_MQ, variantFor } from "./manifest.js";
 
 export const CINE = (window.CINE = { on: false, variant: null, state: null });
@@ -58,7 +58,7 @@ export function startCineTrack(track) {
   const heroSlot = $(".hz-art"), stage = $(".sx-stage"), s1Head = $(".sx-head");
   const labels = $$(".sx-card > .sx-info:not(.sx-buy)"), buys = $$(".sx-buy"), cards = $$(".sx-card");
   const offs = [], on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); offs.push(() => t.removeEventListener(ev, fn, o)); };
-  let ren = null, man = null, raf = 0, variant = null, alive = true, geo = null, q = 0, last = 0, gen = 0, sized = null;
+  let ren = null, man = null, raf = 0, variant = null, alive = true, geo = null, q = 0, last = 0, gen = 0, sized = null, used = false;
 
   const wanted = () => alive && !REDUCE() && innerHeight >= 500;
   const hdr = () => parseFloat(getComputedStyle(scene).top) || 0;
@@ -253,6 +253,7 @@ export function startCineTrack(track) {
     ren = new FrameSequence(canvas, man, { onReady, prefetch: variant === "mobile" ? 2 : 3 });
     CINE.on = true;
     q = progress(); measure(); paint(q);
+    if (used || q > 0) ren.start();                            /* q > 0: opened again half-way down */
   }
 
   function sync() {
@@ -266,6 +267,7 @@ export function startCineTrack(track) {
   CINE.toEnd = () => { const { start, len } = span(); scrollTo({ top: start + len + 2, behavior: "instant" }); };
 
   on(window, "scroll", kick, { passive: true });
+  offs.push(onFirstUse(() => { used = true; if (ren) ren.start(); }));
   let rt = 0;
   on(window, "resize", () => { clearTimeout(rt); rt = setTimeout(sync, 150); });
   on(matchMedia(MOBILE_MQ), "change", () => { clearTimeout(rt); rt = setTimeout(sync, 50); });

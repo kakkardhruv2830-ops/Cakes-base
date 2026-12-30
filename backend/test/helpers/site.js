@@ -18,7 +18,7 @@ const GUARD = `import net from "node:net";const c=net.Socket.prototype.connect;n
 const guard = `--import "data:text/javascript;base64,${Buffer.from(GUARD).toString("base64")}"`;
 export async function startSite(env = {}) {
   const port = await freePort(), DATA_DIR = env.DATA_DIR || mkdtempSync(path.join(os.tmpdir(), "papyron-site-")), base = `http://127.0.0.1:${port}`;
-  const p = spawn(process.execPath, ["app.cjs"], { cwd: path.join(import.meta.dirname, "../.."), env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", ALLOWED_ORIGINS: base, DATA_DIR, MAIL_OFF: "1", PHOTO_JOBS: "0", ...env, NODE_OPTIONS: `${guard} ${env.NODE_OPTIONS || ""}`.trim() }, stdio: ["ignore", "pipe", "pipe"] });
+  const p = spawn(process.execPath, ["app.cjs"], { cwd: path.join(import.meta.dirname, "../.."), env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", ALLOWED_ORIGINS: base, DATA_DIR, MAIL_OFF: "1", PHOTO_JOBS: "0", INDEXNOW_URL: "http://127.0.0.1:9/", ...env, NODE_OPTIONS: `${guard} ${env.NODE_OPTIONS || ""}`.trim() }, stdio: ["ignore", "pipe", "pipe"] });
   let log = ""; for (const s of [p.stdout, p.stderr]) s.on("data", d => { log += d; });
   for (let i = 0; !log.includes("PAPYRON API on"); i++) { if (p.exitCode != null || i > 300) throw new Error("the server did not start: " + log.slice(-800)); await new Promise(r => setTimeout(r, 50)); }
   /* raw request: nothing is unpacked or followed */

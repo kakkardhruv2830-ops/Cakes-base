@@ -57,7 +57,7 @@ export function seoTips(p, names = {}, all = []) {
 
 /* the pages that are always there: title and description */
 export const PAGES = {
-  "/": ["PAPYRON | Bakery & Food Packaging Solutions", "PAPYRON cake bases, drum boards, pastry bases and paper containers for bakeries and food businesses. Bulk packs, logo printing on cake bases, delivery across India."],
+  "/": ["PAPYRON | Bakery & Food Packaging Solutions India", "PAPYRON cake bases, drum boards, pastry bases and paper containers for bakeries and food businesses. Bulk packs, logo printing on cake bases, delivery across India."],
   "/products": ["All Products — Cake Bases, Drum Boards & Containers | PAPYRON", "See every PAPYRON product: cake bases, pastry bases, cake drum boards and paper containers, with sizes, colours and prices."],
   "/about": ["About Us — Food-Grade Paper and Board | PAPYRON", "Papyron makes food-grade paper and board products for bakeries and food businesses at the HSIDC Food Park in Rai, Sonipat, Haryana."],
   "/contact": ["Contact & Bulk Quotes | PAPYRON", "Call or email Shree Balaji Agro Industries for bulk orders of cake bases, drum boards and paper containers. Factory in Rai, Sonipat, Haryana."],

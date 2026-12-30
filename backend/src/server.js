@@ -16,6 +16,7 @@ import { reloadMail } from "./mail.js";
 import { restoreImages } from "./settingImages.js";
 import { listenOn, trustProxy } from "./hosting.js";
 import { purgeSessions, runJobs } from "./jobs.js";
+import { keyFile, tellIndexNow } from "./indexNow.js";
 import { lowStock } from "./lowStock.js";
 import { changesShow } from "./cache.js";
 import { IMG_DIR, photosSoon } from "./photos.js";
@@ -94,6 +95,7 @@ if (existsSync(dist)) {
   /* redirect: false, or /admin would be sent to /admin/ here and back again by pages.js */
   const files = { index: false, redirect: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : /container-animation[\\/]/.test(f) ? "public, max-age=604800, stale-while-revalidate=2592000" /* the hero animation: many files that hardly ever change */ : "public, max-age=86400, stale-while-revalidate=604800") };
   app.get("/robots.txt", robots);
+  app.get(/^\/([a-f0-9]{32})\.txt$/, keyFile);
   app.get("/sitemap.xml", sitemap);
   app.get("/feeds/google.xml", feed);
   /* index.html itself is never sent as a file: every page gets its own title and content (pages.js) */
@@ -124,5 +126,5 @@ setInterval(() => { autoProgress().catch(e => console.error("autoProgress", e.me
 setInterval(() => { lowStock().catch(e => console.error("lowStock", e.message)); }, 6e4);
 /* old photos without copies, and copies lost with the disk. PHOTO_JOBS=0 leaves this to the cron job. */
 if (process.env.PHOTO_JOBS !== "0") { setTimeout(() => photosSoon(), 15e3).unref(); setInterval(() => photosSoon(), 15 * 6e4).unref(); }
-setInterval(() => runJobs({ expireUnpaid, expireCheckouts, purgeOtps, purgeSessions }), 15 * 6e4);
+setInterval(() => runJobs({ expireUnpaid, expireCheckouts, purgeOtps, purgeSessions, tellIndexNow }), 15 * 6e4);
 process.on("SIGINT", async () => { await db.$disconnect(); process.exit(0); });

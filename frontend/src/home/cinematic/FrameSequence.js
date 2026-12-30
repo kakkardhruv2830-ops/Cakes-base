@@ -1,8 +1,9 @@
 /* =====================================================================
    Canvas renderer for the container animation (one canvas, whole scene).
-   - Frames are downloaded progressively in the background (compressed WebP
-     blobs, a few at a time, in timeline order) so fast scrolling finds them
-     ready; only frames near the one on screen are DECODED, into a bounded
+   - The first frames come with the page. The others are downloaded once the
+     visitor does something (start(), called by cineTrack.js), in the
+     background (compressed WebP blobs, a few at a time, in timeline order) so
+     fast scrolling finds them ready; only frames near the one on screen are DECODED, into a bounded
      ImageBitmap cache (furthest evicted and closed).
    - The canvas is only cleared when something new is ready to draw: if the
      wanted frame isn't decoded yet the nearest decoded one is drawn, and
@@ -21,6 +22,11 @@ async function toBitmap(blob) {
   const img = new Image(); img.src = URL.createObjectURL(blob); await img.decode(); return img;
 }
 const close = b => b && b.close && b.close();
+/* the first sign of a visitor: moving, touching, typing (the pincode) or scrolling. Returns a way to call it off. */
+export function onFirstUse(then, on = window) {
+  const evs = ["pointermove", "pointerdown", "touchstart", "wheel", "keydown", "scroll"], off = () => evs.forEach(e => on.removeEventListener(e, hit)), hit = () => { off(); then(); };
+  evs.forEach(e => on.addEventListener(e, hit, { passive: true })); return off;
+}
 
 export class FrameSequence {
   constructor(canvas, man, { onReady, ahead = 14, behind = 5, prefetch = 3 } = {}) {
@@ -28,7 +34,7 @@ export class FrameSequence {
     this.man = man; this.n = man.frames.length; this.onReady = onReady;
     this.ahead = ahead; this.behind = behind; this.pre = prefetch;
     this.blob = new Map(); this.loading = new Map(); this.bmp = new Map(); this.decoding = new Set();
-    this.want = 0; this.dir = 1; this.st = null; this.last = null; this.next = 0; this.active = 0;
+    this.want = 0; this.dir = 1; this.st = null; this.last = null; this.next = 0; this.active = 0; this.used = false;
     this.ready = false; this.dead = false; this.poster = null; this.intro = null;
     this.resize();
     const art = man.intro ? man.intro.url : man.poster;
@@ -41,6 +47,9 @@ export class FrameSequence {
   }
 
   setReady() { if (this.ready) return; this.ready = true; this.onReady && this.onReady(); this.last = null; this.redraw(); this.prefetch(); }
+
+  /* the visitor is here: fetch the whole sequence */
+  start() { if (this.used) return; this.used = true; if (this.ready) this.prefetch(); }
 
   resize() {
     const r = this.cv.getBoundingClientRect(), phone = r.width < 768;
@@ -93,7 +102,7 @@ export class FrameSequence {
 
   /* background download of the whole sequence, in order, a few at a time (blobs only, no decoding) */
   prefetch() {
-    while (!this.dead && this.active < this.pre && this.next < this.n) {
+    while (this.used && !this.dead && this.active < this.pre && this.next < this.n) {
       const i = this.next++;
       if (this.blob.has(i) || this.loading.has(i)) continue;
       this.active++;
