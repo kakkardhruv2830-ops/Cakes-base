@@ -35,7 +35,7 @@ export function mailConfig(s, env = process.env) {
 }
 /* Two senders (owner, 29 Dec 2026): order emails come from the first mailbox (orders@); login codes, admin access
    and the website's forms from the second (info@). Without a second mailbox the first one sends everything. */
-const INFO_KINDS = new Set(["signup_exists", "admin_forgot", "admin_reset", "admin_invite", "admin_enquiry", "admin_support", "smtp_test_info"]);
+const INFO_KINDS = new Set(["signup_exists", "admin_forgot", "admin_reset", "admin_invite", "admin_enquiry", "admin_support", "admin_low_stock", "smtp_test_info"]);
 export const fromInfo = kind => kind.startsWith("otp_") || INFO_KINDS.has(kind);
 export function infoConfig(s, main) {
   const pass = main?.source === "settings" && s.infoEmail && s.infoPass ? open(s.infoPass) : "";

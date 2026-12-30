@@ -16,6 +16,7 @@ import { reloadMail } from "./mail.js";
 import { restoreImages } from "./settingImages.js";
 import { listenOn, trustProxy } from "./hosting.js";
 import { purgeSessions, runJobs } from "./jobs.js";
+import { lowStock } from "./lowStock.js";
 import { changesShow } from "./cache.js";
 import { IMG_DIR, photosSoon } from "./photos.js";
 import { DIST as dist, hidden, robots, servePage, sitemap } from "./pages.js";
@@ -120,6 +121,7 @@ app.listen(...at, () => {
   console.log(p ? `Payments: ${p.label}${p.testMode ? " — TEST MODE, simulated payments only" : ""}` : "Payments: not configured (customers see \"Payment service is not configured yet\")");
 });
 setInterval(() => { autoProgress().catch(e => console.error("autoProgress", e.message)); }, 1e4);
+setInterval(() => { lowStock().catch(e => console.error("lowStock", e.message)); }, 6e4);
 /* old photos without copies, and copies lost with the disk. PHOTO_JOBS=0 leaves this to the cron job. */
 if (process.env.PHOTO_JOBS !== "0") { setTimeout(() => photosSoon(), 15e3).unref(); setInterval(() => photosSoon(), 15 * 6e4).unref(); }
 setInterval(() => runJobs({ expireUnpaid, expireCheckouts, purgeOtps, purgeSessions }), 15 * 6e4);

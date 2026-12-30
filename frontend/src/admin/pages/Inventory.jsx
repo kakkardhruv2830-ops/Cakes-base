@@ -68,7 +68,7 @@ function Stock() {
     </PageHead>
     <div className="ad-isum">
       {card("", "All Items", s?.total, "box", s ? `${num(s.pieces)} pieces left to sell` : "")}
-      {card("in", "In Stock", s?.in, "ok", "Above the low-stock level")}
+      {card("in", "In Stock", s?.in, "ok", "Above their limit")}
       {card("low", "Low Stock", s?.low, "warn", "Time to restock")}
       {card("out", "Out of Stock", s?.out, "ban", "Customers can’t order these")}
     </div>
@@ -81,7 +81,7 @@ function Stock() {
     </div>
     {s?.untracked > 0 && <div className="ad-note"><Ico n="info" s={18} /><span><b>{num(s.untracked)} item{s.untracked === 1 ? " has" : "s have"} no quantity yet.</b> Customers can order {s.untracked === 1 ? "it" : "them"} without a limit, and orders can’t be counted off until you enter how many you have. {f.stock !== "untracked" && <button type="button" className="ad-link" onClick={() => set({ ...clear, stock: "untracked" })}>Show {s.untracked === 1 ? "it" : "them"}</button>}</span></div>}
     {w && sel.length > 0 && <div className="ad-bulk" role="region" aria-label="Bulk actions"><b>{sel.length} selected</b>
-      <Btn kind="ghost sm" icon="plus" onClick={() => setAsk("add")}>Add stock</Btn><Btn kind="ghost sm" icon="warn" onClick={() => setAsk("lowStockAt")}>Low-stock level</Btn>
+      <Btn kind="ghost sm" icon="plus" onClick={() => setAsk("add")}>Add stock</Btn><Btn kind="ghost sm" icon="warn" onClick={() => setAsk("lowStockAt")}>Low stock limit</Btn>
       <Btn kind="ghost sm" icon="ok" onClick={() => bulk("available")}>Make available</Btn><Btn kind="ghost sm" icon="ban" onClick={() => bulk("unavailable")}>Make unavailable</Btn>
       <Btn kind="ghost sm" icon="x" onClick={() => setSel([])}>Clear</Btn></div>}
     {err && <ErrorBox e={err} retry={reload} />}
@@ -97,14 +97,14 @@ function Stock() {
               {w && <td>{tick(r)}</td>}
               <td><div className="ad-prod"><Thumb src={r.image} size={46} /><div><b>{title(r)}</b>{sub(r)}</div></div></td>
               <td className="nw">{hasSize(r.size) ? <b>{r.size}</b> : <span className="ad-muted" aria-label="No size">—</span>}</td>
-              <td className="num">{n(r, "stock")}</td><td className="num">{n(r, "reserved")}</td><td className="num ad-left">{n(r, "available")}</td>
+              <td className="num">{n(r, "stock")}</td><td className="num">{n(r, "reserved")}</td><td className="num ad-left">{n(r, "available")}{r.lowStockAt > 0 && <small className="ad-lim">Limit {num(r.lowStockAt)}</small>}</td>
               <td><Pill c={STATE[r.state][1]} dot>{STATE[r.state][0]}</Pill></td>
               <td>{toggle(r)}</td><td>{acts(r)}</td>
             </tr>)}</tbody>
           </table></div>
           <div className="ad-icards ad-only-m" style={{ opacity: busy ? .6 : 1 }}>{all.map(r => <div className="ad-icard" key={r.id}>
             <div className="ad-icard-h">{tick(r)}<Thumb src={r.image} size={54} /><div><b>{sizeDot(r.size)}{title(r)}</b><span className="ad-isub">{sub(r)}<Pill c={STATE[r.state][1]} dot>{STATE[r.state][0]}</Pill></span></div></div>
-            <div className="ad-icard-s"><div><small>Total stock</small><b>{n(r, "stock")}</b></div><div><small>In orders</small><b>{n(r, "reserved")}</b></div><div><small>Left to sell</small><b>{n(r, "available")}</b></div></div>
+            <div className="ad-icard-s"><div><small>Total stock</small><b>{n(r, "stock")}</b></div><div><small>In orders</small><b>{n(r, "reserved")}</b></div><div><small>Left to sell</small><b>{n(r, "available")}</b>{r.lowStockAt > 0 && <small className="ad-lim">Limit {num(r.lowStockAt)}</small>}</div></div>
             <div className="ad-icard-f"><label className="ad-istate">{toggle(r)}{r.active && r.productAvailable ? "On website" : "Off website"}</label>{acts(r)}</div>
           </div>)}</div>
           <Pager page={d.page} pages={d.pages} total={d.total} size={d.size} sizes={[10, 20, 50, 100]} noun="items" onPage={pg => set({ page: pg })} onSize={sz => set({ size: sz })} />
@@ -117,8 +117,8 @@ function Stock() {
 
 function BulkAsk({ add, n, close, apply }) {
   const [v, setV] = useState(add ? "" : "100");
-  return <Modal title={add ? "Add stock" : "Set low-stock level"} sub={`${add ? "The same quantity is added to each of" : "For"} the ${n} selected item${n > 1 ? "s" : ""}.`} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Cancel</Btn><Btn icon="save" disabled={add && !(+v > 0)} onClick={() => apply(+v)}>{add ? `Add to ${n} item${n > 1 ? "s" : ""}` : "Apply"}</Btn></>}>
-    <Field label={add ? "Pieces to add to each item" : "Warn when pieces left to sell are at or below"}><input type="number" min="0" inputMode="numeric" value={v} onChange={e => setV(e.target.value)} /></Field>
+  return <Modal title={add ? "Add stock" : "Set low stock limit"} sub={`${add ? "The same quantity is added to each of" : "For"} the ${n} selected item${n > 1 ? "s" : ""}.`} onClose={close} foot={<><Btn kind="ghost" onClick={close}>Cancel</Btn><Btn icon="save" disabled={add && !(+v > 0)} onClick={() => apply(+v)}>{add ? `Add to ${n} item${n > 1 ? "s" : ""}` : "Apply"}</Btn></>}>
+    <Field label={add ? "Pieces to add to each item" : "Email when pieces left to sell are less than"} hint={add ? undefined : "0 means no limit and no email."}><input type="number" min="0" inputMode="numeric" value={v} onChange={e => setV(e.target.value)} /></Field>
   </Modal>;
 }
 
@@ -185,7 +185,7 @@ function StockDrawer({ p: p0, v0, mode0, tab0, close, done }) {
       <h3 style={{ font: "400 18px var(--serif)", color: "var(--sb)", marginBottom: 10 }}>Variant settings</h3>
       <label className="ad-check"><Toggle on={v.trackStock} label="Track stock for this variant" onChange={t => saveSettings({ trackStock: t })} /> Track stock (limit orders to what’s available)</label>
       <label className="ad-check"><Toggle on={v.active} label="Variant can be ordered" onChange={t => saveSettings({ active: t })} /> {v.active ? "Variant can be ordered" : "Variant unavailable — hidden from ordering"}</label>
-      <Field label="Low-stock level" hint="Warn when available stock is at or below this."><div style={{ display: "flex", gap: 8 }}><input type="number" min="0" inputMode="numeric" value={low} onChange={e => setLow(e.target.value)} /><Btn kind="ghost" onClick={() => saveSettings({ lowStockAt: +low || 0 })}>Save</Btn></div></Field>
+      <Field label="Low stock limit for this product" hint="You get an email when the pieces left to sell are less than this. 0 means no limit and no email."><div style={{ display: "flex", gap: 8 }}><input type="number" min="0" inputMode="numeric" value={low} onChange={e => setLow(e.target.value)} /><Btn kind="ghost" onClick={() => saveSettings({ lowStockAt: +low || 0 })}>Save</Btn></div></Field>
     </> : !hist ? <Skel rows={6} /> : !hist.history.length ? <Empty icon="history" title="No stock movements yet" />
       : <ul className="ad-hist">{hist.history.map(h => <li key={h.id}><span className={`d ${h.delta >= 0 ? "p" : "m"}`}>{h.delta > 0 ? "+" : ""}{num(h.delta)}</span><span>{REASON[h.reason] || h.reason}{h.order ? ` · ${h.order}` : ""}</span><span className="ad-muted">→ {num(h.stockAfter)}</span><small>{dt(h.createdAt)} · {h.by}{h.note && h.note !== h.order ? ` · ${h.note}` : ""}</small></li>)}</ul>}
   </Modal>;

@@ -266,7 +266,8 @@ model ProductVariant {
   trackStock  Boolean                @default(false) // stock levels were not supplied: made to order until the owner turns tracking on
   stock       Int                    @default(0)
   reserved    Int                    @default(0)
-  lowStockAt  Int                    @default(0)
+  lowStockAt  Int                    @default(0) // its own limit: an email goes out below it (src/lowStock.js); 0 = none
+  lowStockMailedAt DateTime? // set when that email was sent, empty again once restocked
   pricePaise  Int? // per-variant price per piece (overrides the product's flat price)
   minQty      Int?
   maxQty      Int?

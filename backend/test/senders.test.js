@@ -7,7 +7,7 @@ import { seal } from "../src/settings.js";
 const s = (x = {}) => ({ enabled: true, host: "mail.example.test", port: 465, encryption: "SSL", user: "orders@example.test", pass: seal("one"), fromName: "PAPYRON", fromEmail: "orders@example.test", replyTo: "info@example.test",
   infoEmail: "info@example.test", infoPass: seal("two"), teamEmail: "", ...x });
 test("each kind of email has the right sender", () => {
-  for (const k of ["otp_login", "otp_signup", "otp_email_change", "signup_exists", "admin_forgot", "admin_reset", "admin_invite", "admin_enquiry", "admin_support"]) assert.equal(fromInfo(k), true, k);
+  for (const k of ["otp_login", "otp_signup", "otp_email_change", "signup_exists", "admin_forgot", "admin_reset", "admin_invite", "admin_enquiry", "admin_support", "admin_low_stock"]) assert.equal(fromInfo(k), true, k);
   for (const k of ["order_confirmed", "order", "order_in_progress", "order_out_for_delivery", "order_delivered", "status", "refund", "freight", "adjustment", "invoice", "admin_order", "smtp_test", ""]) assert.equal(fromInfo(k), false, k);
 });
 test("the second mailbox signs in as itself on the same server", () => {

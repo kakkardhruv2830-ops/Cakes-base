@@ -3,11 +3,12 @@
 import crypto from "node:crypto";
 import { db } from "./core.js";
 import { expireCheckouts } from "./checkout.js";
+import { lowStock } from "./lowStock.js";
 import { autoProgress, expireUnpaid } from "./orders.js";
 import { purgeOtps } from "./otp.js";
 
 export const purgeSessions = () => db.session.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 7 * 864e5) } } });
-export async function runJobs(list = { autoProgress, expireUnpaid, expireCheckouts, purgeOtps, purgeSessions }) {
+export async function runJobs(list = { autoProgress, expireUnpaid, expireCheckouts, purgeOtps, purgeSessions, lowStock }) {
   const failed = [];
   for (const [name, job] of Object.entries(list)) { try { await job(); } catch (e) { failed.push(name); console.error(name, e.message); } }
   return failed;

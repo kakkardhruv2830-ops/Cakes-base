@@ -283,7 +283,7 @@ function Email({ s, reload }) {
               <button type="button" className="ad-ibtn sm" aria-label={show2 ? "Hide second password" : "Show second password"} aria-pressed={show2} onClick={() => setShow2(x => !x)}><Ico n={show2 ? "eyeOff" : "eye"} s={18} /></button></div></Field>
         </div>
         <h3 className="ad-mailh">Your team</h3>
-        <Field label="Team email" hint="Gets every new order, bulk enquiry and support request. Empty: all admins who handle orders get them."><input type="email" {...inp("teamEmail")} /></Field>
+        <Field label="Team email" hint="Gets every new order, bulk enquiry, support request and low stock email. Empty: all admins who handle orders get them."><input type="email" {...inp("teamEmail")} /></Field>
       </fieldset>
       {w && <div className={`ad-actions ad-saverow${dirty ? " on" : ""}`} style={{ alignItems: "center" }}>
         {dirty && <span className="ad-dirty" style={{ marginRight: "auto" }}>You have unsaved changes</span>}

@@ -386,7 +386,7 @@ function InvShip({ f, inp, variantRows, setVar, set }) {
         <tbody>{variantRows.map(v => <tr key={keyOf(v.size, v.colour)}><td className="nw"><b>{v.size}</b> · {cname(v.colour)}<small>{v.sku || "Code on save"}</small></td>
           {v.isNew ? <><td><Toggle small on={!!v.trackStock || +v.initialStock > 0} label="Track stock" onChange={x => setVar(v, "trackStock", x)} /></td>
             <td><input className="w-xs" type="number" min="0" inputMode="numeric" placeholder="Opening" value={v.initialStock ?? ""} onChange={e => setVar(v, "initialStock", e.target.value)} aria-label="Opening stock" /></td><td className="num">—</td>
-            <td><input className="w-xs" type="number" min="0" value={v.lowStockAt ?? 100} onChange={e => setVar(v, "lowStockAt", e.target.value)} aria-label="Low-stock level" /></td></>
+            <td><input className="w-xs" type="number" min="0" value={v.lowStockAt ?? 100} onChange={e => setVar(v, "lowStockAt", e.target.value)} aria-label="Low stock limit" /></td></>
             : <><td>{v.trackStock ? <Pill c="green">Yes</Pill> : <Pill c="grey">No</Pill>}</td><td className="num ad-qty">{v.trackStock ? num(v.stock) : "—"}</td><td className="num">{v.trackStock ? num(v.reserved) : "—"}</td><td className="num">{v.trackStock ? num(v.lowStockAt) : "—"}</td></>}
         </tr>)}</tbody></table></div>}
       {f.id && <p style={{ marginTop: 12 }}><L to={`/inventory?q=${encodeURIComponent(f.name)}`}>Open in Inventory to add or remove stock →</L></p>}
