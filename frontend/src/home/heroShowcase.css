@@ -136,6 +136,7 @@
 .cine-on .sx-head,.cine-on .sx-info{opacity:0;visibility:hidden}
 .cine-on .sx-head *,.cine-on .sx-info *{pointer-events:auto}
 .cine-on .sx-card{background:none;box-shadow:none}
+.cine-on .sx-card+.sx-card{border-left-color:rgba(213,224,216,var(--sxl,0))}     /* cineTrack.js */
 .cine-ready .hz-art img,.cine-ready .sx-stage img{visibility:hidden}     /* the canvas draws the artwork: no duplicates underneath */
 .cine-on[data-variant="mobile"] .sx-desc,.cine-compact .sx-desc{display:none}
 .cine-compact .sx-head{font-size:25.5px}     /* short laptop screens only */

@@ -194,6 +194,7 @@ export function startCineTrack(track) {
     s1Head._dy = 0; s1Head.style.opacity = "1"; s1Head.style.visibility = "visible"; s1Head.style.transform = "";
     headLines.forEach((el, i) => { const o = w(i ? T.h2 : T.h1); move(el, o, 0, (1 - o) * (mob ? H * 0.06 : 26), 0.96 + 0.04 * o); });
     scene.style.setProperty("--s1", seg(p, 0.1, 0.4).toFixed(3));
+    scene.style.setProperty("--sxl", w(T.ti).toFixed(3));        /* the line between the two cards comes with the product names, never over the hero */
     const land = ease(seg(p, 0.7, 0.95)), settle = Math.sin(Math.PI * land) * (mob ? 10 : 14);   /* rises while the containers drop, 0 on touch-down */
     parts.forEach((c, k) => {
       const side = k ? 1 : -1, lag = k * 0.015;
