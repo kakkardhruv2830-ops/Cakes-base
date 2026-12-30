@@ -1,6 +1,33 @@
 # PAPYRON in search: report, 30 December 2026 (night)
 
-The changes under B are on GitHub (`main`, a89ec30), tested, **not live**: the update waits until the hosting is stable.
+**Live since 31 December 2026, 1:30 am** (version b38c083). The sections below the next one describe the evening before.
+
+## Result, 31 December, 1:24 to 1:36 am
+
+| Check on the live shop | Result |
+|---|---|
+| Hosting | Answers 12 of 12 times here and from 11 of 12 places; the twelfth cannot reach example.com either |
+| Cause of the outage | Not the shop: its program ran on for 3 h 16 min through the outage (186 MB, 0.2 % CPU) and the server had been up 12 days. Host's network or firewall; the host has not told us the cause |
+| 30 public pages | All 200, canonical, one h1, no noindex. Redirects and 404 right |
+| Pincode popup | Shows on phone and computer, Escape does not close it |
+| Prices | 100 pcs compared for 5 products: Delhi NCR and Rest of India differ as set. White container 250 ml, 50 pcs: 300 Delhi, 337.50 Mumbai, same on page, cart and server |
+| Animation | Plays to the last picture on phone and computer; 15 pictures before the first move |
+| Checkout | Without login: cart kept, login page. Test customer: cart, address, total right. Stopped before payment |
+| Not checked | A new OTP email, and a real payment |
+
+| PageSpeed, home page | Before | After |
+|---|---|---|
+| Phone | 92, LCP 2.1 s, speed index 6.7 s | 97, LCP 2.1 s, speed index 4.0 s |
+| Computer | 87, LCP 1.6 s, speed index 2.8 s | 97, LCP 0.9 s, speed index 1.7 s |
+
+CLS 0 on the phone, 0.013 on the computer. Accessibility, best practices and SEO: 100. No figures from real visitors yet. One run each.
+
+Search Console: /guides is indexed now. Indexing was requested for /products/white-paper-container (accepted). So 8 of the 9 pages are indexed.
+
+**Open**
+- Uptime alerts do not work yet: GitHub accepts the runs but has not started one since 11:09 pm, although its status page shows no fault. A stuck run no longer blocks later ones (32a9083), but that did not start them.
+- Google and the page under the popup show the price without delivery (white container 250), lower than any customer pays (300 or 337.50). See AUDIT.md, item 2. Owner's decision; keep Merchant Center off until then.
+- IndexNow: its first message after the update was not confirmed. Admin, Settings, Search & Google shows it.
 
 ## Follow-up, 11:07 to 11:20 pm
 
@@ -36,7 +63,6 @@ This computer is not the live server: its limits, processes and logs could not b
 
 Sitemap: Success, 30 pages found.
 
-**Waiting for stable hosting:** update, check of the 30 pages, pincode, prices, login and checkout, PageSpeed, two indexing requests.
 
 ## Most urgent: the live shop is unreachable at times
 
