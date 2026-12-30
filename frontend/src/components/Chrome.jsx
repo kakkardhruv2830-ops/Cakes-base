@@ -1,7 +1,7 @@
 import { sizeDot } from "../size.js";
 import { useEffect, useRef, useState } from "react";
-import { byId, COLOURS, EMAIL, fixQty, picOf, inclText, inr, inr2, isReal, LOC, minOf, PHONE, REDUCE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
-import { CartIco, ChevDown, ChevLeft, Close, Heart, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
+import { byId, COLOURS, EMAIL, fixQty, picOf, inclText, inr, inr2, isReal, LOC, minOf, PHONE, REDUCE, SITE, TEL, tiersOf, unitOf, WHATSAPP } from "../data.js";
+import { CartIco, ChevDown, ChevLeft, Close, Heart, InstagramIco, LogoutIco, MenuIco, OrdersIco, PinIco, User, UserLine } from "../icons.jsx";
 import { placeOf } from "./Address.jsx";
 import { EnquiryNote, useEnquiry } from "./EnquiryNote.jsx";
 import { api } from "../api.js";
@@ -154,6 +154,7 @@ export function Menu({ navKey }) {
 
 /* enquiries: this prototype never sends forms — it prepares an email */
 export function Footer() {
+  const insta = SITE.business?.social?.instagram;                     /* Admin › Settings › General */
   const [f, setF] = useState({ n: "", p: "", q: "" });
   const { st, send, nRef, pRef } = useEnquiry("FOOTER", () => setF({ n: "", p: "", q: "" }));
   const submit = e => { e.preventDefault(); send({ name: f.n, phone: f.p, product: f.q }); };
@@ -181,6 +182,7 @@ export function Footer() {
           <div className="fb">
             <a className="fbrand" href="/"><Logo dark loading="lazy" /></a>
             <p>Food-grade paper and board products for bakeries and food businesses.</p>
+            {insta && <a className="ft-soc" href={insta} target="_blank" rel="noopener noreferrer" aria-label="PAPYRON on Instagram (opens in a new tab)"><InstagramIco /></a>}
           </div>
           <nav aria-label="Products"><h4>Products</h4><ul>
             <li><a href="/categories/cake-bases">Cake Bases</a></li><li><a href="/categories/pastry-bases">Pastry Bases</a></li>

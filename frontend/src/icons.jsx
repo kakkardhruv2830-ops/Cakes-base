@@ -81,4 +81,5 @@ export const InfoIco = I(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M1
 export const AwardIco = I(<><circle cx="12" cy="9" r="6" /><path d="m9.6 9.2 1.7 1.7 3.1-3.4" /><path d="m8.5 14.2-1.5 7 5-2.6 5 2.6-1.5-7" /></>, 1.5);
 export const ChevRight = I(<path d="m9 6 6 6-6 6" />, 1.9);
 export const TickBig = I(<path d="m5.5 12.5 4.3 4.3 8.7-9" />, 2.2);
+export const InstagramIco = I(<><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M16.9 7.1v.01" strokeWidth="2.4" /></>, 1.7);
 export const BagIco = I(<><path d="M5 8.5h14l1 11.5H4z" /><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4" /></>, 1.6);
