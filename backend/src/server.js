@@ -91,7 +91,7 @@ if (existsSync(dist)) {
   /* files in static/ carry a fingerprint in their name, so they never change; the others are asked about again after a day */
   app.use(["/static", "/admin/static"], express.static(path.join(dist, "static"), { index: false, immutable: true, maxAge: "1y", fallthrough: false }));
   /* redirect: false, or /admin would be sent to /admin/ here and back again by pages.js */
-  const files = { index: false, redirect: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : "public, max-age=86400, stale-while-revalidate=604800") };
+  const files = { index: false, redirect: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : /container-animation[\\/]/.test(f) ? "public, max-age=604800, stale-while-revalidate=2592000" /* the hero animation: many files that hardly ever change */ : "public, max-age=86400, stale-while-revalidate=604800") };
   app.get("/robots.txt", robots);
   app.get("/sitemap.xml", sitemap);
   app.get("/feeds/google.xml", feed);

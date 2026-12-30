@@ -18,6 +18,9 @@ const Products = page(Simple, "Products"), About = page(Simple, "About"), Contac
   Design = page(() => import("./pages/Design.jsx"), "DesignView"), Legal = page(() => import("./pages/Legal.jsx"), "LegalView"), Guides = page(() => import("./pages/Guides.jsx"), "GuidesView"), Auth = page(() => import("./pages/Auth.jsx"), "AuthView"),
   Checkout = page(() => import("./pages/Checkout.jsx"), "CheckoutView"), Account = page(() => import("./pages/Account.jsx"), "AccountView");
 
+/* the file of the page being opened first, so the first screen sent by the server is followed by the real page at once */
+export const firstPage = path => { const [, a, b] = path.split("/"), C = a === "products" && b ? Product : { products: Products, categories: Products, about: About, contact: Contact, legal: Legal, guides: Guides }[a]; return C?.load().catch(() => {}); };
+
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
 export default function App() {

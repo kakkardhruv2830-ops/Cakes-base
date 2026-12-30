@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node scripts/dev.js",
     "start": "node --env-file=.env src/server.js",
-    "test": "node --env-file=.env --test test/*.test.js",
+    "test": "node --env-file=.env --test test/*.test.js && npm run test:alone",
+    "test:alone": "node --env-file=.env --test --test-concurrency=1 test/alone/*.test.js",
     "gmail:connect": "node --env-file=.env scripts/gmail-connect.js",
     "mail:check": "node --env-file=.env scripts/mail-check.js",
     "photos:apply": "node --env-file=.env scripts/apply-photos.js",
@@ -19,6 +20,7 @@
     "mysql:prepare": "prisma generate --schema prisma/postgres/schema.prisma",
     "jobs": "node scripts/jobs.js",
     "backup:restore": "node scripts/restore-backup.js",
+    "backup:check": "node scripts/check-backup.js",
     "mysql:copy": "node scripts/copy-postgres-to-mysql.js"
   },
   "prisma": {

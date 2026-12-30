@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useRef } from "react";
+import { Component, lazy, Suspense, useRef, useState } from "react";
 
 /* A page of the shop as its own file: downloaded when it is first opened, then kept (its choices and scroll-free state
    stay, as before). While it loads there is a quiet skeleton; if the download fails, a way to try again. */
@@ -11,7 +11,12 @@ class Catch extends Component {
     return this.props.on ? <section className="on" aria-label="Page not loaded"><div className="page wrap view-wait" role="alert"><h1 className="pt">This page didn’t load.</h1><p>Please check your connection and try again.</p><button className="btn btn-p" type="button" onClick={() => location.reload()}>Try again</button></div></section> : null;
   }
 }
-export const page = (load, name) => { const C = lazy(() => load().then(m => ({ default: m[name] }))); C.load = load; return C; };
+/* a page that is already downloaded opens at once, without the skeleton in between */
+export const page = (load, name) => {
+  let M; const get = () => load().then(m => ({ default: (M = m[name]) })), L = lazy(get);
+  const C = props => { const [X] = useState(() => M || L); return <X {...props} />; };
+  C.load = get; return C;
+};
 export function View({ of: C, on, ...props }) {
   const seen = useRef(false); if (on) seen.current = true;
   if (!seen.current) return null;

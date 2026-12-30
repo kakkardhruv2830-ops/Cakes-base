@@ -7,7 +7,7 @@ These need the company's own Google account. Never share the password. Do them a
 1. Open search.google.com/search-console → Add property.
 2. Choose **Domain**, enter `papyron.co.in`, and add the TXT record it shows in cPanel → Zone Editor. *Or* choose **URL prefix**, `https://papyron.co.in/`, → HTML tag, and paste the tag in Admin → Settings → Search & Google.
 3. Sitemaps → enter `sitemap.xml` → Submit.
-4. URL Inspection → test the home page, the four categories and two products → **Request indexing**. Open "View tested page" → Screenshot: if the pincode question covers the page, that is audit item 1.
+4. URL Inspection → test the home page, the four categories and two products → **Request indexing**. Open "View tested page" → Screenshot: the pincode question will lie over the page. That is expected; look at the HTML tab, which must hold the product text.
 5. After about a week look at **Pages** (what is indexed and why not) and **Performance** (searches and clicks).
 
 Google's Indexing API is only for job adverts and live videos, so it is not used here. Nobody can promise when a page appears or its position.
@@ -20,7 +20,7 @@ For the real factory in Rai, Sonipat, if customers may visit or are served from 
 
 ## 3. Merchant Center (free product listings)
 
-**Wait for the two decisions in [AUDIT.md](AUDIT.md).** Then:
+**Not yet.** Prices depend on the pincode, and Google wants the price in the list to be the price on the page and at checkout. First check with Google that its regional pricing works for the three delivery zones, and how to send prices that already include delivery. Then:
 
 1. merchants.google.com → business details, verify and claim papyron.co.in.
 2. Shipping: India. Returns: as in the Refund & Cancellation Policy (damaged, wrong or missing items within 7 days; no change-of-mind returns).

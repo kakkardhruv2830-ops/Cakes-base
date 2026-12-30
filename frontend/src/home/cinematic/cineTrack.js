@@ -52,6 +52,7 @@ const TRAVEL = { desktop: 1.8, mobile: 1.25 };   /* × pinned scene height */
 
 export function startCineTrack(track) {
   if (!track) return () => {};
+  const settled = () => track.classList.remove("cine-first");   /* the plain layout, or the scene, takes over from the first screen */
   const $ = s => track.querySelector(s), $$ = s => [...track.querySelectorAll(s)];
   const scene = $(".cine-scene"), canvas = $(".cine-canvas"), heroCopy = $(".hz-copy"), cue = $(".hz-cue");
   const heroSlot = $(".hz-art"), stage = $(".sx-stage"), s1Head = $(".sx-head");
@@ -239,6 +240,7 @@ export function startCineTrack(track) {
     variant = variantFor();
     const m = await loadManifest(variant);
     if (my !== gen || !alive || !wanted() || variant !== variantFor()) return;
+    settled();
     if (!m) { CINE.variant = variant + " (assets missing — static layout)"; return; }
     man = m; CINE.variant = variant;
     track.dataset.variant = variant;
@@ -268,7 +270,7 @@ export function startCineTrack(track) {
   on(matchMedia(MOBILE_MQ), "change", () => { clearTimeout(rt); rt = setTimeout(sync, 50); });
   on(matchMedia("(prefers-reduced-motion: reduce)"), "change", sync);
   if (document.fonts) document.fonts.ready.then(() => { if (CINE.on) { geo = null; paint(q); } });
-  enable();
+  if (wanted()) enable(); else settled();
 
   return () => { alive = false; gen++; clearTimeout(rt); offs.forEach(f => f()); disable(); };
 }

@@ -20,7 +20,6 @@ One page per topic. No separate page for each city or size: near copies hurt.
 ## Days 1–30: be found
 
 - Merge and update the live shop. Do parts 1 and 2 of OWNER-SETUP.md.
-- Decide on the pincode question and the price shown before it.
 - Fill in the missing descriptions and materials.
 - Put the website address on invoices, WhatsApp Business, IndiaMART and other existing company profiles, with the same name, address and phone everywhere.
 

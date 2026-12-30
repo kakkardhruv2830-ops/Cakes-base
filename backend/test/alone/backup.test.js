@@ -1,3 +1,4 @@
+// Runs alone, after the other tests (npm run test:alone): they change the same records at the same moment.
 // A backup is worth something only if it can be put back: make one, restore it into another database, compare.
 // Needs a local MySQL test database, RESTORE_TEST_URL (a second, empty one) and the mysqldump / mysql programs.
 import assert from "node:assert/strict";
@@ -13,7 +14,7 @@ test("backup and restore bring back every table and file; a wrong key or a chang
   const data = mkdtempSync(path.join(os.tmpdir(), "papyron-bk-")); process.env.DATA_DIR = data; process.env.BACKUP_KEY = "k".repeat(40);
   mkdirSync(path.join(data, "uploads")); writeFileSync(path.join(data, "uploads", "a.webp"), "photo");
   mkdirSync(path.join(data, "private/artwork/x"), { recursive: true }); writeFileSync(path.join(data, "private/artwork/x/logo.png"), "logo");
-  const { backupNow, listBackups, restoreBackup, BACKUP_DIR } = await import("../src/backup.js"); const { db } = await import("../src/core.js");
+  const { backupNow, checkBackup, listBackups, restoreBackup, BACKUP_DIR } = await import("../../src/backup.js"); const { db } = await import("../../src/core.js");
   const { PrismaClient } = await import("@prisma/client"); const to = new PrismaClient({ datasourceUrl: process.env.RESTORE_TEST_URL });
   try {
     const b = await backupNow("test"), file = path.join(BACKUP_DIR, b.name), raw = readFileSync(file);
@@ -21,6 +22,8 @@ test("backup and restore bring back every table and file; a wrong key or a chang
     assert.ok(!raw.includes("CREATE TABLE") && !raw.includes("logo.png"), "the file must be unreadable without the key");
     assert.deepEqual(readdirSync(BACKUP_DIR), [b.name], "no unencrypted leftovers");
     const bad = path.join(data, "bad.papb"), broken = Buffer.from(raw); broken[broken.length >> 1] ^= 1; writeFileSync(bad, broken);
+    const good = await checkBackup(file); assert.ok(good.tables >= 34); await assert.rejects(checkBackup(bad), /damaged|key/); await assert.rejects(checkBackup(file, "wrong".repeat(8)), /damaged|key/);
+    assert.deepEqual(readdirSync(data).sort(), ["backups", "bad.papb", "private", "uploads"], "checking leaves nothing behind");
     await assert.rejects(restoreBackup(bad, { folder: path.join(data, "r1") }), /damaged|key/);
     await assert.rejects(restoreBackup(file, { folder: path.join(data, "r2"), key: "wrong".repeat(8) }), /damaged|key/);
     const out = path.join(data, "restored"); await restoreBackup(file, { folder: out, url: process.env.RESTORE_TEST_URL });

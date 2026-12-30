@@ -11,9 +11,14 @@ const u = new URL(process.env.DATABASE_URL || "mysql://x/none");
 export const skip = u.protocol === "mysql:" && ["127.0.0.1", "localhost"].includes(u.hostname) && /test|shop_mysql/.test(u.pathname) ? false : "needs a local MySQL test database";
 const freePort = () => new Promise(r => { const s = net.createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
 
+/* PHOTO_JOBS: a test site that lives longer than 15 seconds must not start on the photos while photos.test.js works on them. */
+/* Test sites never send real email: mail is off whatever .env or the database says, unless the test brings the local mailbox
+   (mailbox.js). As a second lock, a test site cannot open a connection to any mail server outside this computer. */
+const GUARD = `import net from "node:net";const c=net.Socket.prototype.connect;net.Socket.prototype.connect=function(...a){const o=[a[0]].flat()[0]||{},p=+(o.port??o),h=String(o.host||"localhost");if([25,465,587,2525].includes(p)&&!/^(localhost|127\\.|::1)/.test(h)){process.nextTick(()=>this.destroy(new Error("test site: real mail servers are blocked")));return this}return c.apply(this,a)}`;
+const guard = `--import "data:text/javascript;base64,${Buffer.from(GUARD).toString("base64")}"`;
 export async function startSite(env = {}) {
   const port = await freePort(), DATA_DIR = env.DATA_DIR || mkdtempSync(path.join(os.tmpdir(), "papyron-site-")), base = `http://127.0.0.1:${port}`;
-  const p = spawn(process.execPath, ["app.cjs"], { cwd: path.join(import.meta.dirname, "../.."), env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", ALLOWED_ORIGINS: base, DATA_DIR, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  const p = spawn(process.execPath, ["app.cjs"], { cwd: path.join(import.meta.dirname, "../.."), env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", ALLOWED_ORIGINS: base, DATA_DIR, MAIL_OFF: "1", PHOTO_JOBS: "0", ...env, NODE_OPTIONS: `${guard} ${env.NODE_OPTIONS || ""}`.trim() }, stdio: ["ignore", "pipe", "pipe"] });
   let log = ""; for (const s of [p.stdout, p.stderr]) s.on("data", d => { log += d; });
   for (let i = 0; !log.includes("PAPYRON API on"); i++) { if (p.exitCode != null || i > 300) throw new Error("the server did not start: " + log.slice(-800)); await new Promise(r => setTimeout(r, 50)); }
   /* raw request: nothing is unpacked or followed */

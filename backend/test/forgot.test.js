@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { after, before, test } from "node:test";
 import { mailbox } from "./helpers/mailbox.js";
-import { skip, startSite } from "./helpers/site.js";
+import { sessionFor, skip, startSite } from "./helpers/site.js";
 
 const it = (n, f) => test(n, { skip }, f), OLD = "old-Password-1", NEW = "my-New-Password-2";
 let db, box, sites = [], auth;
@@ -51,6 +51,11 @@ it("one admin gets at most 3 emails an hour, and two uses at once count as one",
   assert.ok(all[2]); assert.equal(all[3], null);
   const s = await open(), r = await Promise.all([login(s, u, all[0]), login(s, u, all[0])]);
   assert.ok(r.some(x => x.status === 200)); assert.equal(await db.authToken.count({ where: { userId: u.id, usedAt: { not: null } } }), 1); assert.equal((await login(s, u, all[1])).status, 401);
+});
+it("a test site cannot reach a real mail server, even with one filled in", async () => {
+  const s = await open({ MAIL_OFF: "", GMAIL_CLIENT_ID: "", SMTP_HOST: "203.0.113.9" }), o = await sessionFor(db), t0 = Date.now();
+  const r = await s.get("/api/admin/settings-smtp/test", o.headers, "POST", { host: "203.0.113.9", port: 587, encryption: "STARTTLS", user: "", pass: "", fromEmail: "a@example.test", enabled: true });
+  assert.ok(Date.now() - t0 < 5000); assert.match(r.text, /blocked/);
 });
 it("while the shop can't send email, it says so instead of pretending", async () => {
   const s = await open({}), u = await admin(), r = await post(s, "/auth/forgot", { email: u.email });

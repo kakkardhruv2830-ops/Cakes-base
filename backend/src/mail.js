@@ -22,6 +22,7 @@ function fromEnv(env) {
 }
 /* s = the saved Admin → Settings → Email values; null = email is off or not set up */
 export function mailConfig(s, env = process.env) {
+  if (env.MAIL_OFF === "1") return null;   /* tests and test copies: whatever is saved, nothing is sent */
   const gmail = gmailFromEnv(env);
   let c;
   if (s.enabled && s.host) {

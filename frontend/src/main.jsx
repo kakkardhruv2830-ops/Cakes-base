@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense } from "react";
+import { flushSync } from "react-dom";
 import "./fonts.css";
 import "./styles.css";
 import { loadCatalog, REDUCE } from "./data.js";
@@ -44,9 +45,15 @@ async function boot() {
     if (n === 6) say('<p>We can’t reach the shop right now. This page will open by itself as soon as we can.</p><button class="btn btn-p" type="button" onclick="location.reload()">Try again now</button>');
     await wait(n < 6 ? 400 + n * 400 : 5000);
   }
+  const [{ default: App, firstPage }, { StoreProvider }] = await Promise.all([import("./App.jsx"), import("./store.jsx")]);
+  await firstPage(location.pathname);
+  /* the server's first screen is painted before the shop's own work begins (two frames; a hidden tab does not wait) */
+  if (box.querySelector("main")) await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), wait(120)]);
+  /* the server already shows the hero (pages.js): the same picture and words take over where its entrance has got to, instead of starting again */
+  const seen = performance.getEntriesByName("first-contentful-paint")[0] || { startTime: performance.now() };
+  if (box.querySelector(".hz")) { const s = document.documentElement.style; document.documentElement.classList.add("hz-on"); s.setProperty("--hz-t", (seen.startTime - performance.now()) / 1000 + "s"); setTimeout(() => s.removeProperty("--hz-t"), 2500); }
   box.innerHTML = "";
-  const [{ default: App }, { StoreProvider }] = await Promise.all([import("./App.jsx"), import("./store.jsx")]);
   /* No <StrictMode>: the scroll-video track and the designer attach DOM listeners once,
      and StrictMode's double-mount in development would run them twice. */
-  root.render(<StoreProvider><App /></StoreProvider>);
+  flushSync(() => root.render(<StoreProvider><App /></StoreProvider>));   /* in one step: never an empty screen in between */
 }

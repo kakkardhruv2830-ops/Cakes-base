@@ -73,7 +73,8 @@ function ShowCard({ item }) {
             <button key={z} type="button" aria-pressed={i === ci} onClick={() => setCi(i)}>{z.replace(" ", "")}</button>
           ))}
         </div>
-        <p className="sx-price"><b>{u == null ? "…" : inr(Math.round(u * n * 100) / 100)}{u != null && gstText(p) && <small className="inc"> {gstText(p)}</small>}</b> for {n.toLocaleString("en-IN")} pieces{!isReal(p) && <> <span className="sample">SAMPLE</span></>}
+        <p className="sx-price"><b className={u == null ? "wait" : undefined}>{inr(Math.round((u ?? 1000 / n) * n * 100) / 100)}{gstText(p) && <small className="inc"> {gstText(p)}</small>}</b> for {n.toLocaleString("en-IN")} pieces{!isReal(p) && <> <span className="sample">SAMPLE</span></>}
+          {u == null && <span className="sx-incl wait" aria-hidden="true">Free delivery</span>}
           {(badge || d === "quote") && <span className="sx-incl">{badge}{d === "quote" && <>{badge && " · "}Delivery quoted separately</>}</span>}</p>
         <div className="sx-btns">
           <button className="btn btn-p sx-add" type="button" onClick={e => addToCart({ id: p.id, size, colour: item.colour, packs: n }, e.currentTarget)}>
@@ -89,9 +90,11 @@ function ShowCard({ item }) {
 export function HeroShowcase() {
   const root = useRef(null);
   const { setQuoteMsg } = useStore();
+  /* the server already showed the hero (main.jsx): keep it where it stands until the scene starts (cineTrack.js) */
+  const [cls] = useState(() => (document.documentElement.classList.contains("hz-on") && document.documentElement.style.getPropertyValue("--hz-t") ? "cine cine-first" : "cine"));
   useEffect(() => startCineTrack(root.current), []);
   return (
-    <div className="cine" id="cine" ref={root}>
+    <div className={cls} id="cine" ref={root}>
       <div className="cine-scene">
         <canvas className="cine-canvas" aria-hidden="true" />
 

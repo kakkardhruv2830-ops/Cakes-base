@@ -13,6 +13,6 @@ export async function mailbox() {
   const js = `const f=globalThis.fetch;globalThis.fetch=(u,o)=>{const h=String(u?.url||u);return h.startsWith("https://oauth2.googleapis.com/")?f("${at}/token",o):h.startsWith("https://gmail.googleapis.com/")?f("${at}/send",o):f(u,o)}`;
   const to = addr => mails.filter(m => new RegExp(`^To: .*${addr.replace(/[.+]/g, "\\$&")}`, "mi").test(m));
   return { mails, to, wait: async (addr, n = 1) => { for (let i = 0; i < 100 && to(addr).length < n; i++) await new Promise(r => setTimeout(r, 50)); return to(addr); },
-    env: { GMAIL_CLIENT_ID: "id", GMAIL_CLIENT_SECRET: "s", GMAIL_REFRESH_TOKEN: "r", MAIL_FROM: "shop@example.test", NODE_OPTIONS: `--import "data:text/javascript;base64,${Buffer.from(js).toString("base64")}"` },
+    env: { MAIL_OFF: "", GMAIL_CLIENT_ID: "id", GMAIL_CLIENT_SECRET: "s", GMAIL_REFRESH_TOKEN: "r", MAIL_FROM: "shop@example.test", NODE_OPTIONS: `--import "data:text/javascript;base64,${Buffer.from(js).toString("base64")}"` },
     stop: () => { srv.closeAllConnections(); srv.close(); } };
 }

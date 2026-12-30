@@ -56,17 +56,36 @@ export async function backupNow(tag = "auto") {
   return listBackups().find(b => b.name === name);
 }
 
-/* opens a backup into a new folder and, with url, loads its database into that EMPTY database */
-export async function restoreBackup(file, { folder, url, key = process.env.BACKUP_KEY || "" }) {
-  if (existsSync(folder) && readdirSync(folder).length) throw new Error("The restore folder is not empty.");
-  mkdirSync(folder, { recursive: true, mode: 0o700 });
+/* the opened parts of a backup: how to decrypt it and where its content ends */
+function opened(file, key) {
   const size = statSync(file).size, head = Buffer.alloc(HEAD), tag = Buffer.alloc(16), fd = openSync(file, "r");
   readSync(fd, head, 0, HEAD, 0); readSync(fd, tag, 0, 16, size - 16); closeSync(fd);
   if (!head.subarray(0, MAGIC.length).equals(MAGIC)) throw new Error("This is not a PAPYRON backup file.");
   const d = crypto.createDecipheriv("aes-256-gcm", keyOf(key, head.subarray(MAGIC.length, MAGIC.length + 16)), head.subarray(HEAD - 12)); d.setAuthTag(tag);
+  return { d, end: size - 17 };
+}
+/* is this backup good? Decrypts all of it (every byte is checked), and reads the database inside: it must be complete and hold every
+   table of the present database. Writes nothing to the disk, so no customer data is left lying about. */
+export async function checkBackup(file, key = process.env.BACKUP_KEY || "") {
+  const { d, end } = opened(file, key), p = spawn("tar", ["-xzOf", "-", "db.sql"], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true }), tables = new Set(); let rest = "", tail = "", bytes = 0;
+  const read = (async () => { for await (const b of p.stdout) { bytes += b.length; const s = rest + b.toString("latin1"), l = s.split("\n"); rest = l.pop().slice(0, 200); for (const x of l) { const m = /^CREATE TABLE `([^`]+)`/.exec(x); if (m) tables.add(m[1]); } tail = (tail + b.toString("latin1").slice(-300)).slice(-300); } })();
+  const done = new Promise((ok, no) => { p.on("error", no); p.on("close", c => (c ? no(new Error("tar")) : ok())); });
+  try { await Promise.all([pipeline(createReadStream(file, { start: HEAD, end }), d, p.stdin), read, done]); }
+  catch { throw new Error("This backup is damaged or the BACKUP_KEY is wrong."); }
+  if (!/-- Dump completed/.test(tail)) throw new Error("The database in this backup is not complete.");
+  const { db } = await import("./core.js"), missing = (await db.$queryRaw`SELECT TABLE_NAME AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()`).map(r => r.n).filter(n => !tables.has(n));
+  if (missing.length) throw new Error(`These tables are not in the backup: ${missing.join(", ")}`);
+  return { tables: tables.size, bytes };
+}
+
+/* opens a backup into a new folder and, with url, loads its database into that EMPTY database */
+export async function restoreBackup(file, { folder, url, key = process.env.BACKUP_KEY || "" }) {
+  if (existsSync(folder) && readdirSync(folder).length) throw new Error("The restore folder is not empty.");
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const { d, end } = opened(file, key);
   const tar = path.join(folder, "backup.tar.gz");
   /* checked in full before anything is unpacked */
-  try { await pipeline(createReadStream(file, { start: HEAD, end: size - 17 }), d, createWriteStream(tar, { mode: 0o600 })); }
+  try { await pipeline(createReadStream(file, { start: HEAD, end }), d, createWriteStream(tar, { mode: 0o600 })); }
   catch { rmSync(tar, { force: true }); throw new Error("This backup is damaged or the BACKUP_KEY is wrong."); }
   await run("tar", ["-xzf", "backup.tar.gz"], { cwd: folder }); rmSync(tar);
   if (!url) return;

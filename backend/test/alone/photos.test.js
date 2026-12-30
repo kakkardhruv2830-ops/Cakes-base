@@ -1,3 +1,4 @@
+// Runs alone, after the other tests (npm run test:alone): they change the same records at the same moment.
 // Every product photo gets smaller copies by itself: new uploads and old photos. Shape, colours and transparency stay as they are.
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -6,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
 import sharp from "sharp";
-import { sessionFor, skip, startSite } from "./helpers/site.js";
+import { sessionFor, skip, startSite } from "../helpers/site.js";
 
 const it = (n, f) => test(n, { skip }, f), rnd = () => crypto.randomBytes(5).toString("hex");
 let db, photos, site, owner, prod, DATA;
@@ -14,7 +15,7 @@ const noise = (w, h, a) => sharp(crypto.randomBytes(24 * 24 * 3), { raw: { width
 before(async () => {
   if (skip) return;
   DATA = mkdtempSync(path.join(os.tmpdir(), "papyron-photos-")); process.env.DATA_DIR = DATA;
-  ({ db } = await import("../src/core.js")); photos = await import("../src/photos.js"); site = await startSite({ DATA_DIR: DATA, PHOTO_JOBS: "0" }); owner = (await sessionFor(db)).headers;
+  ({ db } = await import("../../src/core.js")); photos = await import("../../src/photos.js"); site = await startSite({ DATA_DIR: DATA, PHOTO_JOBS: "0" }); owner = (await sessionFor(db)).headers;
   const cat = await db.category.create({ data: { slug: "p-" + rnd(), name: "Photos " + rnd(), label: "x" } });
   prod = await db.product.create({ data: { slug: "photo-" + rnd(), name: "Photo Board", categoryId: cat.id, status: "PUBLISHED", flatPricePaise: 1000, minQty: 1, sizes: { create: { label: "8" } }, colours: { create: { colourKey: "gold" } }, variants: { create: { sizeLabel: "8", colourKey: "gold", sku: "P-" + rnd() } } } });
 });
@@ -61,6 +62,6 @@ it("deleting a photo removes its copies and original, unless another photo uses 
   const rb = await row(b.url); await site.get(`/api/admin/images/${b.id}`, owner, "DELETE", {}); assert.ok(!existsSync(file(rb, 320))); assert.equal(readdirSync(path.join(DATA, "private", "originals")).length, 0);
 });
 test("the home page's photos are all in the list", async () => {
-  const { HOME_PHOTOS } = await import("../src/photos.js"), s = readFileSync("../frontend/src/data.js", "utf8"), part = s.slice(s.indexOf("export const RANGE"), s.indexOf("/* how large each size"));
+  const { HOME_PHOTOS } = await import("../../src/photos.js"), s = readFileSync("../frontend/src/data.js", "utf8"), part = s.slice(s.indexOf("export const RANGE"), s.indexOf("/* how large each size"));
   assert.deepEqual([...HOME_PHOTOS].sort(), [...new Set(part.match(/"(?:hw|tilt)-[\w-]+"/g).map(x => x.slice(1, -1)))].sort());
 });
