@@ -1,0 +1,49 @@
+# Is papyron.co.in answering? GitHub asks every ten minutes or so (it may run late when GitHub is busy).
+# GitHub emails the person who last edited the schedule below whenever a run fails. So a run "fails" on purpose exactly twice:
+# once when the shop stops answering (job "DOWN") and once when it is back (job "RECOVERED"). Nothing in between.
+# It reads two public addresses only: no login, no secret, nothing about customers.
+name: Shop uptime
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/uptime.yml]
+permissions: {}
+concurrency: { group: uptime, cancel-in-progress: false }
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { change: "${{ steps.look.outputs.change }}" }
+    steps:
+      - uses: actions/cache/restore@v4
+        with: { path: state.txt, key: "uptime-${{ github.run_id }}-${{ github.run_attempt }}", restore-keys: uptime- }
+      - id: look
+        run: |
+          was=$(cat state.txt 2>/dev/null || echo up); now=down
+          for i in 1 2 3; do
+            if curl -fsS -m 15 https://papyron.co.in/api/health | grep -q '"ok":true' && curl -fsS -m 20 --compressed https://papyron.co.in/ | grep -q '<title>PAPYRON'; then now=up; break; fi
+            echo "$(date -u +%T) no good answer, try $i of 3"; [ $i = 3 ] || sleep 25
+          done
+          echo "before: $was, now: $now"; echo "$now" > state.txt
+          if [ "$was" = "$now" ]; then echo "change=none" >> "$GITHUB_OUTPUT"; else echo "change=$now" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.look.outputs.change != 'none'
+        uses: actions/cache/save@v4
+        with: { path: state.txt, key: "uptime-${{ github.run_id }}-${{ github.run_attempt }}" }
+  down:
+    name: DOWN - papyron.co.in does not answer
+    needs: check
+    if: needs.check.outputs.change == 'down'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::error::papyron.co.in did not answer three times in a row. Contact the hosting company."; exit 1
+  recovered:
+    name: RECOVERED - papyron.co.in works again
+    needs: check
+    if: needs.check.outputs.change == 'up'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "::error::Good news, papyron.co.in answers again. This run is marked as failed only so that GitHub sends the email."; exit 1
