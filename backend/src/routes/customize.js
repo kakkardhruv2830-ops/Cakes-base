@@ -62,7 +62,7 @@ customize.post("/artwork", uploadLimit, h(async (req, res) => {
   const id = newArtId();
   let r;
   try { r = await processArtwork(id, f.buffer, ext, 1); }
-  catch (e) { r = { status: "FAILED", note: e.message?.startsWith("We couldn't") || e.message?.startsWith("This SVG") ? e.message : "This file couldn't be read. Please check it or export it again as PNG or PDF.", pages: 1, page: 1 }; }
+  catch (e) { if (e.status === 503) throw e; r = { status: "FAILED", note: e.message?.startsWith("We couldn't") || e.message?.startsWith("This SVG") ? e.message : "This file couldn't be read. Please check it or export it again as PNG or PDF.", pages: 1, page: 1 }; }
   const a = await db.artwork.create({ data: { id, userId: req.user?.id ?? null, source, originalName: String(f.originalname || "logo").slice(0, 160), ext, bytes: f.size,
     status: r.status, statusNote: r.note || "", pages: r.pages || 1, page: r.page || 1, widthPx: r.width || 0, heightPx: r.height || 0,
     approval: r.status === "MANUAL" || cfg.manualApproval ? "PENDING" : "AUTO" } });
@@ -74,7 +74,7 @@ customize.post("/artwork/:id/page", uploadLimit, h(async (req, res) => {
   if (!idOk(req.params.id)) throw notFound();
   const a = await db.artwork.findUnique({ where: { id: req.params.id } }); if (!a || a.ext !== "pdf") throw notFound();
   const page = parse(z.object({ page: z.coerce.number().int().min(1).max(a.pages) }), req.body).page;
-  const r = await processArtwork(a.id, readFileSync(artPath(a.id, "original.pdf")), "pdf", page).catch(e => ({ status: "FAILED", note: e.message, page }));
+  const r = await processArtwork(a.id, readFileSync(artPath(a.id, "original.pdf")), "pdf", page).catch(e => { if (e.status === 503) throw e; return { status: "FAILED", note: e.message, page }; });
   const u = await db.artwork.update({ where: { id: a.id }, data: { status: r.status, statusNote: r.note || "", page: r.page || page, widthPx: r.width || 0, heightPx: r.height || 0 } });
   res.status(r.status === "FAILED" ? 422 : 200).json({ artwork: artOut(u), ...(r.status === "FAILED" ? { error: u.statusNote || "That page has no logo on it." } : {}) });
 }));

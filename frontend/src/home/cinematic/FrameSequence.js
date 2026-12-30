@@ -12,8 +12,8 @@
      handed over to the frame sequence with `mix` (0 = still, 1 = frames).
    ===================================================================== */
 
-async function getBlob(url) {
-  const r = await fetch(url);
+async function getBlob(url, signal) {
+  const r = await fetch(url, { signal });
   if (!r.ok) throw new Error(url);
   return r.blob();
 }
@@ -36,9 +36,10 @@ export class FrameSequence {
     this.blob = new Map(); this.loading = new Map(); this.bmp = new Map(); this.decoding = new Set();
     this.want = 0; this.dir = 1; this.st = null; this.last = null; this.next = 0; this.active = 0; this.used = false;
     this.ready = false; this.dead = false; this.poster = null; this.intro = null;
+    this.off = new AbortController();                       /* leaving the page stops what is still being downloaded */
     this.resize();
     const art = man.intro ? man.intro.url : man.poster;
-    if (art) getBlob(art).then(toBitmap).then(b => {
+    if (art) getBlob(art, this.off.signal).then(toBitmap).then(b => {
       if (this.dead) return close(b);
       if (man.intro) this.intro = b; else this.poster = b;
       this.setReady();
@@ -77,7 +78,7 @@ export class FrameSequence {
   blobOf(i) {
     if (this.blob.has(i)) return Promise.resolve(this.blob.get(i));
     if (!this.loading.has(i)) {
-      const p = getBlob(this.man.frames[i]).then(b => { this.blob.set(i, b); this.loading.delete(i); return b; },
+      const p = getBlob(this.man.frames[i], this.off.signal).then(b => { this.blob.set(i, b); this.loading.delete(i); return b; },
         e => { this.loading.delete(i); throw e; });
       this.loading.set(i, p);
     }
@@ -168,7 +169,7 @@ export class FrameSequence {
   }
 
   destroy() {
-    this.dead = true;
+    this.dead = true; this.off.abort();
     this.bmp.forEach(close); this.bmp.clear(); this.blob.clear();
     close(this.poster); close(this.intro);
   }

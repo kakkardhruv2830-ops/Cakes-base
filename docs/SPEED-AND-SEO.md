@@ -12,7 +12,7 @@
 
 Category texts and guides: `backend/src/content.js`. Policies: `backend/src/legalText.js`. Sizes and colours for search: `variants.js`. Google product list: `feed.js`. Audit, set-up steps and plan: [seo/](seo/).
 
-Settings: `PUBLIC_CACHE_SECONDS` (60; 0 = no memory), `PHOTO_JOBS` (0 = photos only from the cron job), `SLOW_QUERY_MS` (500; 0 = off), `NO_INDEX=1` (keeps a test copy out of Google), `PUBLIC_URL` (used in the sitemap, search data and emails: it must be the real https address).
+Settings: `PUBLIC_CACHE_SECONDS` (60; 0 = no memory), `PHOTO_JOBS` (0 = photos only from the cron job), `SLOW_QUERY_MS` (500; 0 = off), `SLOW_REQUEST_MS` (3000), `MEMORY_WARN_MB` (400), `REQUESTS_PER_MINUTE` (1200), `ARTWORK_WAITING` (8), `NO_INDEX=1` (keeps a test copy out of Google), `PUBLIC_URL` (used in the sitemap, search data and emails: it must be the real https address).
 
 ## For the owner
 
