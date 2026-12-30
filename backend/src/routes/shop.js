@@ -19,12 +19,15 @@ import { freightFor, lineFreight, roundTotal, withFreight } from "../freight.js"
 import { checkPincode, pincodeZone } from "../pincode.js";
 import { ZONES, zoneOf } from "../zones.js";
 import { shippingSettings } from "../settings.js";
+import { contentHtml } from "../pages.js";
 import { publicSite } from "../settings.js";
 
 export const shop = Router();
 /* the same for everybody, so answered before the customer is looked up */
 shop.get("/catalog", h(async (_req, res) => { sendPublic(res, await catalogJson()); }));
 /* public business details, theme and shipping rules (no secrets) */
+/* the text of a guide or policy page */
+shop.get("/content/:kind/:id", h(async (req, res) => { const c = await contentHtml(req.params.kind, req.params.id); if (!c) throw new HttpError(404, "Not found"); sendPublic(res, JSON.stringify({ html: c })); }));
 shop.get("/site", h(async (_req, res) => { sendPublic(res, await cached("site", async () => JSON.stringify(await publicSite()))); }));
 shop.use(loadCustomer);
 

@@ -28,7 +28,7 @@ it("a product page arrives with its own title, description, address, text and li
 it("structured data shows the price a customer pays, GST included, and the smallest order; nothing is made up", async () => {
   const h = (await site.get("/products/" + a.slug)).text, p = type(h, "Product"), o = p.offers;
   assert.equal(p.name, a.name); assert.equal(p.brand.name, "PAPYRON"); assert.ok(p.sku.startsWith("PG-")); assert.deepEqual(p.image, [`${URL_}/assets/hw-round-gold.webp`]);
-  assert.equal(o.price, "150.00"); assert.equal(o.priceCurrency, "INR"); assert.equal(o.availability, "https://schema.org/InStock"); assert.equal(o.eligibleQuantity.value, 20); assert.equal(o.priceSpecification.valueAddedTaxIncluded, true); assert.equal(o.priceSpecification.price, "7.50");
+  assert.equal(o.price, "150.00"); assert.equal(o.priceCurrency, "INR"); assert.equal(o.availability, "https://schema.org/InStock"); assert.equal(o.eligibleQuantity.value, 20); assert.equal(o.priceSpecification.valueAddedTaxIncluded, true); assert.equal(o.priceSpecification.price, "150.00"); assert.equal(o.priceSpecification.referenceQuantity.value, 20); assert.equal(o.priceSpecification.referenceQuantity.valueReference.value, 1);
   assert.ok(!JSON.stringify(ld(h)).match(/aggregateRating|review/i)); assert.deepEqual(type(h, "BreadcrumbList").itemListElement.map(x => x.name), ["Home", cat.name, a.name]);
   const home = (await site.get("/")).text; assert.ok(type(home, "Organization").name); assert.equal(type(home, "WebSite").url, URL_ + "/");
 });

@@ -56,7 +56,7 @@ export const adminProduct = p => ({
   flatPrice: money(p.flatPricePaise), qtySteps: J(p.qtySteps, []), minQty: p.minQty, maxQty: p.maxQty, qtyIncrement: p.qtyIncrement,
   pricesIncludeGst: p.pricesIncludeGst, gstRatePct: p.gstRatePct, hsnCode: p.hsnCode, sortOrder: p.sortOrder, updatedAt: p.updatedAt, createdAt: p.createdAt,
   sku: p.sku, colourText: p.colourText, specs: J(p.specs, []), features: J(p.features, []), usage: p.usage, available: p.available, featured: p.featured, bestSeller: p.bestSeller,
-  seoTitle: p.seoTitle, seoDescription: p.seoDescription, weightGrams: p.weightGrams, cartonQty: p.cartonQty, shippingNote: p.shippingNote,
+  seoTitle: p.seoTitle, seoDescription: p.seoDescription, socialTitle: p.socialTitle, socialDescription: p.socialDescription, weightGrams: p.weightGrams, cartonQty: p.cartonQty, shippingNote: p.shippingNote,
   sizes: p.sizes?.map(s => ({ label: s.label, sub: s.sub })), colours: p.colours?.map(c => c.colourKey),
   images: p.images?.map(i => ({ id: i.id, url: i.url, colourKey: i.colourKey, sizeLabel: i.sizeLabel, caption: i.caption, alt: i.alt, fill: i.fill, sortOrder: i.sortOrder })),
   tiers: p.tiers?.map(t => ({ size: t.sizeLabel, qty: t.qty, price: t.unitPricePaise / 100,
@@ -100,6 +100,7 @@ const productSchema = z.object({
   specs: z.array(z.tuple([z.string().trim().max(60), z.string().trim().max(200)])).max(30).default([]), features: z.array(z.string().trim().max(200)).max(20).default([]), usage: z.string().max(1000).default(""),
   available: z.boolean().default(true), featured: z.boolean().default(false), bestSeller: z.boolean().default(false),
   seoTitle: z.string().trim().max(70, "SEO title: up to 70 characters.").default(""), seoDescription: z.string().trim().max(170, "SEO description: up to 170 characters.").default(""),
+  socialTitle: z.string().trim().max(100, "Social title: up to 100 characters.").default(""), socialDescription: z.string().trim().max(200, "Social description: up to 200 characters.").default(""),
   weightGrams: optInt, cartonQty: optInt, shippingNote: z.string().max(300).default(""),
   sizes: z.array(z.object({ label: z.string().trim().min(1).max(30), sub: z.string().trim().max(40).default("") })).min(1, "Add at least one size or capacity.").max(30),
   colours: z.array(z.string()).min(1, "Pick at least one colour or finish.").max(12),
@@ -150,7 +151,7 @@ async function saveProduct(req, existing) {
     minQty: b.priceMode === "TIERED" ? Math.min(...b.tiers.map(t => t.qty)) : b.qtySteps.length ? Math.min(...b.qtySteps) : b.minQty, maxQty: b.maxQty, qtyIncrement: b.qtyIncrement,
     pricesIncludeGst: b.pricesIncludeGst ?? null, gstRatePct: b.gstRatePct, hsnCode: b.hsnCode, sortOrder: b.sortOrder,
     sku: b.sku, colourText: b.colourText, specs: b.specs.length ? JSON.stringify(b.specs.filter(s => s[0] && s[1])) : "", features: b.features.filter(Boolean).length ? JSON.stringify(b.features.filter(Boolean)) : "",
-    usage: b.usage, available: b.available, featured: b.featured, bestSeller: b.bestSeller, seoTitle: b.seoTitle, seoDescription: b.seoDescription,
+    usage: b.usage, available: b.available, featured: b.featured, bestSeller: b.bestSeller, seoTitle: b.seoTitle, seoDescription: b.seoDescription, socialTitle: b.socialTitle, socialDescription: b.socialDescription,
     weightGrams: b.weightGrams, cartonQty: b.cartonQty, shippingNote: b.shippingNote };
   const p = await transact(async tx => {
     const p = existing ? await tx.product.update({ where: { id: existing.id }, data }) : await tx.product.create({ data: { ...data, status: "DRAFT" } });
@@ -237,7 +238,7 @@ catalog.post("/products/:id/images", requireAdmin("products:write"), memUpload(1
   let order = Math.max(99, ...p.images.map(i => i.sortOrder)), first = !p.images.some(i => i.colourKey);
   const added = [];
   for (const [k, f] of req.files.entries()) {
-    const url = await saveImage(f.buffer, "photo"); added.push(url);
+    const url = await saveImage(f.buffer, "photo", slugify([p.name, colourKey && colourKey !== "mixed" ? colourKey : ""].join(" "))); added.push(url);
     /* the first photo of a product without a primary photo becomes the primary one */
     const ck = colourKey || (first && k === 0 ? (p.mixedColours ? "mixed" : p.colours[0]?.colourKey || "") : "");
     /* becomes the colour's main photo; the colour's other photos stay with it, further down */

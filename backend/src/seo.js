@@ -1,3 +1,4 @@
+import { categoryTitle, GUIDES } from "./content.js";
 // Search texts made from the real product data. An owner's own text always wins; nothing that is not in the product is ever added.
 export const BRAND = "PAPYRON";
 const list = a => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
@@ -56,10 +57,12 @@ export function seoTips(p, names = {}, all = []) {
 
 /* the pages that are always there: title and description */
 export const PAGES = {
-  "/": ["Papyron — Cake bases, drum boards & paper containers", "Cake bases, drum boards, pastry bases and paper containers for bakeries and food businesses. Made in Sonipat, Haryana."],
+  "/": ["Cake Bases, Drum Boards & Paper Containers | PAPYRON", "Cake bases, drum boards, pastry bases and paper containers for bakeries and food businesses. Bulk packs, logo printing on cake bases, delivery across India."],
   "/products": ["All Products — Cake Bases, Drum Boards & Containers | PAPYRON", "See every PAPYRON product: cake bases, pastry bases, cake drum boards and paper containers, with sizes, colours and prices."],
   "/about": ["About Us — Food-Grade Paper and Board | PAPYRON", "Papyron makes food-grade paper and board products for bakeries and food businesses at the HSIDC Food Park in Rai, Sonipat, Haryana."],
   "/contact": ["Contact & Bulk Quotes | PAPYRON", "Call or email Shree Balaji Agro Industries for bulk orders of cake bases, drum boards and paper containers. Factory in Rai, Sonipat, Haryana."],
+  "/guides": ["Bakery Packaging Guides | PAPYRON", "Short, practical guides to cake board sizes, drum boards, pastry bases, logo printing and paper food containers."],
+  ...Object.fromEntries(Object.entries(GUIDES).map(([s, g]) => [`/guides/${s}`, [`${g.title} | PAPYRON`, g.desc]])),
   "/legal/terms": ["Terms & Conditions | PAPYRON", "The terms for ordering from PAPYRON, a brand of Shree Balaji Agro Industries."],
   "/legal/privacy": ["Privacy Policy | PAPYRON", "What personal information PAPYRON collects when you order, how it is used and how to contact us about it."],
   "/legal/refunds": ["Refund & Cancellation Policy | PAPYRON", "How to cancel a PAPYRON order, report a damaged delivery and how refunds are paid."],
@@ -67,8 +70,10 @@ export const PAGES = {
 };
 export const categorySeo = (c, prods, names = {}) => {
   const own = prods.filter(p => p.categoryId === c.id), cols = [...new Set(own.flatMap(p => colourNames(p, names)))].map(x => x.toLowerCase());
-  return [`${c.name} for Bakeries & Food Businesses | ${BRAND}`.length <= 65 ? `${c.name} for Bakeries & Food Businesses | ${BRAND}` : `${c.name} | ${BRAND}`,
+  return [categoryTitle(c) || (`${c.name} for Bakeries & Food Businesses | ${BRAND}`.length <= 65 ? `${c.name} for Bakeries & Food Businesses | ${BRAND}` : `${c.name} | ${BRAND}`),
     cut(fit([`${c.name} from ${BRAND}: ${list(own.map(p => p.name))}.`, cols.length ? `Available in ${list(cols)}.` : "", "Made in Sonipat, Haryana."], 170) || `${c.name} from ${BRAND}, made in Sonipat, Haryana.`, 170)];
 };
 /* an old name of a page → its name now */
 export const RENAMED = { "cake-base-with-handle": "cake-base-with-thumb" };
+/* the home page: the owner's own words from Admin → Settings → Search & Google, else the texts above */
+export const homeSeo = s => [clean(s?.homeTitle) || PAGES["/"][0], clean(s?.homeDescription) || PAGES["/"][1]];

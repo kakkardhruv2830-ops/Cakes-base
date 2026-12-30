@@ -10,7 +10,7 @@ import { esc, currentLogo, inlineLogo, layout, logSubject, connectionToTest, mai
 import { razorpayConfigured } from "../payments.js";
 import { activeProvider } from "../payment/providers.js";
 import { shopLogs } from "../logs.js";
-import { healthActions, websiteHealth } from "../health.js";
+import { healthActions, searchStatus, websiteHealth } from "../health.js";
 import { DEFAULT_THEME, DEFAULTS, get, open, seal, themeProblems } from "../settings.js";
 import { orderMail, sampleOrder, TEMPLATES } from "../orderMails.js";
 import { backupNow, listBackups } from "../backup.js";
@@ -93,6 +93,8 @@ const url = z.string().trim().max(200).refine(v => !v || /^https:\/\/[^\s<>"]+$/
 const phone = z.string().trim().max(40).refine(v => !v || /^[+0-9 ()-]{6,40}$/.test(v), "Please enter a valid phone number.").default("");
 const emailOpt = z.string().trim().toLowerCase().max(120).refine(v => !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), "Please enter a valid email address.").default("");
 const GSTIN = v => !v || /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v);
+/* the code from Search Console or Bing: alone, or inside the whole tag they show */
+const code = z.string().trim().max(400).transform(v => v.match(/content=["']([^"']*)["']/)?.[1] ?? v).refine(v => /^[\w-]{0,120}$/.test(v), "Paste only the verification code or the whole tag.").default("");
 const SCHEMAS = {
   business: z.object({ legalName: z.string().trim().min(2, "Please enter the business name.").max(120), brand: z.string().trim().max(120).default(""), address: z.string().trim().max(400).default(""),
     phone, email: emailOpt, whatsapp: phone, supportEmail: emailOpt, supportPhone: phone, supportHours: z.string().trim().max(120).default(""),
@@ -103,6 +105,7 @@ const SCHEMAS = {
   shipping: z.object({ mode: z.enum(["ZONE", "FIXED", "FREE", "FREE_ABOVE", "MANUAL"]), fixed: z.coerce.number().min(0).max(1e6).default(0), freeAbove: z.coerce.number().min(0).max(1e8).default(0),
     manualAbove: z.coerce.number().min(0).max(1e8).default(0), locations: z.array(z.string().trim().min(2).max(60)).max(40).default([]), ncrCities: z.array(z.string().trim().min(2).max(60)).max(60).optional(),
     couriers: z.array(z.object({ name: z.string().trim().min(1).max(60), trackingUrl: url })).max(20).default([]), estimate: z.string().trim().max(200).default(""), note: z.string().trim().max(500).default("") }),
+  seo: z.object({ homeTitle: z.string().trim().max(70, "Home page title: up to 70 characters.").default(""), homeDescription: z.string().trim().max(170, "Home page description: up to 170 characters.").default(""), google: code, bing: code, feed: z.boolean().default(false) }),
   invoice: z.object({ legalName: z.string().trim().max(120).default(""), address: z.string().trim().max(400).default(""), gstin: z.string().trim().toUpperCase().refine(GSTIN, "That GSTIN doesn't look right.").default(""),
     prefix: z.string().trim().regex(/^([A-Z0-9-]{1,12})?$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default(""), terms: z.string().trim().max(1500).default(""),
     bankDetails: z.string().trim().max(800).default(""), footer: z.string().trim().max(200).default("") }),
@@ -114,11 +117,12 @@ SCHEMAS.emails = z.object(Object.fromEntries(Object.keys(DEFAULTS.emails).map(k 
 const smtpOut = s => ({ enabled: s.enabled, host: s.host, port: s.port, encryption: s.encryption, user: s.user, hasPassword: !!s.pass, fromName: s.fromName, fromEmail: s.fromEmail, replyTo: s.replyTo,
   infoEmail: s.infoEmail, hasInfoPassword: !!s.infoPass, teamEmail: s.teamEmail, lastTestAt: s.lastTestAt, lastTestOk: s.lastTestOk, lastTestError: s.lastTestError, lastSuccessAt: s.lastSuccessAt });
 async function allSettings() {
-  const [business, theme, brand, shipping, invoice, smtp, emails, payments, ordersCfg] = await Promise.all(["business", "theme", "brand", "shipping", "invoice", "smtp", "emails"].map(get).concat([getSetting("payments"), getSetting("orders")]));
-  return { business, theme, brand, invoice: { ...invoice, prefix: invoice.prefix || ordersCfg?.invoicePrefix || "" }, payments, orders: ordersCfg, smtp: smtpOut(smtp), emails,
+  const [business, theme, brand, shipping, invoice, smtp, emails, seo, payments, ordersCfg] = await Promise.all(["business", "theme", "brand", "shipping", "invoice", "smtp", "emails", "seo"].map(get).concat([getSetting("payments"), getSetting("orders")]));
+  return { business, theme, brand, invoice: { ...invoice, prefix: invoice.prefix || ordersCfg?.invoicePrefix || "" }, payments, orders: ordersCfg, smtp: smtpOut(smtp), emails, seo,
     shipping: { ...shipping, fixed: shipping.fixedPaise / 100, freeAbove: shipping.freeAbovePaise / 100, manualAbove: shipping.manualAbovePaise / 100, note: shipping.note || ordersCfg?.shippingNote || "" } };
 }
 admin.get("/website-health", requireAdmin("settings:read"), h(async (_req, res) => { res.json(await websiteHealth()); }));
+admin.get("/search-status", requireAdmin("settings:read"), h(async (_req, res) => { res.json(await searchStatus()); }));
 admin.post("/website-health/:action", requireAdmin("settings:write"), h(async (req, res) => {
   const a = String(req.params.action); if (!Object.hasOwn(healthActions, a)) throw notFound("Not found");
   await healthActions[a](); await logActivity(req, `website.${a}`, "website", a); res.json({ ok: true });

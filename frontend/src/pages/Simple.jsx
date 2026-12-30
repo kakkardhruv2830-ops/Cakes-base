@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { CATS, catSlug, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
+import { CAT_X, CATS, catSlug, GUIDES, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
+import { GuideCards } from "./Guides.jsx";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { EnquiryNote, useEnquiry } from "../components/EnquiryNote.jsx";
 import { Search } from "../icons.jsx";
@@ -9,13 +10,26 @@ import { finds } from "../search.js";
 import { quiet } from "../nav.js";
 
 
+/* under a category's products: all sizes, colours and packs, common questions and guides */
+function CategoryInfo({ x }) {
+  const guides = GUIDES.filter(g => x.guides?.includes(g.slug));
+  return <div className="cat-x">
+    <h2>Sizes, colours and packs</h2>
+    <table className="cat-t"><thead><tr><th>Product</th><th>Sizes</th><th>Colours</th><th>Pieces per pack (depends on size)</th></tr></thead>
+      <tbody>{x.rows.map(r => <tr key={r.id}><td><a href={`/products/${r.id}`}>{r.name}</a></td><td data-l="Sizes">{r.sizes}</td><td data-l="Colours">{r.colours}</td><td data-l="Pieces per pack (depends on size)">{r.packs}</td></tr>)}</tbody></table>
+    {x.faq.length > 0 && <><h2>Questions and answers</h2><div className="cat-q">{x.faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></>}
+    {guides.length > 0 && <><h2>Guides</h2><GuideCards list={guides} h="h3" /></>}
+  </div>;
+}
+
 /* products page: category tabs + search */
 export function Products({ on, cat, n }) {
-  const [pCat, setPCat] = useState("All");
+  const [pCat, setPCat] = useState(() => (CATS.includes(cat) ? cat : "All"));   /* right from the first moment, so nothing jumps */
   const [q, setQ] = useState("");
   const [nonce, setNonce] = useState(0);
   const tabs = useRef(null);
   useEffect(() => { if (on) { setPCat(CATS.includes(cat) ? cat : "All"); setNonce(0); } }, [on, cat, n]);
+  const info = pCat === "All" ? null : CAT_X[pCat];
   const list = P.filter(p => (pCat === "All" || p.cat === pCat) && finds(p, q));
   const pick = (c, e) => {
     const b = e.currentTarget, el = tabs.current;
@@ -25,7 +39,8 @@ export function Products({ on, cat, n }) {
   };
   return (
     <section className={on ? "on" : undefined} id="v-products" aria-label="Products"><div className="page wrap">
-      <h1 className="pt">{pCat === "All" ? "All products" : pCat}</h1>
+      <h1 className="pt">{pCat === "All" ? "All products" : info?.h1 || pCat}</h1>
+      {info?.intro && <p className="gd-in">{info.intro}</p>}
       <div className="tools">
         <div className="tabs" ref={tabs} role="group" aria-label="Filter by category">
           {CATS.map(c => <button key={c} type="button" aria-pressed={c === pCat} onClick={e => pick(c, e)}>{c}</button>)}
@@ -38,6 +53,7 @@ export function Products({ on, cat, n }) {
         {list.length ? list.map((p, i) => <ProductCard key={`${p.id}-${nonce}`} p={p} i={i} anim={nonce > 0} />) : <p className="empty">No products match.</p>}
       </div>
       {list.some(p => p.sample) && <p className="note-s">Prices marked SAMPLE are examples from Indian wholesale listings — final rates depend on quantity and printing.</p>}
+      {info?.rows?.length > 0 && !q && <CategoryInfo x={info} />}
     </div></section>
   );
 }

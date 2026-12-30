@@ -10,6 +10,8 @@
 | Addresses | `/products/…`, `/categories/…`. Old `#/…` links and earlier product addresses lead to the present page. | `pages.js`, `frontend/src/nav.js` |
 | Sitemap, robots | `/sitemap.xml` lists only pages that exist and are published. `/robots.txt` points to it. | `pages.js` |
 
+Category texts and guides: `backend/src/content.js`. Policies: `backend/src/legalText.js`. Sizes and colours for search: `variants.js`. Google product list: `feed.js`. Audit, set-up steps and plan: [seo/](seo/).
+
 Settings: `PUBLIC_CACHE_SECONDS` (60; 0 = no memory), `PHOTO_JOBS` (0 = photos only from the cron job), `SLOW_QUERY_MS` (500; 0 = off), `NO_INDEX=1` (keeps a test copy out of Google), `PUBLIC_URL` (used in the sitemap, search data and emails: it must be the real https address).
 
 ## For the owner
@@ -27,6 +29,6 @@ Someone with the client's Google and Microsoft accounts does this. Do not do it 
 2. **Bing Webmaster Tools** (free): bing.com/webmasters → Import from Google Search Console.
 3. **Check the product data**: search.google.com/test/rich-results with a product address.
 4. **Google Analytics (GA4): only if the owner approves.** It is not built in. It collects visitor data, so it needs a cookie notice, a change to the privacy policy, and a change to the site's security rules (`helmet` in `server.js`).
-5. **Google Merchant Center: a decision for the owner.** Google wants one fixed price per product, equal to the price on the page. Here the delivered price depends on the pincode, and some items are quoted. A feed would need one agreed price rule first.
+5. **Google Merchant Center: a decision for the owner.** The product list is built and switched off. See [seo/AUDIT.md](seo/AUDIT.md) and [seo/OWNER-SETUP.md](seo/OWNER-SETUP.md).
 
 Google decides itself when and where pages appear. Usually it takes days to weeks.

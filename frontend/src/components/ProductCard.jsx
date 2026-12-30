@@ -19,7 +19,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
   const add = off ? (
     <button className="add off" type="button" disabled aria-label={`${p.name} is unavailable right now`}>Unavailable</button>
   ) : (
-    <button className="add" type="button" onClick={quickAdd} aria-label={`Add ${p.name} to cart`}>
+    <button className="add" type="button" onClick={quickAdd} aria-label={feat ? `Add to cart: ${p.name}` : `Add ${p.name} to cart`}>
       {feat ? "Add to cart" : <><Plus />Add</>}
     </button>
   );
@@ -44,7 +44,7 @@ export function ProductCard({ p, i = 0, feat, anim }) {
     <article className={cls} style={style}>
       {media(<span className="tag">{cat}</span>)}
       <div className="pc-b"><span className="nmr"><a className="nm" href={`/products/${p.id}`}>{p.name}</a>
-        {p.colours.length > 1 && <span className="dots" aria-label={`${p.colours.length} colours`}>{p.colours.slice(0, 4).map(c => <i key={c} style={{ background: COLOURS[c].c }} />)}</span>}</span>
+        {p.colours.length > 1 && <span className="dots" role="img" aria-label={`${p.colours.length} colours`}>{p.colours.slice(0, 4).map(c => <i key={c} style={{ background: COLOURS[c].c }} />)}</span>}</span>
         <span className="rg">{p.range || p.short}</span>
         <div className="bot">{price}{add}</div></div>
     </article>

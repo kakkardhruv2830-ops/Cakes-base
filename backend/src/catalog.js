@@ -3,8 +3,11 @@
 // the cost of the size and quantity the customer picked.
 import { db } from "./core.js";
 import { cached } from "./cache.js";
+import { categoryContent, GUIDES, guideList } from "./content.js";
+import { LOGO_ADD_PAISE, LOGO_QTY, ONE_SIZE, stepsFor } from "./packs.js";
 import { photoMap } from "./photos.js";
-import { categorySeo, PAGES, photoAlt, seoDescription, seoTitle } from "./seo.js";
+import { categorySeo, homeSeo, PAGES, photoAlt, seoDescription, seoTitle } from "./seo.js";
+import { get } from "./settings.js";
 
 export const productInclude = {
   category: true,
@@ -15,25 +18,16 @@ export const productInclude = {
   tiers: { orderBy: { id: "asc" } },
 };
 /* products without a size choice keep one hidden size with this name (see frontend/src/size.js) */
-export const ONE_SIZE = "One size";
 export const spSize = s => (s && s !== ONE_SIZE ? ` ${s}` : "");
 export const MAX_QTY = 100000;
 /* logo / text printed cake bases (owner, 26 Dec 2026): 1000 pieces only, at the price and freight of the size's largest
    price step plus ₹1 per piece. Customers only see the final price, never the ₹1 as a line of its own. */
-export const LOGO_QTY = 1000, LOGO_ADD_PAISE = 100;
+export { LOGO_ADD_PAISE, LOGO_QTY, ONE_SIZE, stepsFor };
 /* the price step an order line is charged at */
 export const tierFor = (p, size, qty, custom = false) => {
   const ts = p.tiers.filter(t => t.sizeLabel === size);
   return custom ? ts.sort((a, b) => b.qty - a.qty)[0] : ts.find(t => t.qty === qty);
 };
-
-/* allowed piece counts for a size: tiered → the steps that have a price; flat → fixed steps or null (free count) */
-export function stepsFor(p, size, custom = false) {
-  if (custom) return [LOGO_QTY];
-  if (p.priceMode === "TIERED") return p.tiers.filter(t => t.sizeLabel === size).map(t => t.qty).sort((a, b) => a - b);
-  if (p.qtySteps) { try { const s = JSON.parse(p.qtySteps); if (Array.isArray(s) && s.length) return s; } catch { /* ignore */ } }
-  return null;
-}
 
 /* price one line. Throws a readable message when the choice isn't sold. */
 export function priceLine(p, size, colour, qty, custom = false) {
@@ -111,11 +105,11 @@ export async function publishedProducts() {
 export const shownProducts = () => cached("products", publishedProducts);
 /* everything the shop needs to start, as ready-made JSON */
 export const catalogJson = () => cached("catalog", async () => {
-  const [old, prods, cats, colours] = await Promise.all([db.oldAddress.findMany({ select: { slug: true, product: { select: { slug: true } } } }), publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }), db.colour.findMany({ orderBy: { key: "asc" } })]);
-  const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).filter(Boolean));
+  const [seo, old, prods, cats, colours] = await Promise.all([get("seo"), db.oldAddress.findMany({ select: { slug: true, product: { select: { slug: true } } } }), publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }), db.colour.findMany({ orderBy: { key: "asc" } })]);
+  const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).concat(Object.values(GUIDES).map(g => g.photo)).filter(Boolean));
   const names = Object.fromEntries(colours.map(c => [c.key, c.name])), shown = cats.filter(c => prods.some(p => p.categoryId === c.id));
-  const pages = { ...PAGES, ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
-  return JSON.stringify({ products: prods.map(p => publicProduct(p, names)), photos, pages, moved: Object.fromEntries(old.map(o => [o.slug, o.product.slug])), categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug })),
+  const guides = guideList(prods), pages = { ...Object.fromEntries(Object.entries(PAGES).filter(([u]) => !u.startsWith("/guides/") || guides.some(g => u === "/guides/" + g.slug))), "/": homeSeo(seo), ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
+  return JSON.stringify({ products: prods.map(p => publicProduct(p, names)), photos, pages, guides, moved: Object.fromEntries(old.map(o => [o.slug, o.product.slug])), categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug, ...categoryContent(c, prods, names) })),
     colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
 });
 

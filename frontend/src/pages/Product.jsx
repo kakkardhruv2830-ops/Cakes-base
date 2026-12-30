@@ -1,4 +1,4 @@
-import { dotSize, hasSize } from "../size.js";
+import { dotSize, hasSize, sizeKey } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { byId, catSlug, COLOURS, defOf, FACTS, fixQty, altOf, pic, picOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
@@ -73,12 +73,18 @@ const toBulkForm = () => {
   if (matchMedia("(hover:hover) and (pointer:fine)").matches) f.querySelector("input").focus({ preventScroll: true });
 };
 
+/* the size and colour a link asks for (/products/round-cake-base?size=10-inch&colour=black), as search results use */
+function asked(p) {
+  const q = new URLSearchParams(location.search), d = defOf(p), size = p.sizes.find(s => sizeKey(s[0]) === q.get("size"))?.[0] || d.size, c = q.get("colour"), colour = !p.mixed && p.colours.includes(c) ? c : d.colour;
+  return isOffline(p, size, colour) ? d : { size, colour };
+}
+
 /* product detail — sizes sit in one swipeable row on phones and tablets, a grid of four on desktop */
 export function Product({ p }) {
   const { addToCart, setBuybar, buyNow: buyOne } = useStore();
   const photos = Object.keys(p.img);
-  const [st, setSt] = useState(() => { const d = defOf(p); return { ...d, view: p.mixed ? photos[0] : d.colour }; });
-  const [qty, setQty] = useState(() => startQty(p));
+  const [st, setSt] = useState(() => { const d = asked(p); return { ...d, view: p.mixed ? photos[0] : d.colour }; });
+  const [qty, setQty] = useState(() => startQty(p, st.size));
   const szRefs = useRef({}), sizePicked = useRef(false);
 
   const n = fixQty(p, qty, st.size);

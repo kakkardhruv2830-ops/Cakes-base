@@ -57,7 +57,7 @@ export function Products() {
 const TABS = [["basic", "Basic Details", "file"], ["variants", "Variants & Pricing", "tag"], ["inventory", "Inventory & Shipping", "truck"], ["specs", "Specifications", "list"], ["preview", "Preview", "eye"]];
 const BLANK = { name: "", slug: "", categoryId: "", short: "", description: "", rangeText: "", material: "", shape: "", logoPrint: false, mixedColours: false, priceMode: "FLAT", priceIsSample: true,
   flatPrice: "", qtySteps: [], minQty: 1, maxQty: "", qtyIncrement: 1, pricesIncludeGst: null, gstRatePct: "", hsnCode: "", sortOrder: 0, sku: "", colourText: "", specs: [], features: [], usage: "",
-  available: true, featured: false, bestSeller: false, seoTitle: "", seoDescription: "", weightGrams: "", cartonQty: "", shippingNote: "", sizes: [], colours: [], tiers: [], variants: [], images: [], status: "DRAFT" };
+  available: true, featured: false, bestSeller: false, seoTitle: "", seoDescription: "", socialTitle: "", socialDescription: "", weightGrams: "", cartonQty: "", shippingNote: "", sizes: [], colours: [], tiers: [], variants: [], images: [], status: "DRAFT" };
 const fromApi = p => ({ ...BLANK, ...p, categoryId: String(p.categoryId), flatPrice: p.flatPrice ?? "", maxQty: p.maxQty ?? "", gstRatePct: p.gstRatePct ?? "", weightGrams: p.weightGrams ?? "", cartonQty: p.cartonQty ?? "",
   variants: (p.variants || []).map(v => ({ ...v, price: v.price ?? "", minQty: v.minQty ?? "", maxQty: v.maxQty ?? "" })) });
 const keyOf = (s, c) => `${s}|${c}`;
@@ -103,17 +103,19 @@ export function ProductEditor({ id }) {
     if (f.hsnCode && !/^[0-9]{4,8}$/.test(f.hsnCode)) e.hsnCode = "HSN code: 4–8 digits.";
     if (f.seoTitle.length > 70) e.seoTitle = "Up to 70 characters.";
     if (f.seoDescription.length > 170) e.seoDescription = "Up to 170 characters.";
+    if (f.socialTitle.length > 100) e.socialTitle = "Up to 100 characters.";
+    if (f.socialDescription.length > 200) e.socialDescription = "Up to 200 characters.";
     if (publish && !f.images.length && !pending.length) e.images = "Add at least one photo before publishing.";
     setErrs(e);
     const first = Object.keys(e)[0];
-    if (first) { const t = { name: "basic", categoryId: "basic", slug: "basic", sku: "basic", images: "basic", seoTitle: "basic", seoDescription: "basic", sizes: "variants", colours: "variants", flatPrice: "variants", tiers: "variants", maxQty: "variants", hsnCode: "variants" }[first]; if (t) setTab(t); notify("Please check the highlighted fields.", "err"); }
+    if (first) { const t = { name: "basic", categoryId: "basic", slug: "basic", sku: "basic", images: "basic", seoTitle: "basic", seoDescription: "basic", socialTitle: "basic", socialDescription: "basic", sizes: "variants", colours: "variants", flatPrice: "variants", tiers: "variants", maxQty: "variants", hsnCode: "variants" }[first]; if (t) setTab(t); notify("Please check the highlighted fields.", "err"); }
     return !first;
   };
   const payload = publish => ({
     name: f.name, slug: f.slug, categoryId: +f.categoryId, short: f.short, description: f.description, rangeText: f.rangeText, material: f.material, shape: f.shape, logoPrint: f.logoPrint, mixedColours: f.mixedColours,
     priceMode: f.priceMode, priceIsSample: f.priceIsSample, flatPrice: f.flatPrice, qtySteps: f.qtySteps, minQty: f.minQty || 1, maxQty: f.maxQty, qtyIncrement: f.qtyIncrement || 1,
     pricesIncludeGst: f.pricesIncludeGst, gstRatePct: f.gstRatePct, hsnCode: f.hsnCode, sortOrder: f.sortOrder, sku: f.sku, colourText: f.colourText, specs: f.specs.filter(s => s[0] || s[1]), features: f.features.filter(Boolean),
-    usage: f.usage, available: f.available, featured: f.featured, bestSeller: f.bestSeller, seoTitle: f.seoTitle, seoDescription: f.seoDescription, weightGrams: f.weightGrams, cartonQty: f.cartonQty, shippingNote: f.shippingNote,
+    usage: f.usage, available: f.available, featured: f.featured, bestSeller: f.bestSeller, seoTitle: f.seoTitle, seoDescription: f.seoDescription, socialTitle: f.socialTitle, socialDescription: f.socialDescription, weightGrams: f.weightGrams, cartonQty: f.cartonQty, shippingNote: f.shippingNote,
     sizes: f.sizes, colours: f.mixedColours ? (f.colours.length ? f.colours : [colours[0]?.key].filter(Boolean)) : f.colours, tiers: f.priceMode === "TIERED" ? f.tiers : [],
     variants: variantRows.map(v => ({ ...(v.id ? { id: v.id } : {}), size: v.size, colour: v.colour, sku: v.sku || "", price: v.price, minQty: v.minQty, maxQty: v.maxQty, active: v.active !== false, imageUrl: v.imageUrl || "",
       ...(v.isNew ? { trackStock: !!v.trackStock || +v.initialStock > 0, initialStock: +v.initialStock || 0, lowStockAt: +v.lowStockAt || 0 } : {}) })),
@@ -203,7 +205,7 @@ function Basic({ f, set, inp, errs, cats, cat, id, pending, setPending, reloadIm
 /* how the product is found on Google. Everything is filled in by itself from the product's details; the owner may write their own. */
 function Seo({ f, set, inp, errs, id, reloadImages }) {
   const { call, notify } = useAdmin();
-  const bad = !!(errs.slug || errs.seoTitle || errs.seoDescription), [open, setOpen] = useState(() => location.hash === "#seo"), [s, setS] = useState(null), box = useRef(null);
+  const bad = !!(errs.slug || errs.seoTitle || errs.seoDescription || errs.socialTitle || errs.socialDescription), [open, setOpen] = useState(() => location.hash === "#seo"), [s, setS] = useState(null), box = useRef(null);
   const minQty = f.priceMode === "TIERED" ? Math.min(...f.tiers.map(t => +t.qty).filter(Boolean)) : f.qtySteps.length ? Math.min(...f.qtySteps) : +f.minQty;
   const ask = useDebounced(JSON.stringify({ id: id ? +id : undefined, name: f.name, slug: f.slug, categoryId: +f.categoryId || undefined, short: f.short, description: f.description, rangeText: f.rangeText, material: f.material, logoPrint: f.logoPrint, mixedColours: f.mixedColours, minQty: Number.isFinite(minQty) ? minQty : undefined,
     seoTitle: f.seoTitle, seoDescription: f.seoDescription, sizes: f.sizes.map(x => ({ label: x.label })), colours: f.colours, images: f.images.map(i => ({ url: i.url, alt: i.alt || "", caption: i.caption || "", colourKey: i.colourKey || "", sizeLabel: i.sizeLabel || "" })) }), 500);
@@ -217,6 +219,9 @@ function Seo({ f, set, inp, errs, id, reloadImages }) {
     <div className="ad-gprev" aria-label="Search result preview"><small>{location.host} › products › {slug}</small><b>{title}</b><p>{desc || "The description appears here once the product has some details."}</p></div>
     <Field label="SEO title" error={errs.seoTitle} hint={f.seoTitle ? `${f.seoTitle.length}/70 · empty = automatic` : "Automatic. Write here to use your own."}><input {...inp("seoTitle")} maxLength={80} placeholder={s?.title || ""} /></Field>
     <Field label="Meta description" error={errs.seoDescription} hint={f.seoDescription ? `${f.seoDescription.length}/170 · empty = automatic` : "Automatic. Write here to use your own."}><textarea rows={3} {...inp("seoDescription")} maxLength={180} placeholder={s?.desc || ""} /></Field>
+    <Field label="Social title" error={errs.socialTitle} hint={f.socialTitle ? `${f.socialTitle.length}/100 · empty = the SEO title` : "Shown when the link is shared on WhatsApp or Facebook. Empty = the SEO title."}><input {...inp("socialTitle")} maxLength={110} placeholder={title} /></Field>
+    <Field label="Social description" error={errs.socialDescription} hint={f.socialDescription ? `${f.socialDescription.length}/200 · empty = the meta description` : "Empty = the meta description."}><textarea rows={2} {...inp("socialDescription")} maxLength={210} placeholder={desc} /></Field>
+    {(f.seoTitle || f.seoDescription || f.socialTitle || f.socialDescription) && <p style={{ marginBottom: 14 }}><Btn kind="ghost" icon="reset" onClick={() => ["seoTitle", "seoDescription", "socialTitle", "socialDescription"].forEach(k => set(k, ""))}>Use the automatic texts</Btn></p>}
     <Field label="Web address" error={errs.slug} hint={id ? "If you change it, the old address keeps working and leads to the new one." : "Made from the name."}><input {...inp("slug")} onChange={e => set("slug", e.target.value.toLowerCase())} placeholder={s?.slug || ""} maxLength={80} /></Field>
     {f.images.length > 0 && <div className="ad-alts"><b>What each photo shows</b><small className="ad-muted">Read aloud to people who can’t see the photo, and used by image search. Empty = automatic.</small>
       {f.images.map((img, k) => <label key={img.id}><img src={imgUrl(img.url)} alt="" loading="lazy" /><input key={img.alt} aria-label={`Description of photo ${k + 1}`} defaultValue={img.alt} placeholder={s?.alts?.[k] || ""} maxLength={160} onBlur={e => alt(img, e.target.value.trim())} /></label>)}</div>}

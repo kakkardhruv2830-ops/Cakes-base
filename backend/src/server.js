@@ -19,6 +19,7 @@ import { purgeSessions, runJobs } from "./jobs.js";
 import { changesShow } from "./cache.js";
 import { IMG_DIR, photosSoon } from "./photos.js";
 import { DIST as dist, hidden, robots, servePage, sitemap } from "./pages.js";
+import { feed } from "./feed.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
 import { customize, customizeAdmin } from "./routes/customize.js";
 import { expireCheckouts } from "./checkout.js";
@@ -37,6 +38,9 @@ app.use(helmet({
     mediaSrc: ["'self'", "blob:"], connectSrc: ["'self'", ...CASHFREE], frameSrc: CASHFREE, objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'", ...CASHFREE],
     frameAncestors: ["'self'"], reportUri: ["/api/csp-report"] } },
 }));
+/* one address for the shop: www.… moves to the real one (the other way round when PUBLIC_URL itself has www) */
+const home = new URL(PUBLIC_URL), twin = home.host.startsWith("www.") ? home.host.slice(4) : "www." + home.host;
+if (isProd) app.use((req, res, next) => (["GET", "HEAD"].includes(req.method) && req.get("host")?.toLowerCase() === twin ? res.set("Cache-Control", "public, max-age=3600").redirect(301, home.origin + (req.originalUrl.startsWith("/") ? req.originalUrl : "/")) : next()));
 app.use(compression());                 // Brotli or gzip for text; photos and videos are compressed already
 /* answers of the API are private unless a route says otherwise */
 app.use("/api", (_req, res, next) => { res.set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }); next(); });
@@ -90,6 +94,7 @@ if (existsSync(dist)) {
   const files = { index: false, redirect: false, setHeaders: (res, f) => res.set("Cache-Control", /\.html$/.test(f) ? "no-cache" : "public, max-age=86400, stale-while-revalidate=604800") };
   app.get("/robots.txt", robots);
   app.get("/sitemap.xml", sitemap);
+  app.get("/feeds/google.xml", feed);
   /* index.html itself is never sent as a file: every page gets its own title and content (pages.js) */
   const file = express.static(dist, files);
   for (const at of ["/", "/admin"]) app.use(at, (req, res, next) => (req.path === "/index.html" ? next() : file(req, res, next)));

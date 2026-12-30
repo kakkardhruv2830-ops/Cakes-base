@@ -98,7 +98,7 @@ export function HeroShowcase() {
         <section className="hz" id="hero" aria-labelledby="hzH">
           <div className="wrap hz-in">
             <div className="hz-copy">
-              <h1 id="hzH"><span className="hz-l1">Crafted for cakes,</span> <span className="it hz-l2">packed for perfection.</span></h1>
+              <h1 id="hzH"><span className="hz-k">Bakery &amp; Food Packaging Solutions</span> <span className="hz-l1">Crafted for cakes,</span> <span className="it hz-l2">packed for perfection.</span></h1>
               <p className="hz-lead">Food-grade paper and board products for bakeries and food businesses — cake &amp; pastry bases, drum boards and paper containers.</p>
               <div className="hz-cta">
                 <a className="btn btn-p" href="/#range">Explore Range</a>

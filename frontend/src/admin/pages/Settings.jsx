@@ -15,6 +15,7 @@ const SECTIONS = [
   ["invoice", "Invoice", "file", "settings:read", "Invoice details, number prefix, logo and signature"],
   ["printing", "Custom printing", "brand", "settings:read", "Logo and text printing on cake bases: print area, margins, uploads"],
   ["users", "Admin Users", "users", "users:manage", "Who can sign in to admin and what they can do"],
+  ["search", "Search & Google", "search", "settings:read", "Home page search texts, Google verification, product list for Google and what is missing"],
   ["health", "Website Health", "shield", "settings:read", "Search results, photo sizes, sitemap, shop memory and backups"],
   ["logs", "Logs", "clock", "activity:read", "Every order, stock change, new customer, enquiry and admin action"],
   ["activity", "Activity & Backups", "history", "activity:read", "What admins changed, and database backups"],
@@ -58,7 +59,7 @@ function Section({ cur: [k, title, , , about] }) {
     <PageHead title={title} sub={`${about}.`} />
     {err && <ErrorBox e={err} retry={reload} />}
     {k === "users" ? <Users /> : k === "logs" ? <Logs /> : k === "activity" ? <Activity /> : k === "health" ? <Health /> : k === "printing" ? <Printing /> : k === "email" && !can("settings:read") ? <EmailLog /> : !d ? <Card><Skel rows={8} h={30} /></Card> : {
-      general: <General {...p} />, brand: <Brand {...p} />, appearance: <Appearance {...p} />, email: <Email {...p} />, shipping: <Shipping {...p} />, payments: <div className="ad-sgrid"><Checkout {...p} /></div>, invoice: <Invoice {...p} />,
+      general: <General {...p} />, brand: <Brand {...p} />, appearance: <Appearance {...p} />, email: <Email {...p} />, shipping: <Shipping {...p} />, payments: <div className="ad-sgrid"><Checkout {...p} /></div>, invoice: <Invoice {...p} />, search: <SearchGoogle {...p} />,
     }[k]}
   </div>;
 }
@@ -631,6 +632,42 @@ function Health() {
       {f.failed.length > 0 && <ul className="ad-lowlist" style={{ marginTop: 14 }}>{f.failed.map(x => <li key={x.url}><Ico n="info" s={18} style={{ color: "var(--red)" }} /><div><b>{x.url.split("/").pop()}</b><small>{x.error} · {dt(x.at)}</small></div></li>)}</ul>}</Card>
     <Card className="span" title="Products in *Search*"><dl className="ad-dl">{row("Published products", p.published)}{row("With your own search texts", p.ownText)}{row("With automatic search texts", p.published - p.ownText)}{row("With something missing", p.warnings.length)}</dl>
       {p.warnings.length ? <ul className="ad-lowlist" style={{ marginTop: 14 }}>{p.warnings.map(w => <li key={w.id}><Ico n="info" s={18} style={{ color: "var(--amber)" }} /><div><b>{can("products:read") ? <a className="ad-link" href={`${ROOT}admin/inventory/products/${w.id}#seo`}>{w.name}</a> : w.name}</b>{w.problems.map(t => <small key={t}>{t}</small>)}</div></li>)}</ul> : <p className="ad-note ok" style={{ marginTop: 14 }}><Ico n="ok" s={18} /><span>Every published product has what a good search result needs.</span></p>}</Card>
+  </div>;
+}
+
+/* ---------- Search & Google: the owner's own texts and codes, and what the shop knows about itself ---------- */
+function SearchGoogle({ s }) {
+  const { can } = useAdmin(), form = useForm({ homeTitle: "", homeDescription: "", google: "", bing: "", feed: false, ...s.seo }), { f, inp, set, dirty, reset, commit } = form;
+  const { save, busy, err, ro } = useSaver("seo", form), [d, reload, bad] = useLoad("search-status"), row = (t, v) => <><dt>{t}</dt><dd>{v}</dd></>;
+  const some = (n, none = "None") => (n ? <Pill c="amber" dot>{n}</Pill> : <Pill c="green" dot>{none}</Pill>), link = i => (can("products:read") ? <a className="ad-link" href={`${ROOT}admin/inventory/products/${i.id}#seo`}>{i.name}</a> : i.name);
+  return <div className="ad-sgrid">
+    {bad && <div className="span"><ErrorBox e={bad} retry={reload} /></div>}
+    {d?.hidden && <p className="ad-note warn span"><Ico n="info" s={18} /><span>This is a test copy: search engines are told not to list it.</span></p>}
+    <Card title="Home page in *search*">
+      {err && <p className="ad-err" role="alert">{err}</p>}
+      <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
+        <div className="ad-gprev" aria-label="Search result preview"><small>{d?.url.replace(/^https?:\/\//, "") || location.host}</small><b>{f.homeTitle || d?.home[0]}</b><p>{f.homeDescription || d?.home[1]}</p></div>
+        <Field label="Home page title" hint={f.homeTitle ? `${f.homeTitle.length}/70 · empty = automatic` : "Automatic. Write here to use your own."}><input {...inp("homeTitle")} maxLength={70} placeholder={d?.home[0]} /></Field>
+        <Field label="Home page description" hint={f.homeDescription ? `${f.homeDescription.length}/170 · empty = automatic` : "Automatic. Write here to use your own."}><textarea rows={3} {...inp("homeDescription")} maxLength={170} placeholder={d?.home[1]} /></Field>
+      </fieldset>
+    </Card>
+    <Card title="Google and *Bing*">
+      <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
+        <Field label="Google Search Console code" hint="Search Console → HTML tag. Paste the whole tag or only the code."><input {...inp("google")} maxLength={400} autoComplete="off" /></Field>
+        <Field label="Bing Webmaster code" hint="Optional. Bing Webmaster Tools → HTML meta tag."><input {...inp("bing")} maxLength={400} autoComplete="off" /></Field>
+        <label className="ad-check"><Toggle on={f.feed} onChange={v => set("feed", v)} label="Product list for Google" /> Product list for Google Merchant Center</label>
+        <p className="ad-muted" style={{ fontSize: 13.5, margin: "8px 0 0" }}>Switch it on only once the Merchant Center account is ready. It lists prices without delivery and gives Google the delivery cost separately.</p>
+      </fieldset>
+      {!ro && <SaveRow dirty={dirty} busy={busy} onReset={reset} onSave={async () => { const r = await save(); if (r.settings) { commit({ ...f, ...r.settings.seo }); reload(); } }} />}
+    </Card>
+    {!d ? !bad && <Card className="span"><Skel rows={6} h={30} /></Card> : <>
+      <Card title="*Products*"><dl className="ad-dl">{row("In the shop", d.products)}{row("Nothing missing", d.complete)}{row("Without any description", some(d.noDescription))}{row("Same search title as another", some(d.twins.length))}{row("Photos", d.photos)}{row("Photos with an automatic description", d.noAlt)}{row("Photos that could not be made smaller", some(d.images.failed))}</dl></Card>
+      <Card title="*Website*"><dl className="ad-dl">{row("Website address", d.site ? <Pill c="red" dot>{d.site}</Pill> : d.url)}{row("Pages in the sitemap", <a className="ad-link" href={ROOT + "sitemap.xml"} target="_blank" rel="noopener">{d.sitemap.count}</a>)}{row("Sitemap made", dt(d.sitemap.at))}{row("Old addresses that lead nowhere", some(d.dead.length))}{row("Google Search Console", s.seo?.google ? "Code added. Not connected to this admin." : <Pill c="grey">Not connected</Pill>)}{row("Product list for Google", d.feed.on ? <Pill c="green" dot>On · {d.feed.items} entries</Pill> : <Pill c="grey">Off · {d.feed.items} entries ready</Pill>)}</dl>
+        <p className="ad-muted" style={{ marginTop: 12, fontSize: 13.5 }}>Clicks, positions and indexed pages are only in Search Console. They are never estimated here. The sitemap can be made again under <L to="/settings/health">Website Health</L>.</p>{d.dead.length > 0 && <p className="ad-muted" style={{ fontSize: 13.5, overflowWrap: "anywhere" }}>{d.dead.map(x => `/products/${x}`).join(", ")}</p>}</Card>
+      {d.twins.length > 0 && <Card className="span" title="Same search *title*"><ul className="ad-lowlist">{d.twins.map(t => <li key={t.join()}><Ico n="info" s={18} style={{ color: "var(--amber)" }} /><div><b>{t.join(", ")}</b></div></li>)}</ul></Card>}
+      {d.feed.left.length > 0 && <Card className="span" title="Left out of the *Google list*"><ul className="ad-lowlist">{d.feed.left.map(i => <li key={i.name}><Ico n="info" s={18} style={{ color: "var(--amber)" }} /><div><b>{link(i)}</b><small>{i.why}</small></div></li>)}</ul></Card>}
+      <Card className="span" title="To *improve*">{d.issues.length ? <ul className="ad-lowlist">{d.issues.map(i => <li key={i.id + i.text}><Ico n="info" s={18} style={{ color: "var(--amber)" }} /><div><b>{link(i)}</b><small>{i.text}</small></div></li>)}</ul> : <p className="ad-note ok"><Ico n="ok" s={18} /><span>Nothing is missing.</span></p>}</Card>
+    </>}
   </div>;
 }
 
