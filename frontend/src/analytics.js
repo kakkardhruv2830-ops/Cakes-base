@@ -12,12 +12,14 @@ export const itemOf = (p, { size, colour, qty } = {}) => tidy({ item_id: p.id, i
 export const purchaseOf = (o, id, now = Date.now()) => (o.paymentStatus !== "PAID" || now - new Date(o.placedAt) > DAY ? null
   : { transaction_id: id, currency: "INR", value: o.total, shipping: o.shipping, items: o.items.map(i => tidy({ item_id: i.slug, item_name: i.name, item_variant: variant(i.size, i.colour), price: i.unit, quantity: i.qty })) });
 
-let id = "", on = false, wait = [], last = "", bar = null, timer = 0;
+let id = "", on = false, page = null, wait = [], last = "", bar = null, timer = 0;
 const read = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: asked again next time */ } };
 function gtag() { window.dataLayer.push(arguments); }   /* Google's script reads "arguments", not a list */
 function start() {
   if (on) return; on = true; window.dataLayer ||= [];
   gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "granted" });
+  /* set first: Google starts by itself and ignores these in "config"; without them it counts every page a second time, with its full address */
+  gtag("set", { ...page, send_page_view: false });
   gtag("js", new Date()); gtag("config", id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
   document.head.append(Object.assign(document.createElement("script"), { async: true, src: "https://www.googletagmanager.com/gtag/js?id=" + id }));
   wait.splice(0).forEach(f => f());
@@ -29,8 +31,9 @@ export const count = (name, data) => send(() => gtag("event", name, data));
 export function trackPage(site) {
   id = site || ""; if (!id) return;
   const path = cleanPath(location.pathname), at = location.origin + path + (last ? "" : cleanQuery(location.search)), from = last || (/^https?:/.test(document.referrer) ? new URL(document.referrer).origin + "/" : ""), title = PERSONAL.test(path) || CHECKOUT.test(path) || path === "/other" ? path : document.title;
+  const p = page = { page_location: at, page_title: title, page_referrer: from, ...(/cashfree\.com/.test(from) ? { ignore_referrer: true } : {}) };
   if (!on) wait = [];   /* before an answer only the page on the screen is remembered */
-  send(() => { const p = { page_location: at, page_title: title, page_referrer: from, ...(/cashfree\.com/.test(from) ? { ignore_referrer: true } : {}) }; gtag("set", p); gtag("event", "page_view", p); });
+  send(() => { gtag("set", p); gtag("event", "page_view", p); });
   last = at;
   const a = read(KEY); if (a === "yes") start(); else if (!a && !PERSONAL.test(path) && !/^\/(checkout|cart|design)/.test(path)) ask(); else hide();
 }
