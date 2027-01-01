@@ -246,6 +246,7 @@ function OrderDetail({ id, status, onChange }) {
         {o.gstin && <div><Ico n="shield" s={18} /><div><small>GSTIN</small><p>{o.gstin}</p></div></div>}
         <div><Ico n="truck" s={18} /><div><small>Shipment <Stage s={o.stage} /></small><p>{o.tracking.carrier ? <>{o.tracking.carrier}{o.tracking.number && ` · ${o.tracking.number}`}{o.tracking.url && <><br /><a href={o.tracking.url} target="_blank" rel="noopener noreferrer">Tracking link</a></>}
           <br /></> : o.stage === "CANCELLED" ? "Cancelled" : !sent && "Not dispatched yet"}
+          {o.deliveryEstimate && o.stage !== "CANCELLED" && !o.deliveredAt && <span className="ad-muted" style={{ display: "block" }}>Date shown to the customer: {o.deliveryEstimate}</span>}
           {sent && <span className="ad-muted">Dispatched {dd(o.tracking.dispatchedAt)}{o.tracking.expectedDeliveryAt ? ` · expected ${dd(o.tracking.expectedDeliveryAt)}` : ""}{o.deliveredAt ? ` · delivered ${dd(o.deliveredAt)}` : ""}</span>}
           {sent && !o.tracking.carrier && <><br />No courier details added.</>}</p>
           {w && sent && <Btn kind="ghost sm" icon="edit" onClick={() => setDlg("tracking")}>{o.tracking.carrier ? "Edit tracking" : "Add courier details"}</Btn>}</div></div>

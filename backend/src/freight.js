@@ -8,6 +8,7 @@
 //   MANUAL      quoted by PAPYRON for each order after it is placed (freight "to be confirmed")
 // With manualAbovePaise set, orders whose subtotal reaches it are always quoted manually (bulk orders).
 import { shippingSettings } from "./settings.js";
+import { deliveryDate } from "./deliveryDate.js";
 import { ZONES } from "./zones.js";
 import { zoneForAddress } from "./pincode.js";
 import { tierFor } from "./catalog.js";
@@ -32,8 +33,17 @@ export async function freightFor(q, addr) {
   }
 }
 
+/* the delivery zone of an address, or of {zone}; null when it isn't known yet */
+export const zoneOfAddr = async addr => ZONES[addr?.zone] ? addr.zone : addr?.state ? zoneForAddress(addr) : null;
+
+/* the delivery date (deliveryDate.js): one date for the whole order. to: an address, {zone}, or null (not known yet: no date) */
+export async function deliveryEstimate(to, lines, from = new Date()) {
+  const t = deliveryDate(await zoneOfAddr(to), lines.some(l => l.custom), (await shippingSettings()).days, from);
+  return t && `By ${t}`;
+}
+
 async function zoneFreight(q, addr) {
-  const zone = ZONES[addr?.zone] ? addr.zone : addr?.state ? await zoneForAddress(addr) : null;
+  const zone = await zoneOfAddr(addr);
   if (!zone) return { ok: true, pending: true, paise: 0, label: "Calculated after address selection", mode: "ZONE" };
   const { name } = ZONES[zone];
   const perLine = q.lines.map(l => l.error ? 0 : lineFreight(l._p, l.size, l.qty, zone, l.custom));

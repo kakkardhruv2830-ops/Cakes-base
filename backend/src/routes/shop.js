@@ -5,7 +5,7 @@ import { z } from "zod";
 import { bad, db, getSetting, h, HttpError, notFound, parse, transact } from "../core.js";
 import { cached, sendPublic } from "../cache.js";
 import { catalogJson, MAX_QTY, priceLine, productInclude, quoteItems, shownProducts, stripPrivate } from "../catalog.js";
-import { deliveryEstimate } from "../checkout.js";
+import { deliveryDate } from "../deliveryDate.js";
 import { ADMIN_ROLES, endSession, loadCustomer, publicUser, requireCustomer, startSession } from "../auth.js";
 import { checkOtp, requestOtp } from "../otp.js";
 import { smtpConfigured } from "../mail.js";
@@ -15,7 +15,7 @@ import { createEnquiry } from "../enquiries.js";
 import { invoiceLinkOk, invoicePdf } from "../invoice.js";
 import { razorpayConfigured } from "../payments.js";
 import { activeProvider } from "../payment/providers.js";
-import { freightFor, lineFreight, roundTotal, withFreight } from "../freight.js";
+import { deliveryEstimate, freightFor, lineFreight, roundTotal, withFreight } from "../freight.js";
 import { checkPincode, pincodeZone } from "../pincode.js";
 import { ZONES, zoneOf } from "../zones.js";
 import { shippingSettings } from "../settings.js";
@@ -69,14 +69,22 @@ shop.get("/zone", h(async (req, res) => {
   res.json({ state: st, zone, zoneName: ZONES[zone].name });
 }));
 
+/* the delivery dates for a zone if ordered today: {plain, logo}. Never kept: they change at midnight in India */
+shop.get("/delivery", h(async (req, res) => {
+  const zone = String(req.query.zone || "");
+  if (!ZONES[zone]) throw bad("Please enter your pincode.");
+  const { days } = await cached("shipping", shippingSettings);
+  res.json({ plain: deliveryDate(zone, false, days), logo: deliveryDate(zone, true, days) });
+}));
+
 shop.post("/cart/quote", h(async (req, res) => {
   const b = parse(z.object({ items, zone: z.string().max(10).optional(), state: z.string().trim().max(80).optional(), city: z.string().trim().max(80).optional() }), req.body);
   const q = await quoteItems(b.items);
-  const fr = await freightFor(q, ZONES[b.zone] ? { zone: b.zone } : b.state ? { state: b.state, city: b.city } : null);
+  const to = ZONES[b.zone] ? { zone: b.zone } : b.state ? { state: b.state, city: b.city } : null, fr = await freightFor(q, to);
   /* prices include delivery when it is known for the customer's zone */
   const out = stripPrivate(withFreight(q, fr));
   const sum = q.subtotalPaise + fr.paise + q.taxAddedPaise, total = roundTotal(sum);
-  res.json({ ...out, deliveryEstimate: (await deliveryEstimate()).text, freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, zone: fr.zoneName, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
+  res.json({ ...out, deliveryEstimate: fr.ok ? await deliveryEstimate(to, b.items) : "", freight: { ok: fr.ok, error: fr.error, pending: fr.pending, amount: fr.paise / 100, label: fr.label, zone: fr.zoneName, freeAbove: fr.freeAbovePaise ? fr.freeAbovePaise / 100 : undefined },
     tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, roundOff: (total - sum) / 100, total: total / 100, deliveryIncluded: out.deliveryIncluded });
 }));
 

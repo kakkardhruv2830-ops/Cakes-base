@@ -4,8 +4,8 @@ import { createPortal } from "react-dom";
 import { byId, catSlug, COLOURS, defOf, FACTS, fixQty, altOf, pic, picOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
 import "../info.css";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
-import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
-import { usePrice, useStore } from "../store.jsx";
+import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick, Truck } from "../icons.jsx";
+import { useDelivery, usePrice, useStore } from "../store.jsx";
 
 /* Amazon-style photo zoom (owner, Dec 2026). Works over the whole photo area.
    Mouse, two-column layout: a lens on the photo and a 2.5× view covering the details column.
@@ -90,6 +90,7 @@ export function Product({ p }) {
 
   const n = fixQty(p, qty, st.size);
   const unit = usePrice(p, st.size, n, st.colour), real = isReal(p), dlv = deliveryOf(p, st.size, n, st.colour), badge = inclText(p, dlv);
+  const eta = useDelivery();
   const why = unit == null ? priceErr(p, st.size, n, st.colour) : "";   /* the server's reason there is no price */
   const cost = unit == null ? (why ? "—" : "…") : inr(unit * n);
   const more = p.more || [];
@@ -153,6 +154,7 @@ export function Product({ p }) {
             {why ? <span className="pp-why" role="status">{why}</span>
               : <span>{n.toLocaleString("en-IN")} {unitOf(p, n)}</span>}
             {unit != null && <span className="pp-each">{inr(unit)} per piece</span>}
+            {eta && !off && <p className="pp-eta"><Truck /><span>Delivery by <b>{eta.plain}</b>{p.logo && <small>With your logo: by {eta.logo}</small>}</span></p>}
             <a href="/contact">Request bulk rates →</a></div>
           {hasSize(st.size) && <div className="pp-opt">
             <div className="pp-oh"><span>Size <em>· {st.size}{sub && !/mm/.test(p.sizes[0][1]) ? ` (${sub})` : ""}</em></span><small>Range {p.range}</small></div>

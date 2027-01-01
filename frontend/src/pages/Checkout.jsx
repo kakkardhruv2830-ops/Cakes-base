@@ -96,7 +96,7 @@ function Summary({ cv, locked, title = "Order Summary", children }) {
       </dl>
       <div className="sum-tot"><span>Order Total</span><b>{fr == null && !locked ? money(sub + (taxAdded || 0)) : money(total)}</b></div>
       {((fr == null && !locked) || (locked && cv.freight?.pending)) && <p className="sum-f">Total before delivery charges.</p>}
-      <p className="sum-d"><CalIco size={20} /><span><small>Estimated Delivery</small><b>{cv.delivery || "Confirmed after order processing"}</b></span></p>
+      <p className="sum-d"><CalIco size={20} /><span><small>Estimated Delivery</small><b>{cv.delivery || "Shown when you choose the address"}</b></span></p>
       {cv.anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Some prices are sample prices; PAPYRON confirms the final price before dispatch.</p>}
       {children}
     </aside>

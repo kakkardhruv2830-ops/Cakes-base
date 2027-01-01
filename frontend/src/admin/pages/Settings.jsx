@@ -378,8 +378,9 @@ function EmailLog() {
 
 /* ---------- Shipping & freight, checkout and payments ---------- */
 const MODES = [["ZONE", "Freight by zone", "Each product’s freight add-on per piece for the customer’s delivery zone (Products → Pricing). Items without one get the freight quoted by you."], ["FIXED", "Fixed charge", "Same freight on every order."], ["FREE", "Free shipping", "No freight charge."], ["FREE_ABOVE", "Free above a value", "Fixed charge, free above an order value."], ["MANUAL", "Quoted per order", "You enter the freight after the order; the customer pays once it’s set."]];
+const DAY_FIELDS = [["NCR", "Delhi NCR (days)"], ["NORTH", "Nearby states (days)"], ["REST", "Rest of India (days)"], ["LOGO", "Extra days with a logo"]];
 function Shipping({ s }) {
-  const form = useForm({ mode: s.shipping.mode, fixed: s.shipping.fixed || "", freeAbove: s.shipping.freeAbove || "", manualAbove: s.shipping.manualAbove || "", locations: (s.shipping.locations || []).join(", "), ncr: (s.shipping.ncrCities || []).join(", "), couriers: s.shipping.couriers || [], estimate: s.shipping.estimate || "", note: s.shipping.note || "" });
+  const form = useForm({ mode: s.shipping.mode, fixed: s.shipping.fixed || "", freeAbove: s.shipping.freeAbove || "", manualAbove: s.shipping.manualAbove || "", locations: (s.shipping.locations || []).join(", "), ncr: (s.shipping.ncrCities || []).join(", "), couriers: s.shipping.couriers || [], days: s.shipping.days, note: s.shipping.note || "" });
   const { f, set, inp, dirty, reset, commit } = form;
   const { save, busy, err, ro } = useSaver("shipping", form, x => ({ ...x, fixed: +x.fixed || 0, freeAbove: +x.freeAbove || 0, manualAbove: +x.manualAbove || 0, locations: x.locations.split(",").map(t => t.trim()).filter(Boolean), ncrCities: x.ncr.split(",").map(t => t.trim()).filter(Boolean), ncr: undefined, couriers: x.couriers.filter(c => c.name.trim()) }));
   const fr = (amt) => f.mode === "FREE" ? 0 : f.mode === "MANUAL" || f.mode === "ZONE" ? null : f.mode === "FREE_ABOVE" && +f.freeAbove && amt >= +f.freeAbove ? 0 : +f.fixed || 0;
@@ -395,11 +396,12 @@ function Shipping({ s }) {
         </div>}
         {f.mode === "ZONE" && <Field label="Delhi NCR cities" hint="Comma separated. Addresses in Delhi, or in one of these cities, get the Delhi NCR rate. Other addresses in Haryana, Punjab, Rajasthan, UP, Himachal or J&K get that zone’s rate; the rest of India gets the Rest of India rate."><input {...inp("ncr")} /></Field>}
         {f.mode !== "MANUAL" && <Field label="Bulk orders: quote freight manually above (₹)" hint="Optional. Large orders get “freight to be confirmed” instead of the rule above. 0 = off."><div className="ad-in-pre"><span>₹</span><input type="number" min="0" inputMode="decimal" {...inp("manualAbove")} /></div></Field>}
-        <Field label="Delivery estimate shown to customers"><input {...inp("estimate")} placeholder="e.g. 3–7 working days" /></Field>
+        <div className="ad-row">{DAY_FIELDS.map(([k, l]) => <Field key={k} label={l} req><input type="number" min={k === "LOGO" ? 0 : 1} max="60" step="1" inputMode="numeric" value={f.days[k]} onChange={e => set("days", { ...f.days, [k]: e.target.value })} /></Field>)}</div>
+        <p className="ad-muted" style={{ marginBottom: 14 }}>Delivery time in working days from the day of the order. Customers see the actual date for their pincode. Sundays are not counted. The Shipping Policy page shows the same days.</p>
         <Field label="Supported states / locations" hint="Comma separated. Blank = deliver everywhere in India."><input {...inp("locations")} placeholder="e.g. Haryana, Delhi, Punjab" /></Field>
         <Field label="Shipping note at checkout"><textarea rows={2} {...inp("note")} maxLength={500} /></Field>
       </fieldset>
-      {!ro && <SaveRow dirty={dirty} busy={busy} onReset={reset} onSave={async () => { const r = await save(); if (r.settings) { const n = r.settings.shipping; commit({ mode: n.mode, fixed: n.fixed || "", freeAbove: n.freeAbove || "", manualAbove: n.manualAbove || "", locations: (n.locations || []).join(", "), ncr: (n.ncrCities || []).join(", "), couriers: n.couriers || [], estimate: n.estimate || "", note: n.note || "" }); } }} />}
+      {!ro && <SaveRow dirty={dirty} busy={busy} onReset={reset} onSave={async () => { const r = await save(); if (r.settings) { const n = r.settings.shipping; commit({ mode: n.mode, fixed: n.fixed || "", freeAbove: n.freeAbove || "", manualAbove: n.manualAbove || "", locations: (n.locations || []).join(", "), ncr: (n.ncrCities || []).join(", "), couriers: n.couriers || [], days: n.days, note: n.note || "" }); } }} />}
     </Card>
     <div className="ad-stack">
       <Card title="Couriers">

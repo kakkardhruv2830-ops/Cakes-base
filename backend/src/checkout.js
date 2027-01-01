@@ -14,7 +14,7 @@
 import crypto from "node:crypto";
 import { bad, db, getSetting, HttpError, nextNumber, notFound, PUBLIC_URL, rupees, stockChanged, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
-import { freightFor, roundOffOf, roundTotal, withFreight } from "./freight.js";
+import { deliveryEstimate, freightFor, roundOffOf, roundTotal, withFreight } from "./freight.js";
 import { ZONES } from "./zones.js";
 import { shippingSettings } from "./settings.js";
 import { smtpConfigured } from "./mail.js";
@@ -35,20 +35,8 @@ export const designSnapshot = c => ({ id: c.id, method: c.method, ink: c.ink, te
   printWmm: c.printWmm, printHmm: c.printHmm, position: c.position, artworkId: c.artworkId, artworkName: c.artwork?.originalName || "", artworkExt: c.artwork?.ext || "",
   artworkStatus: c.artwork?.status || "", savedAt: c.createdAt });
 
-/* ---------- delivery estimate (only from the owner's shipping settings; never guessed) ---------- */
-function addWorkingDays(d, n) {
-  const x = new Date(d);
-  while (n > 0) { x.setDate(x.getDate() + 1); if (x.getDay() !== 0) n--; }   // Sundays don't count
-  return x;
-}
-const fmtDay = d => d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
-export async function deliveryEstimate(from = new Date()) {
-  const s = await shippingSettings();
-  const lo = +s.minDays || 0, hi = +s.maxDays || 0;
-  if (lo > 0 && hi >= lo) return { text: `${fmtDay(addWorkingDays(from, lo))} – ${fmtDay(addWorkingDays(from, hi))}`, latest: addWorkingDays(from, hi) };
-  if (s.estimate) return { text: s.estimate, latest: null };
-  return { text: "", latest: null };      // the customer sees "confirmed after order processing"
-}
+/* the date for an order placed now: counted from today, not from the day its address was chosen. Never stops an order. */
+const placedEstimate = (cs, items) => deliveryEstimate(json(cs.shipping), items).catch(e => { console.error("delivery date", e.message); return cs.deliveryEstimate || ""; });
 
 /* ---------- sessions ---------- */
 const cleanItems = items => Object.values(Object.fromEntries(items.map(i => [keyOf(i), { id: String(i.id), size: String(i.size), colour: String(i.colour), qty: Number(i.qty), custom: !!i.custom, ...(i.custom && i.customId ? { customId: String(i.customId) } : {}) }])));
@@ -81,7 +69,7 @@ async function priceCheckout(cs, address) {
   const items = json(cs.items) || [];
   const q = await quoteItems(items);
   const fr = address ? await freightFor(q, address) : null;
-  const est = await deliveryEstimate();
+  const est = fr && !fr.ok ? "" : await deliveryEstimate(address, items);
   const sum = q.subtotalPaise + (fr && fr.ok ? fr.paise : 0) + q.taxAddedPaise, total = roundTotal(sum);
   return { q, fr, est, total, roundOff: total - sum };
 }
@@ -117,7 +105,7 @@ export async function checkoutView(user, cs, hint = {}) {
     freight: fr ? { ok: fr.ok, error: fr.error, pending: fr.pending, amount: inc ? 0 : fr.paise / 100, included: inc, label: fr.label, zone: fr.zoneName } : null,
     tax: q.taxPaise / 100, taxAdded: q.taxAddedPaise / 100, taxKnown: q.taxKnown, taxIncluded: q.taxPaise > 0 && q.taxAddedPaise === 0,
     roundOff: roundOff / 100, total: total / 100, anySample: q.anySample,
-    delivery: est.text,
+    delivery: est,
     /* what was fixed when the payment request was made (the amount being collected) */
     locked: cs.stage === "PAYMENT" ? { subtotal: (cs.subtotalPaise + (inc ? cs.shippingPaise : 0)) / 100, freight: inc ? 0 : cs.shippingPaise / 100, tax: cs.taxPaise / 100, taxAdded: cs.taxAddedPaise / 100, roundOff: roundOffOf(cs) / 100, total: cs.totalPaise / 100 } : null,
     payment: pay ? paymentView(pay) : null,
@@ -147,7 +135,7 @@ export async function chooseAddress(user, cs, { addressId, billingAddressId, gst
     stage: "PAYMENT", addressId: addr.id, shipping: JSON.stringify(addressSnapshot(addr)), billing: JSON.stringify(addressSnapshot(bill)),
     gstin: (gstin || bill.gstin || addr.gstin || "").toUpperCase(),
     subtotalPaise: q.subtotalPaise, shippingPaise: fr.paise, taxPaise: q.taxPaise, taxAddedPaise: q.taxAddedPaise, totalPaise: total, freightPending: !!fr.pending,
-    deliveryEstimate: est.text, expiresAt: new Date(Date.now() + CHECKOUT_TTL),
+    deliveryEstimate: est, expiresAt: new Date(Date.now() + CHECKOUT_TTL),
   }, include: { order: true } });
 }
 
@@ -221,6 +209,7 @@ async function createCodOrder(user, cs) {
   const items = json(cs.items) || [], ship = json(cs.shipping), bill = json(cs.billing) || ship;
   await cancelOpenPayments(cs.id);          // no QR may stay payable once the customer chose pay on delivery
   let repeated = false;
+  const estimate = await placedEstimate(cs, items);
   const order = await transact(async tx => {
     await tx.$queryRaw`SELECT id FROM CheckoutSession WHERE id = ${cs.id} FOR UPDATE`;   // repeated taps wait here, then find the first one's order
     const fresh = await tx.checkoutSession.findUnique({ where: { id: cs.id } });
@@ -238,7 +227,7 @@ async function createCodOrder(user, cs) {
       customerCompany: ship.company || bill.company || user.company || "", status: "PENDING", paymentMethod: "COD", paymentStatus: "UNPAID",
       subtotalPaise: cs.subtotalPaise, shippingPaise: cs.shippingPaise, taxPaise: cs.taxPaise, taxAddedPaise: cs.taxAddedPaise, totalPaise: cs.totalPaise,
       freightStatus: lk.pending ? "PENDING" : "FINAL", containsSample: items.some(l => l.sample), stockMode: "RESERVED", shippingAddress: JSON.stringify(ship), billingAddress: JSON.stringify(bill),
-      customerGstin: cs.gstin || "", idempotencyKey: `cod:${cs.publicId}`, deliveryEstimate: cs.deliveryEstimate || "",
+      customerGstin: cs.gstin || "", idempotencyKey: `cod:${cs.publicId}`, deliveryEstimate: estimate,
       items: { create: items.map(l => ({ productId: l.productId ?? null, variantId: l.variantId ?? null, productName: l.name || l.id, slug: l.id, sku: l.sku || "",
         sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0, logoPaise: l.logoPaise || 0, freightPaise: l.freightPaise || 0,
         priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "", customId: l.custom ? l.customId || null : null, customization: l.custom && l.design ? JSON.stringify(l.design) : null })) },
@@ -350,6 +339,8 @@ export async function handleEvent(prov, ev) {
 /* exactly-once: payment verified → order */
 export async function confirmPaid(paymentSessionId, providerPaymentId) {
   let res;
+  const paying = (await db.paymentSession.findUnique({ where: { id: paymentSessionId }, include: { checkout: true } }))?.checkout;
+  const estimate = paying ? await placedEstimate(paying, json(paying.items) || []) : "";     // before the transaction: it may ask the pincode service
   try {
     res = await transact(async tx => {
       /* everything about one checkout happens one at a time: a repeated message or a second payment waits here, then sees the first one's order */
@@ -385,7 +376,7 @@ export async function confirmPaid(paymentSessionId, providerPaymentId) {
         subtotalPaise: cs.subtotalPaise, shippingPaise: cs.shippingPaise, taxPaise: cs.taxPaise, taxAddedPaise: cs.taxAddedPaise, totalPaise: p.amountPaise,
         freightStatus: "FINAL", containsSample: items.some(l => l.sample), stockMode: "RESERVED",
         shippingAddress: JSON.stringify(ship), billingAddress: JSON.stringify(bill), customerGstin: cs.gstin || "", idempotencyKey: `pay:${p.reference}`,
-        deliveryEstimate: cs.deliveryEstimate || "",
+        deliveryEstimate: estimate,
         items: { create: items.map(l => ({ productId: l.productId ?? null, variantId: l.variantId ?? null, productName: l.name || l.id, slug: l.id, sku: l.sku || "",
           sizeLabel: l.size, colourName: l.colourName || l.colour, custom: !!l.custom, qty: l.qty, unitPricePaise: l.unitPaise ?? 0, lineTotalPaise: l.lineTotalPaise ?? 0, logoPaise: l.logoPaise || 0, freightPaise: l.freightPaise || 0,
           priceIsSample: !!l.sample, pricesIncludeGst: l.incl ?? null, gstRatePct: l.rate ?? null, hsnCode: l.hsn || "", customId: l.custom ? l.customId || null : null, customization: l.custom && l.design ? JSON.stringify(l.design) : null })) },

@@ -30,6 +30,8 @@ const payCls = o => o.paymentStatus === "PAID" ? "pay-paid" : o.paymentStatus ==
 export const PAY_L = { UNPAID: "Not paid", PENDING: "Payment pending", PAID: "Paid", FAILED: "Payment failed", REFUNDED: "Refunded", PARTIALLY_REFUNDED: "Partly refunded", COD: "Pay on delivery", BANK_TRANSFER: "Bank transfer", RAZORPAY: "Online", UPI: "UPI" };
 const GROUP = { PENDING: "progress", CONFIRMED: "progress", PROCESSING: "progress", PACKED: "progress", SHIPPED: "dispatched", IN_TRANSIT: "dispatched", DELIVERED: "delivered", CANCELLED: "cancelled" };
 const FILTERS = [["all", "All Orders"], ["progress", "In Progress"], ["dispatched", "Dispatched"], ["delivered", "Delivered"], ["cancelled", "Cancelled"]];
+/* the date typed by the team at dispatch, if any, else the one promised with the order */
+const etaOf = o => o.tracking?.expectedDeliveryAt ? date(o.tracking.expectedDeliveryAt) : o.deliveryEstimate;
 const DATES = [["any", "Any time"], ["30", "Last 30 days"], ["180", "Last 6 months"], ["year", "This year"]];
 const date = d => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const when = d => new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -232,7 +234,7 @@ function Orders() {
               <div className="od-b">
                 <div className="od-th">{o.items.slice(0, 4).map((i, k) => <img key={k} {...(i.customId ? { src: previewUrl(i.customId) } : linePic(i.slug, i.colour, i.size, "52px"))} alt="" loading="lazy" />)}{o.items.length > 4 && <span>+{o.items.length - 4}</span>}</div>
                 <div className="od-names">{o.items.slice(0, 3).map((i, k) => <span key={k}>{i.name} <small>· {sizeDot(i.size)}{pcs(i.qty)}</small></span>)}{o.items.length > 3 && <small>and {o.items.length - 3} more</small>}</div>
-                <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{o.deliveryEstimate || "Delivery date confirmed after processing"}</small></div>
+                <div className="od-tot"><small>{pcs(pieces)}</small><b>{money(o.total)}</b><small><CalIco size={15} />{etaOf(o) || "Delivery date confirmed after processing"}</small></div>
               </div>
               <div className="od-acts">
                 <a className="btn btn-o btn-sm" href={`/account/orders/${N}`}>View Details</a>
@@ -282,7 +284,7 @@ function OrderDetail({ number }) {
           {!!o.roundOff && <div><dt>Round off</dt><dd>{money(o.roundOff)}</dd></div>}
         </dl>
         <div className="sum-tot"><span>Grand Total</span><b>{money(o.total)}</b></div>
-        <p className="sum-d"><CalIco size={20} /><span><small>Estimated delivery</small><b>{o.deliveryEstimate || "Confirmed after order processing"}</b></span></p>
+        <p className="sum-d"><CalIco size={20} /><span><small>Estimated delivery</small><b>{etaOf(o) || "Confirmed after order processing"}</b></span></p>
       </div>
       <div className="od-addr"><div className="acx-card"><h2>Shipping address</h2><Addr a={o.shippingAddress} /></div><div className="acx-card"><h2>Billing address</h2><Addr a={o.billingAddress} />{o.gstin && <p>GSTIN for invoice: {o.gstin}</p>}</div></div>
       <div className="od-acts">

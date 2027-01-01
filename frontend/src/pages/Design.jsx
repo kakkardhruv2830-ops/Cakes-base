@@ -17,7 +17,7 @@ import "../design.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { byId, COLOURS, fixQty, gstText, inclText, inr, isReal, LOC, pic, src } from "../data.js";
 import { BulkCall, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
-import { useLoc, useStore } from "../store.jsx";
+import { useDelivery, useLoc, useStore } from "../store.jsx";
 import { api, apiUrl } from "../api.js";
 
 export const SHAPES = [["round-cake-base", "Round"], ["square-cake-base", "Square"], ["cake-base-with-thumb", "Round with thumb"]];
@@ -123,7 +123,7 @@ function Designer({ p, cfg, prod, onReset }) {
   }, [method, t, pl]);
 
   /* the price for printed boards (worked out by the server), with delivery */
-  const [price, setPrice] = useState(null);
+  const [price, setPrice] = useState(null), eta = useDelivery();
   useEffect(() => {
     let live = true; setPrice(null);
     fetch(apiUrl(`price?id=${encodeURIComponent(p.id)}&size=${encodeURIComponent(size)}&qty=${nq}&colour=${encodeURIComponent(colour)}&custom=1${zone ? "&zone=" + zone : ""}`), { credentials: "same-origin" })
@@ -289,6 +289,7 @@ function Designer({ p, cfg, prod, onReset }) {
             {price?.error && <p className="cz-err" role="status">{price.error}</p>}
             {priceOk && price.delivery === "quote" && <p className="cz-hint">Delivery quoted separately for your area.</p>}
             {!LOC && <p className="cz-hint">Set your delivery pincode to see prices with free delivery.</p>}
+            {eta && <p className="cz-hint">Delivery with your logo or text by <b>{eta.logo}</b>, if you order today.</p>}
             <BulkCall p={p} size={size} custom />
           </fieldset>
 

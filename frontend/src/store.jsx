@@ -220,6 +220,16 @@ export function useLoc() {
   useEffect(() => onLoc(() => bump(x => x + 1)), []);
   return LOC;
 }
+/* the delivery dates for the customer's area if ordered today, {plain, logo}, or null (no pincode yet, or still loading) */
+export function useDelivery() {
+  const zone = useLoc()?.zone, [d, setD] = useState(null);
+  useEffect(() => {
+    let live = true; setD(null);
+    if (zone) fetch(`/api/delivery?zone=${zone}`, { credentials: "same-origin" }).then(r => (r.ok ? r.json() : null)).then(j => live && setD(j)).catch(() => {});
+    return () => { live = false; };
+  }, [zone]);
+  return d;
+}
 export function usePrice(p, size, n, colour) {
   const [, bump] = useState(0);
   useEffect(() => onPrice(() => bump(x => x + 1)), []);
