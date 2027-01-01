@@ -6,7 +6,7 @@ import { cached } from "./cache.js";
 import { categoryContent, homeFaq, productDesc, productFacts } from "./content.js";
 import { LOGO_ADD_PAISE, LOGO_QTY, ONE_SIZE, stepsFor } from "./packs.js";
 import { photoMap } from "./photos.js";
-import { categorySeo, homeSeo, PAGES, photoAlt, seoDescription, seoTitle } from "./seo.js";
+import { categorySeo, homeSeo, LOGO_PAGE, LOGO_SEO, logoPage, PAGES, photoAlt, photoPaths, seoDescription, seoTitle } from "./seo.js";
 import { get } from "./settings.js";
 
 export const productInclude = {
@@ -108,8 +108,8 @@ export const catalogJson = () => cached("catalog", async () => {
   const [seo, old, prods, cats, colours] = await Promise.all([get("seo"), db.oldAddress.findMany({ select: { slug: true, product: { select: { slug: true } } } }), publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }), db.colour.findMany({ orderBy: { key: "asc" } })]);
   const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).filter(Boolean));
   const names = Object.fromEntries(colours.map(c => [c.key, c.name])), shown = cats.filter(c => prods.some(p => p.categoryId === c.id));
-  const pages = { ...PAGES, "/": homeSeo(seo), ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
-  return JSON.stringify({ products: prods.map(p => ({ ...publicProduct(p, names), facts: productFacts(p) })), homeFaq: homeFaq(prods), photos, pages, moved: Object.fromEntries(old.map(o => [o.slug, o.product.slug])), categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug, ...categoryContent(c, prods, names) })),
+  const pages = { ...PAGES, ...(logoPage(prods) ? { [LOGO_PAGE]: LOGO_SEO } : {}), "/": homeSeo(seo), ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
+  return JSON.stringify({ products: prods.map(p => ({ ...publicProduct(p, names), facts: productFacts(p) })), homeFaq: homeFaq(prods), photos, files: photoPaths(prods, names), pages, moved: Object.fromEntries(old.map(o => [o.slug, o.product.slug])), categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug, ...categoryContent(c, prods, names), print: logoPage(prods.filter(p => p.categoryId === c.id)) ? LOGO_PAGE : undefined })),
     colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
 });
 

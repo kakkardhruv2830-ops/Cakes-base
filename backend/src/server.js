@@ -19,7 +19,7 @@ import { purgeSessions, runJobs } from "./jobs.js";
 import { keyFile, tellIndexNow } from "./indexNow.js";
 import { lowStock } from "./lowStock.js";
 import { changesShow } from "./cache.js";
-import { IMG_DIR, photosSoon } from "./photos.js";
+import { IMG_DIR, photoFile, photosSoon } from "./photos.js";
 import { DIST as dist, hidden, robots, servePage, sitemap } from "./pages.js";
 import { feed } from "./feed.js";
 import { checkout, paymentWebhook } from "./routes/checkout.js";
@@ -85,6 +85,7 @@ app.use("/api", checkout);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true, fallthrough: false, setHeaders: r => r.set("X-Content-Type-Options", "nosniff") }));
+app.get(/^\/photo\/([\w-]+)\/[\w-]+\.webp$/, photoFile);
 /* smaller copies of the photos: the name changes with the picture, so they can be kept for good */
 app.use("/img", express.static(IMG_DIR, { maxAge: "1y", immutable: true, fallthrough: false, index: false }));
 

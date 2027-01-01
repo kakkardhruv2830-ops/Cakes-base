@@ -43,7 +43,9 @@ const RENAMED={"cake-base-with-handle":"cake-base-with-thumb"};
 export const newId=id=>RENAMED[id]||id;
 /* extra genuine catalogue photos per product (angles, stacks, sets, food in the containers): more:[[file, caption, fill?]]; fill=1 for full-frame photos with their own background (owner photos, confirmed 15 Dec 2026) */
 /* a photo reference: bare catalogue name → assets/<name>.webp; uploaded photos come as /uploads/<file> */
-export const src=n=>!n?"":/^(\/|https?:)/.test(n)?n:A+n+".webp";
+/* the address of a picture with what it shows as its name (backend/src/seo.js, photoPath) */
+const FILES={};
+export const src=n=>!n?"":FILES[n]||(/^(\/|https?:)/.test(n)?n:A+n+".webp");
 /* a size with its own photos shows its first one (admin → product → photos) */
 export const imgOf=(p,c,size)=>src(refOf(p,c,size));
 const refOf=(p,c,size)=>p.bySize?.[size]?.find(m=>!m[3]||m[3]===c)?.[0]||p.img[c]||Object.values(p.img)[0];
@@ -128,7 +130,7 @@ export async function loadCatalog(){
   Object.assign(COLOURS,j.colours);
   P.splice(0,P.length,...j.products);Object.assign(PH,j.photos);AVIF=await avif;
   CATS.splice(0,CATS.length,"All",...j.categories.map(c=>c.name));
-  for(const c of j.categories){CAT_L[c.name]=c.label;SLUG[c.name]=c.slug;CAT_X[c.name]=c;}HOME_FAQ.splice(0,HOME_FAQ.length,...(j.homeFaq||[]));Object.assign(PAGES,j.pages);Object.assign(RENAMED,j.moved);
+  for(const c of j.categories){CAT_L[c.name]=c.label;SLUG[c.name]=c.slug;CAT_X[c.name]=c;}Object.assign(FILES,j.files);HOME_FAQ.splice(0,HOME_FAQ.length,...(j.homeFaq||[]));Object.assign(PAGES,j.pages);Object.assign(RENAMED,j.moved);
   SF.splice(0,SF.length,["All","All"],...j.categories.map(c=>[c.name,c.label]));
   if(!LOC)for(const p of P)if(p.entry&&asks(p))PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
   await site;

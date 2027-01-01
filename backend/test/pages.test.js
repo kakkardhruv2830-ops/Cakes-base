@@ -23,11 +23,11 @@ it("a product page arrives with its own title, description, address, text and li
   const r = await site.get("/products/" + a.slug), h = r.text; assert.equal(r.status, 200); assert.match(r.headers["content-type"], /html/); assert.equal(r.headers["cache-control"], "no-cache");
   assert.match(title(h), /^Page &quot;Board&quot; &amp; Co/); assert.ok(desc(h).includes("Firm test board.")); assert.equal(canon(h), `${URL_}/products/${a.slug}`);
   assert.match(h, /<h1[^>]*>Page &quot;Board&quot; &amp; Co<\/h1>/); assert.ok(h.includes("A firm board &lt;b&gt;for&lt;/b&gt; tests.")); assert.ok(h.includes(`href="/categories/${cat.slug}"`));
-  assert.match(h, /property="og:title"/); assert.ok(h.includes(`property="og:image" content="${URL_}/assets/hw-round-gold.webp"`)); assert.ok(!/noindex/.test(h)); assert.equal(r.headers["x-robots-tag"], undefined);
+  assert.match(h, /property="og:title"/); assert.ok(h.includes(`property="og:image" content="${URL_}/photo/hw-round-gold/page-board-co-in-gold.webp"`)); assert.ok(!/noindex/.test(h)); assert.equal(r.headers["x-robots-tag"], undefined);
 });
 it("structured data shows the price a customer pays, GST included, and the smallest order; nothing is made up", async () => {
   const h = (await site.get("/products/" + a.slug)).text, p = type(h, "Product"), o = p.offers;
-  assert.equal(p.name, a.name); assert.equal(p.brand.name, "PAPYRON"); assert.ok(p.sku.startsWith("PG-")); assert.deepEqual(p.image, [`${URL_}/assets/hw-round-gold.webp`]);
+  assert.equal(p.name, a.name); assert.equal(p.brand.name, "PAPYRON"); assert.ok(p.sku.startsWith("PG-")); assert.deepEqual(p.image, [`${URL_}/photo/hw-round-gold/page-board-co-in-gold.webp`]);
   assert.equal(o.price, "150.00"); assert.equal(o.priceCurrency, "INR"); assert.equal(o.availability, "https://schema.org/InStock"); assert.equal(o.eligibleQuantity.value, 20); assert.equal(o.priceSpecification.valueAddedTaxIncluded, true); assert.equal(o.priceSpecification.price, "150.00"); assert.equal(o.priceSpecification.referenceQuantity.value, 20); assert.equal(o.priceSpecification.referenceQuantity.valueReference.value, 1);
   assert.ok(!JSON.stringify(ld(h)).match(/aggregateRating|review/i)); assert.deepEqual(type(h, "BreadcrumbList").itemListElement.map(x => x.name), ["Home", cat.name, a.name]);
   const home = (await site.get("/")).text; assert.ok(type(home, "Organization").name); assert.equal(type(home, "WebSite").url, URL_ + "/");
@@ -72,7 +72,9 @@ it("one address per page: old names, slashes and index.html move permanently", a
 it("the sitemap lists what is published, with true dates, and follows changes at once", async () => {
   const owner = (await sessionFor(db)).headers, r = await site.get("/sitemap.xml"); assert.equal(r.status, 200); assert.match(r.headers["content-type"], /xml/);
   const at = x => r.text.match(new RegExp(`<loc>${URL_}${x}</loc>(?:<lastmod>([^<]+)</lastmod>)?`)); for (const u of ["/", "/products", "/categories/" + cat.slug, "/products/" + a.slug, "/about", "/contact", "/legal/terms"]) assert.ok(at(u), u);
-  assert.equal(at("/products/" + a.slug)[1], a.updatedAt.toISOString()); assert.ok(!/cart|login|account|admin|checkout|design/.test(r.text)); assert.ok(!r.text.includes(draft.slug));
+  assert.equal(at("/products/" + a.slug)[1], a.updatedAt.toISOString()); assert.ok(!/cart|login|account|admin|checkout/.test(r.text));
+  for (const u of r.text.match(/<loc>[^<]*\/design\/[^<]*/g) || []) { assert.ok(u.endsWith("/design/round-cake-base"), u); const d = await site.get("/design/round-cake-base"); assert.ok(!/noindex/.test(d.text)); assert.equal(d.headers["x-robots-tag"], undefined); }
+   assert.ok(!r.text.includes(draft.slug));
   const st = await site.get(`/api/admin/products/${a.id}/status`, owner, "POST", { status: "ARCHIVED" }); assert.equal(st.status, 200, st.text); assert.ok(!(await site.get("/sitemap.xml")).text.includes(a.slug)); assert.equal((await site.get("/products/" + a.slug)).status, 404);
 });
 it("robots.txt names the sitemap; a test copy keeps every page out of search", async () => {

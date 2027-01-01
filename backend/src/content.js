@@ -76,22 +76,24 @@ export function categoryDesc(c, prods, names = {}) {
 }
 
 /* ---------- product pages ----------
-   best, know: for the table of the product and of its category. desc: shown while the admin's description is empty or only repeats
+   title: [name, name for search results]. best, know: for the table of the product and of its category. desc: shown while the admin's description is empty or only repeats
    the short line. No questions here: they are on the home page (owner, 1 Jan 2027). Nothing the owner has not confirmed. */
 const PRODUCTS = {
-  "round-cake-base": { best: "Everyday round cakes that go into a box", know: "Leaves an even border around a round cake" },
-  "square-cake-base": { best: "Square and loaf-shaped cakes, or a round cake with a message beside it", know: "A 10 inch square is about 14 inches from corner to corner, so check round boxes and turntables",
-    desc: "A firm MDF board with softly rounded corners, for square and loaf-shaped cakes. Under a round cake, the corners leave space for a message, a topper or your printed logo." },
+  "round-cake-base": { title: ["Round Cake Base", "Round Cake Base & Cake Board"], best: "Everyday round cakes that go into a box", know: "This cake board leaves an even border around a round cake" },
+  "square-cake-base": { title: ["Square Cake Base", "Square Cake Base & Cake Board"], best: "Square and loaf-shaped cakes, or a round cake with a message beside it", know: "A 10 inch square is about 14 inches from corner to corner, so check round boxes and turntables",
+    desc: "A firm MDF cake board with softly rounded corners, for square and loaf-shaped cakes. Under a round cake, the corners leave space for a message, a topper or your printed logo." },
   "cake-base-with-thumb": { best: "Cakes that are lifted often or slid into a box", know: "The thumb stands out from the round base, so allow for it when you choose the box",
-    desc: "A round MDF board with a thumb at the side. Hold the thumb to lift the cake or slide it into a box without touching the icing." },
+    desc: "A round MDF cake board with a thumb at the side. Hold the thumb to lift the cake or slide it into a box without touching the icing." },
   "rectangle-pastry-base": { best: "Pastry slices, bars and éclairs", know: "The short thumb lifts the piece cleanly", desc: "A long MDF base for pastry slices, bars and éclairs. The short thumb lets you move each piece from tray to counter to box without touching it." },
   "square-pastry-base": { best: "Mousse cakes and entremets", know: "The flat sides suit desserts with straight edges", desc: "A square MDF base for single mousse cakes and entremets. It carries the whole portion from tray to counter to box." },
   "round-pastry-base": { best: "Tarts and mini cakes", know: "The short thumb lifts the piece cleanly", desc: "A round MDF base for tarts and mini cakes. The short thumb lets you move each piece from tray to counter to box without touching it." },
   "triangle-pastry-base": { best: "Cake slices and cheesecake", know: "The short thumb lifts the slice cleanly", desc: "A triangular MDF base in the shape of a cake slice, for cakes and cheesecake. The short thumb lets you move each slice from tray to counter to box without touching it." },
   "cake-drum-board": { best: "Heavy, tall and tiered cakes, or a board that stays on show", know: "The foil top wraps over the edge, so the side looks finished too" },
-  "kraft-paper-container": { best: "Salads, rice bowls, noodles and curries", know: "The transparent lid shows the food without opening it" },
-  "white-paper-container": { best: "Dips, sides, dal, raita, curries, biryani and desserts", know: "Small sizes for dips and sides, larger ones for a main dish" },
+  "kraft-paper-container": { title: ["Kraft Paper Container", "Kraft Paper Bowl & Container"], best: "Salads, rice bowls, noodles and curries", know: "A paper bowl with a transparent lid, so the food can be seen without opening it" },
+  "white-paper-container": { title: ["White Paper Container", "White Paper Container with Lid"], best: "Soups, dips, sides, dal, raita, curries, biryani and desserts", know: "Small sizes for dips and sides, larger ones for a main dish" },
 };
+/* the name for search results, with the other word people use; only while the product still has the name it was written for */
+export const searchName = p => { const t = PRODUCTS[p.slug]?.title; return t && t[0] === p.name ? t[1] : ""; };
 const bestFor = p => p.usage || PRODUCTS[p.slug]?.best || "";
 export const productDesc = p => { const own = (p.description || "").trim(); return own && own !== (p.short || "").trim() ? p.description : PRODUCTS[p.slug]?.desc || p.description; };
 /* the table on a product page. Sizes, colours and packs are not in it: they have their own buttons. */

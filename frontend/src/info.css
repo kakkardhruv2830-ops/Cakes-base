@@ -15,6 +15,8 @@
 .cat-t thead{display:none}
 .cat-t tr{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--line-2)}
 .cat-t td[data-l]::before{content:attr(data-l) ": ";font-weight:700;color:var(--ink)}
+.cat-l{margin-top:16px}
+.cat-l a{display:inline-flex;align-items:center;min-height:44px;color:var(--g);font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .cat-q{max-width:760px}
 .cat-q details{border-bottom:1px solid var(--line-2)}
 .cat-q summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 0;font:700 16px/1.4 var(--sans);color:var(--ink);cursor:pointer;list-style:none}

@@ -7,8 +7,9 @@ import { publicProduct, shownProducts } from "./catalog.js";
 import { categoryContent, esc, homeFaq, productFacts } from "./content.js";
 import { db, isProd, PUBLIC_URL } from "./core.js";
 import { LEGAL, legalHtml } from "./legalText.js";
+import { LOGO_QTY } from "./packs.js";
 import { photoMap } from "./photos.js";
-import { BRAND, categorySeo, homeSeo, PAGES, RENAMED } from "./seo.js";
+import { BRAND, categorySeo, homeSeo, LOGO_PAGE, LOGO_SEO, logoPage, PAGES, photoPaths, RENAMED } from "./seo.js";
 import { get, publicSite } from "./settings.js";
 import { pickVariant, variantsOf } from "./variants.js";
 
@@ -27,7 +28,7 @@ const facts = () => cached("pages", async () => {
   const [prods, cats, colours, site, seo] = await Promise.all([shownProducts(), db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }), db.colour.findMany({ orderBy: { key: "asc" } }), publicSite(), get("seo")]);
   const names = Object.fromEntries(colours.map(c => [c.key, c.name]));
   const photos = await photoMap(prods.flatMap(p => p.images.map(i => i.url)));
-  return { names, site, seo, photos, prods: prods.map(p => ({ raw: p, variants: variantsOf(p, names), ...publicProduct(p, names), facts: productFacts(p) })), cats: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ ...c, seo: categorySeo(c, prods, names), ...categoryContent(c, prods, names) })) };
+  return { names, site, seo, photos, files: photoPaths(prods, names), logo: logoPage(prods), prods: prods.map(p => ({ raw: p, variants: variantsOf(p, names), ...publicProduct(p, names), facts: productFacts(p) })), cats: cats.filter(c => prods.some(p => p.categoryId === c.id)).map(c => ({ ...c, seo: categorySeo(c, prods, names), ...categoryContent(c, prods, names) })) };
 });
 
 const crumbs = list => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: list.map(([name, url], i) => ({ "@type": "ListItem", position: i + 1, name, item: abs(url) })) });
@@ -40,8 +41,8 @@ const offer = v => (v.total == null ? undefined : { "@type": "Offer", url: abs(v
 /* policy (legalText.js): no returns for a change of mind; damaged, wrong or missing items are replaced or refunded */
 const RETURNS = { "@type": "MerchantReturnPolicy", applicableCountry: "IN", returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted", merchantReturnLink: PUBLIC_URL + "/legal/refunds" };
 const startOf = p => p.variants.find(v => p.entry && (v.size || "One size") === p.entry.size) || p.variants[0];
-function productLd(p) {
-  const pics = l => [...new Set(l)].map(u => abs(u)), all = pics(p.raw.images.map(i => i.url)), v = startOf(p), about = { description: p.desc || p.short || undefined, brand: { "@type": "Brand", name: BRAND }, category: p.cat, material: p.material };
+function productLd(p, f) {
+  const pics = l => [...new Set(l)].map(u => abs(f.files[u] || u)), all = pics(p.raw.images.map(i => i.url)), v = startOf(p), about = { description: p.desc || p.short || undefined, brand: { "@type": "Brand", name: BRAND }, category: p.cat, material: p.material };
   if (p.variants.length < 2) return { "@context": "https://schema.org", "@type": "Product", name: p.name, ...about, image: all, sku: v?.sku || p.raw.sku || undefined, url: abs(`/products/${p.id}`), offers: v && offer(v) };
   const by = [["size", "size"], ["colour", "color"]].filter(([k]) => new Set(p.variants.map(x => x[k])).size > 1).map(x => "https://schema.org/" + x[1]);
   return { "@context": "https://schema.org", "@type": "ProductGroup", name: p.name, ...about, image: all, url: abs(`/products/${p.id}`), productGroupID: p.id, variesBy: by,
@@ -56,7 +57,7 @@ function orgLd(site) {
 
 /* a real photo with its description, in the same sizes the shop uses */
 function img(url, alt, f, sizes = "160px", eager = false) {
-  const m = f.photos[url], src = url.startsWith("/") || /^https?:/.test(url) ? url : `/assets/${url}.webp`, set = ext => [...m[3].map(w => `/img/${m[2]}-${w}.${ext} ${w}w`), `${src} ${m[0]}w`].join(", "), many = m?.[3].length;
+  const m = f.photos[url], src = f.files[url] || (url.startsWith("/") || /^https?:/.test(url) ? url : `/assets/${url}.webp`), set = ext => [...m[3].map(w => `/img/${m[2]}-${w}.${ext} ${w}w`), `${src} ${m[0]}w`].join(", "), many = m?.[3].length;
   const tag = `<img src="${esc(src)}"${many ? ` srcset="${esc(set("webp"))}" sizes="${sizes}"` : ""}${m ? ` width="${m[0]}" height="${m[1]}"` : ""} alt="${esc(alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
   return many && m[4] ? `<picture><source type="image/avif" srcset="${esc(set("avif"))}" sizes="${sizes}">${tag}</picture>` : tag;
 }
@@ -103,19 +104,22 @@ export async function pageFor(url, query = {}) {
   if (a === "product" && b && !c) return { go: `/products/${b}` };
   if (["products", "design"].includes(a) && b && !c) {
     const p = f.prods.find(x => x.id === b); if (!p) { const to = await movedTo(b, f); return to ? { go: `/${a}/${to}` } : none; }
+    if (url === LOGO_PAGE && f.logo) { const all = f.prods.filter(x => x.logo), k = f.cats.find(x => x.id === p.raw.categoryId), first = p.raw.images[0]?.url;
+      return { title: LOGO_SEO[0], desc: LOGO_SEO[1], image: f.files[first] || first, alt: p.alt[first], ld: [crumbs([["Home", "/"], [k.name, `/categories/${k.slug}`], ["Logo printing", url]])],
+        body: `<p><a href="/">Home</a> › <a href="/categories/${esc(k.slug)}">${esc(k.name)}</a></p><h1>Print your logo or name on cake bases</h1><p>Choose the base, add your logo or text, and see exactly where it prints. Printing is one colour, in a fixed place.</p><h2>Base</h2>${prodCards(all, f)}<p>Printing colour: black on gold bases, metallic gold on black bases, black or metallic gold on white bases.</p><h2>Your design</h2><p>Upload a logo as PNG, JPG, WebP, SVG, PDF or CorelDRAW (CDR), or add custom text. We remove the background, trim the edges and turn the logo into one print colour.</p><h2>Quantity</h2><p>${LOGO_QTY.toLocaleString("en-IN")} pieces per design.</p>` + nav(f) }; }
     if (a === "design") return p.logo ? { title: `Design Your Logo on the ${p.name} | ${BRAND}`, desc: `Add your bakery’s logo or text to the ${p.name} and see it before you order.`, body: `<h1>Design your logo: ${esc(p.name)}</h1>` + nav(f), noindex: true } : none;
     const k = f.cats.find(x => x.id === p.raw.categoryId);
-    return { title: p.seo.title, desc: p.seo.desc, body: productHtml(p, f, query) + nav(f), image: p.raw.images[0]?.url, alt: p.alt[p.raw.images[0]?.url], social: [p.raw.socialTitle, p.raw.socialDescription], type: "product", ld: [productLd(p), crumbs([["Home", "/"], [p.cat, `/categories/${k.slug}`], [p.name, url]])] };
+    return { title: p.seo.title, desc: p.seo.desc, body: productHtml(p, f, query) + nav(f), image: f.files[p.raw.images[0]?.url] || p.raw.images[0]?.url, alt: p.alt[p.raw.images[0]?.url], social: [p.raw.socialTitle, p.raw.socialDescription], type: "product", ld: [productLd(p, f), crumbs([["Home", "/"], [p.cat, `/categories/${k.slug}`], [p.name, url]])] };
   }
   if (a === "categories" && b && !c) {
     const k = f.cats.find(x => x.slug === b); if (!k) return f.cats.some(x => x.slug === b.toLowerCase()) ? { go: `/categories/${b.toLowerCase()}` } : none;
     const own = f.prods.filter(p => p.raw.categoryId === k.id);
-    return { title: k.seo[0], desc: k.seo[1], top: catTop(k, f), body: `<p><a href="/">Home</a> › ${esc(k.name)}</p>${prodCards(own, f)}${k.rows.length ? `<h2>Which one to choose</h2><table><thead><tr><th>Product</th><th>Best for</th><th>Good to know</th>${k.rows[0].sizes ? "<th>Sizes</th>" : ""}</tr></thead><tbody>${k.rows.map(r => `<tr><td><a href="/products/${esc(r.id)}">${esc(r.name)}</a></td><td>${esc(r.best)}</td><td>${esc(r.know)}</td>${r.sizes ? `<td>${esc(r.sizes)}</td>` : ""}</tr>`).join("")}</tbody></table>` : ""}${faqHtml(k.faq)}` + nav(f), image: own[0]?.raw.images[0]?.url, ld: [crumbs([["Home", "/"], [k.name, url]])] };
+    return { title: k.seo[0], desc: k.seo[1], top: catTop(k, f), body: `<p><a href="/">Home</a> › ${esc(k.name)}</p>${prodCards(own, f)}${k.rows.length ? `<h2>Which one to choose</h2><table><thead><tr><th>Product</th><th>Best for</th><th>Good to know</th>${k.rows[0].sizes ? "<th>Sizes</th>" : ""}</tr></thead><tbody>${k.rows.map(r => `<tr><td><a href="/products/${esc(r.id)}">${esc(r.name)}</a></td><td>${esc(r.best)}</td><td>${esc(r.know)}</td>${r.sizes ? `<td>${esc(r.sizes)}</td>` : ""}</tr>`).join("")}</tbody></table>` : ""}${f.logo && k.id === f.prods.find(p => p.id === "round-cake-base").raw.categoryId ? `<p><a href="${LOGO_PAGE}">Print your logo on a cake base</a></p>` : ""}${faqHtml(k.faq)}` + nav(f), image: f.files[own[0]?.raw.images[0]?.url] || own[0]?.raw.images[0]?.url, ld: [crumbs([["Home", "/"], [k.name, url]])] };
   }
   if (url === "/about") return page("<h1>Food-grade paper and board, made in Haryana.</h1><p>Papyron makes food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p><p>Our range covers five families. Cake bases and pastry bases carry cakes and slices to the counter and into the box. Drum boards hold heavy and tiered cakes. Kraft containers and white paper containers are for packing and delivering food.</p>", { ld: [orgLd(f.site)] });
   if (url === "/contact") { const s = f.site.business; return page(`<h1>Contact &amp; quotes</h1><p>${esc(s.legalName)}<br>${esc(s.address)}</p><p>${s.phone ? `<a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a> ` : ""}${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : ""}</p>`, { ld: [orgLd(f.site)] }); }
   /* the guides were taken off the site (owner, 1 Jan 2027); search engines and saved links still know their addresses */
-  if (a === "guides" && !c && (!b || Object.hasOwn(OLD_GUIDES, b))) { const to = OLD_GUIDES[b]; return { go: f.cats.some(k => k.slug === to) ? `/categories/${to}` : "/products" }; }
+  if (a === "guides" && !c && (!b || Object.hasOwn(OLD_GUIDES, b))) { const to = OLD_GUIDES[b]; if (b === "logo-printed-cake-bases" && f.logo) return { go: LOGO_PAGE }; return { go: f.cats.some(k => k.slug === to) ? `/categories/${to}` : "/products" }; }
   if (url === "/legal") return { go: "/legal/terms" };
   if (a === "legal" && Object.hasOwn(LEGAL, b) && !c) return page(`<h1>${esc(LEGAL[b])}</h1>${legalHtml(b, contact(f.site))}`);
   /* personal pages: the shop opens them; search engines are asked to leave them out */
@@ -161,11 +165,13 @@ export async function servePage(req, res, next) {
   if (p.private || p.noindex) res.set("X-Robots-Tag", p.private ? "noindex" : "noindex, follow");
   res.status(p.status || 200).type("html").set("Cache-Control", "no-cache").send(render(p, url, p.home ? await get("seo") : null));
 }
+/* when the texts in content.js and seo.js last changed for the reader: set it again after a real change, as search engines go by it */
+const TEXTS_CHANGED = new Date("2027-01-01T12:00:00+05:30");
 export async function sitemap(_req, res) {
   const xml = await cached("sitemap", async () => {
-    const f = await facts(), max = l => (l.length ? new Date(Math.max(...l.map(p => p.raw.updatedAt))) : null), all = max(f.prods);
-    const row = (u, at, img) => `<url><loc>${esc(abs(u))}</loc>${at ? `<lastmod>${new Date(at).toISOString()}</lastmod>` : ""}${(img || []).map(i => `<image:image><image:loc>${esc(abs(i))}</image:loc></image:image>`).join("")}</url>`;
-    const urls = [row("/", all), row("/products", all), ...f.cats.map(c => row(`/categories/${c.slug}`, max(f.prods.filter(p => p.raw.categoryId === c.id)))), ...f.prods.map(p => row(`/products/${p.id}`, p.raw.updatedAt, [...new Set(p.raw.images.map(i => i.url))])), ...Object.keys(PAGES).filter(u => u !== "/" && u !== "/products").map(u => row(u))];
+    const f = await facts(), max = l => (l.length ? new Date(Math.max(TEXTS_CHANGED, ...l.map(p => p.raw.updatedAt))) : null), all = max(f.prods);
+    const row = (u, at, img) => `<url><loc>${esc(abs(u))}</loc>${at ? `<lastmod>${new Date(at).toISOString()}</lastmod>` : ""}${(img || []).map(i => `<image:image><image:loc>${esc(abs(f.files[i] || i))}</image:loc></image:image>`).join("")}</url>`;
+    const urls = [row("/", all), row("/products", all), ...f.cats.map(c => row(`/categories/${c.slug}`, max(f.prods.filter(p => p.raw.categoryId === c.id)))), ...f.prods.map(p => row(`/products/${p.id}`, max([p]), [...new Set(p.raw.images.map(i => i.url))])), ...(f.logo ? [row(LOGO_PAGE, TEXTS_CHANGED)] : []), ...Object.keys(PAGES).filter(u => u !== "/" && u !== "/products").map(u => row(u))];
     return { at: new Date(), count: urls.length, xml: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join("\n")}\n</urlset>\n` };
   });
   if (res) res.type("application/xml").set("Cache-Control", "no-cache").send(xml.xml);

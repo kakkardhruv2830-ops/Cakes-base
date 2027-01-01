@@ -189,7 +189,7 @@ export function Footer() {
             <li><a href="/categories/drum-boards">Drum Boards</a></li><li><a href="/categories/paper-containers">Paper Containers</a></li></ul></nav>
           <nav aria-label="Company"><h4>Company</h4><ul>
             <li><a href="/about">About Us</a></li><li><a href="/contact">Contact Us</a></li>
-            <li><a href="/design/round-cake-base">Logo designer</a></li>
+            <li><a href="/design/round-cake-base">Cake base logo printing</a></li>
             <li><a href="/cart">Cart</a></li></ul></nav>
           <nav className="fp" aria-label="Policies"><h4>Policies</h4><ul>
             <li><a href="/legal/terms">Terms &amp; Conditions</a></li><li><a href="/legal/privacy">Privacy Policy</a></li>

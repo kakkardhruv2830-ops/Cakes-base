@@ -16,6 +16,7 @@ function CategoryInfo({ x }) {
     {x.rows.length > 0 && <><h2>Which one to choose</h2>
       <table className="cat-t"><thead><tr><th>Product</th><th>Best for</th><th>Good to know</th>{x.rows[0].sizes && <th>Sizes</th>}</tr></thead>
         <tbody>{x.rows.map(r => <tr key={r.id}><td><a href={`/products/${r.id}`}>{r.name}</a></td><td data-l="Best for">{r.best}</td>{r.know ? <td data-l="Good to know">{r.know}</td> : <td />}{r.sizes && <td data-l="Sizes">{r.sizes}</td>}</tr>)}</tbody></table></>}
+    {x.print && <p className="cat-l"><a href={x.print}>Print your logo on a cake base</a></p>}
     {x.faq.length > 0 && <><h2>Questions and answers</h2><div className="cat-q">{x.faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></>}
   </div>;
 }

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { categoryContent, esc, homeFaq, productDesc, productFacts } from "../src/content.js";
-import { categorySeo, PAGES, seoDescription, seoTitle } from "../src/seo.js";
+import { categorySeo, PAGES, photoAlt, photoPath, seoDescription, seoTitle } from "../src/seo.js";
 import { skip, startSite } from "./helpers/site.js";
 
 const names = { gold: "Gold", white: "White", silver: "Silver" };
@@ -14,8 +14,9 @@ const white = P({ slug: "white-paper-container", name: "White Paper Container", 
 
 test("a title without colours says the sizes, centimetres with inches, as people search for them", () => {
   assert.equal(seoTitle(drum, names), "Cake Drum Board – 20 to 40 cm (8 to 16 inch) | PAPYRON");
-  assert.equal(seoTitle(white, names), "White Paper Container – 250 to 750 ml | PAPYRON");
-  assert.equal(seoTitle(round, names), "Round Cake Base – Gold, White | PAPYRON", "a title that works stays as it is");
+  assert.equal(seoTitle(white, names), "White Paper Container with Lid – 250 to 750 ml | PAPYRON");
+  assert.equal(seoTitle(round, names), "Round Cake Base & Cake Board – Gold, White | PAPYRON", "people search for both names");
+  assert.equal(seoTitle({ ...round, name: "Round Base" }, names), "Round Base – Gold, White | PAPYRON", "a renamed product keeps its own name"); assert.equal(seoTitle({ ...round, seoTitle: "Mine" }, names), "Mine");
   assert.match(seoDescription(drum, names, 5), /Sizes 20 cm – 40 cm \(about 8 to 16 inch\)/);
 });
 test("a product page has one table of facts that are not on the page already", () => {
@@ -57,4 +58,25 @@ it("the server's product page and the shop's data hold the same facts; the quest
   const cat = (await site.get("/api/catalog")).json();
   for (const p of cat.products) { const h = (await site.get("/products/" + p.id)).text; assert.equal(p.faq, undefined); assert.ok(!h.includes("Questions and answers"), p.id); assert.ok(p.facts.length >= 2, p.id); for (const [k, v] of p.facts) assert.ok(h.includes(`<th>${k}</th><td>${esc(v)}</td>`), p.id + k); assert.ok(!/Pieces per pack|Sizes and packs|href="\/guides\//.test(h), p.id); assert.ok(!/undefined|NaN/.test(h.slice(h.indexOf('class="ssr"')).replace(/<script[\s\S]*?<\/script>/g, "")), p.id); }
   assert.ok(cat.products.length); const home = (await site.get("/")).text; assert.ok(home.includes("<h2>FAQ</h2>")); assert.ok(cat.homeFaq.length >= 3 && cat.homeFaq.length <= 4); for (const [q, a] of cat.homeFaq) assert.ok(home.includes(`<h3>${esc(q)}</h3><p>${esc(a)}</p>`), q);
+});
+test("a picture's address says what it shows", () => {
+  assert.equal(photoPath("hw-round-gold", "Round Cake Base in gold"), "/photo/hw-round-gold/round-cake-base-in-gold.webp"); assert.equal(photoPath("hw-e", "Éclair base: 6″"), "/photo/hw-e/eclair-base-6.webp");
+  for (const u of ["https://x.y/a.webp", "a/b", "/uploads/gold-base-1a2b3c4d.webp"]) assert.equal(photoPath(u, "X"), undefined, u + ": an uploaded photo already has a name that says what it is"); assert.equal(photoPath("hw-a", "केक"), undefined, "no words left: the plain address");
+});
+it("pictures are found under their descriptive address, in the page, the sitemap and the structured data", async () => {
+  const cat = (await site.get("/api/catalog")).json(), [raw, at] = Object.entries(cat.files).find(([u]) => !u.startsWith("/")), p = cat.products.find(x => x.alt[raw]), h = (await site.get("/products/" + p.id)).text, r = await site.get(at);
+  assert.equal(r.status, 200); assert.match(r.headers["content-type"], /image\/webp/); assert.deepEqual(r.buf, (await site.get(`/assets/${raw}.webp`)).buf, "the same picture; the old address still works");
+  assert.ok(h.includes(`src="${at}"`)); assert.ok((await site.get("/sitemap.xml")).text.includes(at)); assert.ok(h.slice(h.indexOf("ld+json")).includes(at));
+  for (const u of ["/photo/none/x.webp", "/photo/../x.webp", "/photo/hw-round-gold/x.png", "/photo/%2e%2e/x.webp"]) assert.equal((await site.get(u)).status, 404, u);
+});
+it("the logo printing page can be found in search, once; it takes over from the old guide", async () => {
+  const u = "/design/round-cake-base", r = await site.get(u), cat = (await site.get("/api/catalog")).json(); if (!cat.products.some(p => p.id === "round-cake-base" && p.logo)) return assert.equal(r.status, 404);
+  assert.equal(r.status, 200); assert.match(r.text, /<title>Cake Base Logo Printing/); assert.ok(r.text.includes(`<h1>Print your logo or name on cake bases</h1>`)); assert.ok(!/follow/.test(r.headers["x-robots-tag"]), "the page itself may be found (pages.test.js checks it as live)"); assert.match(r.text, /rel="canonical" href="[^"]*\/design\/round-cake-base"/);
+  assert.ok((await site.get("/sitemap.xml")).text.includes(u + "<")); assert.ok(cat.pages[u]); assert.match((await site.get("/design/square-cake-base")).headers["x-robots-tag"], /noindex, follow/, "the same tool for another shape");
+  const g = await site.get("/guides/logo-printed-cake-bases"); assert.equal(g.status, 301); assert.ok(g.headers.location.endsWith(u)); assert.ok((await site.get("/categories/cake-bases")).text.includes(`href="${u}"`));
+});
+test("a picture that is only numbered says what it shows; a text by the owner wins", () => {
+  const p = { name: "Round Pastry Base" }, at = x => photoAlt(p, { url: "hw-pround-gold-photo-1", ...x }, names);
+  assert.equal(at({ caption: "Gold round pastry base, photo 1" }), "Gold round pastry base with a tab to lift it"); assert.equal(at({ alt: "My own words" }), "My own words"); assert.equal(at({ caption: "Gold round pastry base on a table" }), "Gold round pastry base on a table");
+  assert.equal(photoAlt({ name: "Kraft Paper Container" }, { url: "hw-kraft-closed" }, names), "Kraft paper bowl with its transparent lid on"); assert.equal(at({ url: "/uploads/new.webp", caption: "Gold round pastry base, photo 1" }), "Gold round pastry base, photo 1");
 });

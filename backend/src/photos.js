@@ -20,6 +20,8 @@ sharp.concurrency(1); sharp.cache({ memory: 40, files: 0, items: 50 });      // 
 
 /* a photo reference → its file: "/uploads/x.webp" or a bare catalogue name */
 const fileOf = url => url.startsWith("/uploads/") ? path.join(DATA_DIR, "uploads", path.basename(url)) : /^[\w-]+(\/[\w-]+)*$/.test(url) ? ASSETS.map(d => path.join(d, url + ".webp")).find(existsSync) : undefined;
+/* /photo/<picture>/<what it shows>.webp (seo.js, photoPath) → the picture */
+export const photoFile = (req, res) => { const f = fileOf(req.params[0]); return f && existsSync(f) ? res.set("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800").sendFile(f) : res.status(404).type("txt").send("Not found"); };
 const copies = r => r.widths.split(",").filter(Boolean).flatMap(w => [`${r.hash}-${w}.webp`, ...(r.avif ? [`${r.hash}-${w}.avif`] : [])]);
 const put = (name, buf) => { const t = path.join(IMG, `${name}.${process.pid}.tmp`); writeFileSync(t, buf); renameSync(t, path.join(IMG, name)); };
 const drop = f => { try { unlinkSync(f); } catch { /* gone */ } };

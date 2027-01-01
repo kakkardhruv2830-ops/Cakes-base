@@ -1,7 +1,7 @@
 # Product searches on Google: research, changes and 90-day plan (1 January 2027)
 
 Goal: first three results for product searches across India. Nobody can promise a position. This report says where the shop stands, what
-was improved and what has to happen next. **The changes in part 4 are tested but not live yet.**
+was improved and what has to happen next. **The changes in part 4 are live since 1 January 2027 (version 6343844).**
 
 **Guides removed:** on 1 January 2027 the owner decided to take all guide pages off the site. Two of them were on Google's first page (below). Those two
 places will probably be lost when Google reads the site again. The old addresses forward to the matching category.
@@ -74,7 +74,7 @@ Competitors' backlinks were not measured: that needs a paid tool, which was not 
 One page per topic, so our own pages do not compete with each other. Question searches (sizes, board or drum) are now answered only by the short
 questions on the category and product pages, so a first-page place for them is less likely.
 
-## 4. Changes made (tested, not live)
+## 4. Changes made (live since 1 January 2027)
 
 - **Cake Bases and Pastry Bases:** "Wholesale" in the search title. All four categories: a search description with real sizes, colours and packs, which follows the price list by itself.
 - **Drum Boards:** search title now "Cake Drum Boards & Cake Drums – Wholesale". Sizes also in inches (30 cm is about 12 inch), in the title and the category, because people search in inches.
@@ -92,17 +92,27 @@ Taken out at the owner's wish: the guides, and a "Sizes and packs" table on prod
 
 Checked and left as it was: picture descriptions, file names, picture sitemap, structured data, one main address per page, links between pages, Merchant Center (off).
 
+### Second round, 1 January 2027
+
+- **Logo printing:** the logo designer for the round base (`/design/round-cake-base`) was hidden from search. It is now the one page for "cake base logo printing", with its own title, description and place in the sitemap. The other two shapes stay hidden: it is the same tool. The old logo guide address leads here, and Cake Bases links to it.
+- **Search titles:** round and square bases also say "Cake Board"; containers say "Kraft Paper Bowl & Container" and "White Paper Container with Lid"; Contact says "Bulk Orders". Only the search title changes, not the product name. A title typed in the admin wins.
+- **Pictures:** all 60 catalogue pictures have an address that says what they show, such as `/photo/hw-round-gold-foil/round-cake-base-in-gold.webp`, in the page, the sitemap and the structured data. The old addresses still work. Seven pictures that only had a number or the product's name now have a true description.
+- **Sitemap:** 23 pages (22 and the logo page), with the date of the last text change.
+- Not changed: home title and description, product pages' layout, prices, pincode popup, checkout, sign-in, admin. No guides, no questions on product pages.
+
+Pages read for this round: The Baking Tools, Baki Packi, JSH Industries, Gujarat Packaging (GlobalLinker), Tashi Collection (IndiaMART), Bakeyy, Schmancy. They state thickness (12 mm drums), lid diameter, coating and pack size. Ours can't until the owner gives these facts (part 8).
+
 ## 5. Content plan
 
 No articles: the owner does not want guide pages. The questions from the brief are answered in a few lines on the pages that sell the product.
 
 | Question | Where it is answered |
 |---|---|
-| Right size | Round Cake Base, White Paper Container |
-| Round or square | Square Cake Base |
-| Board or drum | Drum Boards, Cake Drum Board |
+| Right size | Home page FAQ, Cake Bases, Paper Containers |
+| Round or square | Cake Bases (table) |
+| Board or drum | Home page FAQ, Drum Boards |
 | Thickness, material, logo, wholesale | Cake Bases |
-| Salads, curries, sides | both containers |
+| Salads, curries, sides | Paper Containers, and the Details table of both containers |
 
 Next: better product facts and real photos from the owner (part 8). These help more than more text.
 
@@ -149,7 +159,7 @@ Every month, from Search Console: searches with and without "papyron", times sho
 
 | Search | What the leading pages have | What PAPYRON needs |
 |---|---|---|
-| cake board size guide india | SS Packaging: 2,220 words, size table, 3 mm against 5 mm, questions. Bakeyy: 4,948 words, charts by cake weight (500 g, 1 kg, 2 kg) | Guide removed by the owner. The short size answer on the Round Cake Base page remains; a first-page place is unlikely |
+| cake board size guide india | SS Packaging: 2,220 words, size table, 3 mm against 5 mm, questions. Bakeyy: 4,948 words, charts by cake weight (500 g, 1 kg, 2 kg) | Guide removed by the owner. The short size answers on the home and Cake Bases pages remain; a first-page place is unlikely |
 | cake base with logo printing | Schmancy, Rama Packaging and Kriptee are printing shops. Their ranking pages were not read | Guide removed by the owner. The Cake Bases page answers the logo question; photos of real printed orders would help it |
 | cake base manufacturer sonipat | Justdial and TradeIndia are directories | Google Business Profile, factory photos, the same address everywhere |
 | cake base / cake boards | Large shops with many products and many years online | Links from other sites, thickness, more photos |
@@ -185,6 +195,6 @@ Google lists a product search there only after it has shown the shop for it, so 
 
 ## 12. Who does what
 
-| Done, waiting to go live | Ongoing | Owner |
+| Done | Ongoing | Owner |
 |---|---|---|
-| Search titles and descriptions, sizes in inches, answers on category and product pages, guides removed, old addresses forwarded | Weekly numbers, better pages for searches at places 4–20, sending the drafts above | Product facts, factory photos, photos of printed orders, Business Profile, links from own profiles |
+| Search titles and descriptions, sizes in inches, answers on the home and category pages, guides removed, old addresses forwarded | Weekly numbers, better pages for searches at places 4–20, sending the drafts above | Product facts, factory photos, photos of printed orders, Business Profile, links from own profiles |
