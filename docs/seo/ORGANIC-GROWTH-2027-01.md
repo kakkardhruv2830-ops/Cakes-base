@@ -1,7 +1,7 @@
 # Product searches on Google: research, changes and 90-day plan (1 January 2027)
 
 Goal: first three results for product searches across India. Nobody can promise a position. This report says where the shop stands, what
-was improved and what has to happen next. **The changes in part 4 are live since 1 January 2027 (version 6343844).**
+was improved and what has to happen next. **The changes in part 4 are live since 1 January 2027 (version 4a467d3).**
 
 **Guides removed:** on 1 January 2027 the owner decided to take all guide pages off the site. Two of them were on Google's first page (below). Those two
 places will probably be lost when Google reads the site again. The old addresses forward to the matching category.
@@ -98,6 +98,8 @@ Checked and left as it was: picture descriptions, file names, picture sitemap, s
 - **Search titles:** round and square bases also say "Cake Board"; containers say "Kraft Paper Bowl & Container" and "White Paper Container with Lid"; Contact says "Bulk Orders". Only the search title changes, not the product name. A title typed in the admin wins.
 - **Pictures:** all 60 catalogue pictures have an address that says what they show, such as `/photo/hw-round-gold-foil/round-cake-base-in-gold.webp`, in the page, the sitemap and the structured data. The old addresses still work. Seven pictures that only had a number or the product's name now have a true description.
 - **Sitemap:** 23 pages (22 and the logo page), with the date of the last text change.
+- **Live check:** 23 pages and 60 pictures answer correctly; popup, price, cart and the way to sign-in before checkout work. OTP sign-in and payment were not tried.
+- **Google, same day:** indexing requested once each for Home, Cake Bases, Pastry Bases (first round), the logo page, Drum Boards and Paper Containers (second round). The four categories and Home were already on Google; the logo page was unknown to it. Do not request again unless a page changes.
 - Not changed: home title and description, product pages' layout, prices, pincode popup, checkout, sign-in, admin. No guides, no questions on product pages.
 
 Pages read for this round: The Baking Tools, Baki Packi, JSH Industries, Gujarat Packaging (GlobalLinker), Tashi Collection (IndiaMART), Bakeyy, Schmancy. They state thickness (12 mm drums), lid diameter, coating and pack size. Ours can't until the owner gives these facts (part 8).
@@ -172,7 +174,7 @@ Every month, from Search Console: searches with and without "papyron", times sho
 Check the name and address on each website before sending. Offer only what you really want to give.
 
 **APCA India, Gurgaon** (apcaindia.com) – pastry diploma school
-> Hello, we make MDF cake bases, pastry bases and drum boards in Rai, Sonipat. We would like to give your diploma class a free set of bases to practise on. If they are useful, would you name PAPYRON on your website as a packaging supplier, with a link to papyron.co.in?
+> Hello, we make MDF cake bases, pastry bases and drum boards in Rai, Sonipat. We would like to send your diploma class some bases to practise on, with nothing asked in return. If you keep a list of packaging suppliers for students, may we be considered for it?
 
 **Truffle Nation, Delhi** (trufflenation.com) – its blog covers starting a home bakery
 > Hello, your blog helps people start a home bakery. Choosing the right board for a cake is one of the first questions they meet. We can send you a short size table and real photos of our boards, free to use in your article, with a link to papyron.co.in as the source.

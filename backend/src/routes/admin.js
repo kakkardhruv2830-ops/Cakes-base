@@ -95,6 +95,8 @@ const emailOpt = z.string().trim().toLowerCase().max(120).refine(v => !v || /^[^
 const GSTIN = v => !v || /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v);
 /* the code from Search Console or Bing: alone, or inside the whole tag they show */
 const code = z.string().trim().max(400).transform(v => v.match(/content=["']([^"']*)["']/)?.[1] ?? v).refine(v => /^[\w-]{0,120}$/.test(v), "Paste only the verification code or the whole tag.").default("");
+/* the measurement ID of Google Analytics: alone, or inside the whole code Google shows */
+const gaId = z.string().trim().max(2000).transform(v => v.match(/\bG-[A-Z0-9]{6,14}\b/)?.[0] ?? v).refine(v => !v || /^G-[A-Z0-9]{6,14}$/.test(v), "The measurement ID looks like G-XXXXXXXXXX.").default("");
 const SCHEMAS = {
   business: z.object({ legalName: z.string().trim().min(2, "Please enter the business name.").max(120), brand: z.string().trim().max(120).default(""), address: z.string().trim().max(400).default(""),
     phone, email: emailOpt, whatsapp: phone, supportEmail: emailOpt, supportPhone: phone, supportHours: z.string().trim().max(120).default(""),
@@ -105,7 +107,7 @@ const SCHEMAS = {
   shipping: z.object({ mode: z.enum(["ZONE", "FIXED", "FREE", "FREE_ABOVE", "MANUAL"]), fixed: z.coerce.number().min(0).max(1e6).default(0), freeAbove: z.coerce.number().min(0).max(1e8).default(0),
     manualAbove: z.coerce.number().min(0).max(1e8).default(0), locations: z.array(z.string().trim().min(2).max(60)).max(40).default([]), ncrCities: z.array(z.string().trim().min(2).max(60)).max(60).optional(),
     couriers: z.array(z.object({ name: z.string().trim().min(1).max(60), trackingUrl: url })).max(20).default([]), estimate: z.string().trim().max(200).default(""), note: z.string().trim().max(500).default("") }),
-  seo: z.object({ homeTitle: z.string().trim().max(70, "Home page title: up to 70 characters.").default(""), homeDescription: z.string().trim().max(170, "Home page description: up to 170 characters.").default(""), google: code, bing: code, feed: z.boolean().default(false), indexNow: z.boolean().default(true) }),
+  seo: z.object({ homeTitle: z.string().trim().max(70, "Home page title: up to 70 characters.").default(""), homeDescription: z.string().trim().max(170, "Home page description: up to 170 characters.").default(""), google: code, bing: code, ga: gaId, feed: z.boolean().default(false), indexNow: z.boolean().default(true) }),
   invoice: z.object({ legalName: z.string().trim().max(120).default(""), address: z.string().trim().max(400).default(""), gstin: z.string().trim().toUpperCase().refine(GSTIN, "That GSTIN doesn't look right.").default(""),
     prefix: z.string().trim().regex(/^([A-Z0-9-]{1,12})?$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default(""), terms: z.string().trim().max(1500).default(""),
     bankDetails: z.string().trim().max(800).default(""), footer: z.string().trim().max(200).default("") }),

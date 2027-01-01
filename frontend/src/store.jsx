@@ -6,6 +6,7 @@ import { LEGAL } from "./legal.js";
 /* the new shop animations (fly to cart, checkmarks) respect the device's reduced-motion setting */
 export const REDUCE_UI = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 import { api } from "./api.js";
+import { count, itemOf } from "./analytics.js";
 import { flyToCart } from "./components/fly.js";
 
 /* Shared state: cart, saved list, signed-in customer, toast, confirm dialog, cart drawer, menu,
@@ -125,6 +126,7 @@ export function StoreProvider({ children }) {
     } catch (e) { toast(e.message, e.status === 0 ? "Network error" : "Not added", "err"); return false; }
     setCart(c0 => { const j = c0.findIndex(c => k(c) === k(line)); if (j < 0) return [...c0, line]; const n = [...c0]; n[j] = line; return n; });
     toast(`${it.packs.toLocaleString("en-IN")} ${unitOf(p, it.packs)} · ${p.name} · ${sizeDot(it.size)}${COLOURS[it.colour]?.n || it.colour}${it.custom ? " · custom printed" : ""}`, "Added to cart");
+    count("add_to_cart", { items: [itemOf(p, { size: it.size, colour: COLOURS[it.colour]?.n || it.colour, qty: it.packs })] });
     flyToCart(from, document.querySelector(".cart-btn") || bumpRef.current, REDUCE_UI());
     return true;
   }, [toast]);

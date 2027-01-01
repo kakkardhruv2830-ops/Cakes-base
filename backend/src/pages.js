@@ -46,7 +46,7 @@ function productLd(p, f) {
   if (p.variants.length < 2) return { "@context": "https://schema.org", "@type": "Product", name: p.name, ...about, image: all, sku: v?.sku || p.raw.sku || undefined, url: abs(`/products/${p.id}`), offers: v && offer(v) };
   const by = [["size", "size"], ["colour", "color"]].filter(([k]) => new Set(p.variants.map(x => x[k])).size > 1).map(x => "https://schema.org/" + x[1]);
   return { "@context": "https://schema.org", "@type": "ProductGroup", name: p.name, ...about, image: all, url: abs(`/products/${p.id}`), productGroupID: p.id, variesBy: by,
-    hasVariant: p.variants.map(x => ({ "@type": "Product", name: [p.name, x.size, x.colourName].filter(Boolean).join(" "), image: x.images.length ? pics(x.images) : undefined, sku: x.sku || undefined, size: x.size || undefined, color: x.colourName || undefined, offers: offer(x) })) };
+    hasVariant: p.variants.map(x => ({ "@type": "Product", name: [p.name, x.size, x.colourName].filter(Boolean).join(" "), description: about.description, image: x.images.length ? pics(x.images) : undefined, sku: x.sku || undefined, size: x.size || undefined, color: x.colourName || undefined, offers: offer(x) })) };
 }
 const FULL_NAME = `${BRAND} Bakery & Food Packaging Solutions`;
 function orgLd(site) {
@@ -65,7 +65,7 @@ const links = l => `<ul>${l.map(([u, t]) => `<li><a href="${esc(u)}">${esc(t)}</
 /* products with their photo */
 const prodCards = (l, f) => `<ul class="ssr-c">${l.map(p => { const i = p.raw.images[0]; return `<li>${i ? `<a href="/products/${esc(p.id)}">${img(i.url, p.alt[i.url] || p.name, f)}</a>` : ""}<div><a href="/products/${esc(p.id)}">${esc(p.name)}</a><br>${esc(p.short)}</div></li>`; }).join("")}</ul>`;
 const faqHtml = (l, title = "Questions and answers") => (l.length ? `<h2>${title}</h2>${l.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}` : "");
-const contact = s => { const b = s.business, phone = b.phone || "+91 98118 64847", mail = b.email || "info@papyron.co.in"; return { tel: `<a href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>`, mail: `<a href="mailto:${esc(mail)}">${esc(mail)}</a>`, address: esc(b.address) }; };
+const contact = s => { const b = s.business, phone = b.phone || "+91 98118 64847", mail = b.email || "info@papyron.co.in"; return { tel: `<a href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>`, mail: `<a href="mailto:${esc(mail)}">${esc(mail)}</a>`, ga: !!s.ga, address: esc(b.address) }; };
 /* the text of a policy page, for the shop */
 export async function contentHtml(kind, id) {
   const f = await facts();
@@ -116,7 +116,7 @@ export async function pageFor(url, query = {}) {
     const own = f.prods.filter(p => p.raw.categoryId === k.id);
     return { title: k.seo[0], desc: k.seo[1], top: catTop(k, f), body: `<p><a href="/">Home</a> › ${esc(k.name)}</p>${prodCards(own, f)}${k.rows.length ? `<h2>Which one to choose</h2><table><thead><tr><th>Product</th><th>Best for</th><th>Good to know</th>${k.rows[0].sizes ? "<th>Sizes</th>" : ""}</tr></thead><tbody>${k.rows.map(r => `<tr><td><a href="/products/${esc(r.id)}">${esc(r.name)}</a></td><td>${esc(r.best)}</td><td>${esc(r.know)}</td>${r.sizes ? `<td>${esc(r.sizes)}</td>` : ""}</tr>`).join("")}</tbody></table>` : ""}${f.logo && k.id === f.prods.find(p => p.id === "round-cake-base").raw.categoryId ? `<p><a href="${LOGO_PAGE}">Print your logo on a cake base</a></p>` : ""}${faqHtml(k.faq)}` + nav(f), image: f.files[own[0]?.raw.images[0]?.url] || own[0]?.raw.images[0]?.url, ld: [crumbs([["Home", "/"], [k.name, url]])] };
   }
-  if (url === "/about") return page("<h1>Food-grade paper and board, made in Haryana.</h1><p>Papyron makes food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p><p>Our range covers five families. Cake bases and pastry bases carry cakes and slices to the counter and into the box. Drum boards hold heavy and tiered cakes. Kraft containers and white paper containers are for packing and delivering food.</p>", { ld: [orgLd(f.site)] });
+  if (url === "/about") return page("<h1>Food-grade paper and board, made in Haryana.</h1><p>Papyron is a manufacturer of food-grade paper and board products for bakeries and food businesses. We work from the HSIDC Industrial Estate Food Park in Rai, Sonipat, Haryana.</p><p>Our range covers five families. Cake bases and pastry bases carry cakes and slices to the counter and into the box. Drum boards hold heavy and tiered cakes. Kraft containers and white paper containers are for packing and delivering food.</p>", { ld: [orgLd(f.site)] });
   if (url === "/contact") { const s = f.site.business; return page(`<h1>Contact &amp; quotes</h1><p>${esc(s.legalName)}<br>${esc(s.address)}</p><p>${s.phone ? `<a href="tel:${esc(s.phone.replace(/[^\d+]/g, ""))}">${esc(s.phone)}</a> ` : ""}${s.email ? `<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>` : ""}</p>`, { ld: [orgLd(f.site)] }); }
   /* the guides were taken off the site (owner, 1 Jan 2027); search engines and saved links still know their addresses */
   if (a === "guides" && !c && (!b || Object.hasOwn(OLD_GUIDES, b))) { const to = OLD_GUIDES[b]; if (b === "logo-printed-cake-bases" && f.logo) return { go: LOGO_PAGE }; return { go: f.cats.some(k => k.slug === to) ? `/categories/${to}` : "/products" }; }
@@ -166,7 +166,7 @@ export async function servePage(req, res, next) {
   res.status(p.status || 200).type("html").set("Cache-Control", "no-cache").send(render(p, url, p.home ? await get("seo") : null));
 }
 /* when the texts in content.js and seo.js last changed for the reader: set it again after a real change, as search engines go by it */
-const TEXTS_CHANGED = new Date("2027-01-01T12:00:00+05:30");
+const TEXTS_CHANGED = new Date("2027-01-01T16:15:00+05:30");
 export async function sitemap(_req, res) {
   const xml = await cached("sitemap", async () => {
     const f = await facts(), max = l => (l.length ? new Date(Math.max(TEXTS_CHANGED, ...l.map(p => p.raw.updatedAt))) : null), all = max(f.prods);

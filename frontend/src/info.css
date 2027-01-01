@@ -34,3 +34,11 @@
 @media (min-width:1024px){
   .home-q{grid-template-columns:1fr 1.6fr;gap:64px;align-items:start}
 }
+/* the question about counting visits (analytics.js) */
+.ga-ask{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:95;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 18px 40px -18px rgba(19,48,42,.4);font-size:13.5px;line-height:1.45}
+.ga-ask p{flex:1 1 240px;margin:0}.ga-ask p a{color:var(--g);text-decoration:underline;text-underline-offset:3px}
+.ga-ask div{display:flex;gap:8px;flex:1 0 auto}.ga-ask .btn{flex:1;min-height:44px}
+.has-buybar .ga-ask{bottom:calc(84px + env(safe-area-inset-bottom))}
+.ga-again{min-height:44px;padding:0;background:none;border:0;color:var(--g);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (min-width:768px){.ga-ask{left:auto;right:24px;bottom:24px;max-width:440px}}
+@media (min-width:1024px){.has-buybar .ga-ask{bottom:24px}}

@@ -637,7 +637,7 @@ function Health() {
 
 /* ---------- Search & Google: the owner's own texts and codes, and what the shop knows about itself ---------- */
 function SearchGoogle({ s }) {
-  const { can } = useAdmin(), form = useForm({ homeTitle: "", homeDescription: "", google: "", bing: "", feed: false, indexNow: true, ...s.seo }), { f, inp, set, dirty, reset, commit } = form;
+  const { can } = useAdmin(), form = useForm({ homeTitle: "", homeDescription: "", google: "", bing: "", ga: "", feed: false, indexNow: true, ...s.seo }), { f, inp, set, dirty, reset, commit } = form;
   const { save, busy, err, ro } = useSaver("seo", form), [d, reload, bad] = useLoad("search-status"), row = (t, v) => <><dt>{t}</dt><dd>{v}</dd></>;
   const some = (n, none = "None") => (n ? <Pill c="amber" dot>{n}</Pill> : <Pill c="green" dot>{none}</Pill>), link = i => (can("products:read") ? <a className="ad-link" href={`${ROOT}admin/inventory/products/${i.id}#seo`}>{i.name}</a> : i.name);
   return <div className="ad-sgrid">
@@ -655,6 +655,7 @@ function SearchGoogle({ s }) {
       <fieldset disabled={ro} style={{ border: 0, padding: 0, margin: 0 }}>
         <Field label="Google Search Console code" hint="Search Console → HTML tag. Paste the whole tag or only the code."><input {...inp("google")} maxLength={400} autoComplete="off" /></Field>
         <Field label="Bing Webmaster code" hint="Optional. Bing Webmaster Tools → HTML meta tag."><input {...inp("bing")} maxLength={400} autoComplete="off" /></Field>
+        <Field label="Google Analytics ID" hint="Optional. Starts with G-. Visitors are asked first; no customer details are sent. Empty = off."><input {...inp("ga")} maxLength={2000} autoComplete="off" placeholder="G-XXXXXXXXXX" /></Field>
         <label className="ad-check"><Toggle on={f.indexNow} onChange={v => set("indexNow", v)} label="Tell Bing about changes" /> Tell Bing about changed pages (IndexNow)</label>
         <label className="ad-check"><Toggle on={f.feed} onChange={v => set("feed", v)} label="Product list for Google" /> Product list for Google Merchant Center</label>
         <p className="ad-muted" style={{ fontSize: 13.5, margin: "8px 0 0" }}>Switch it on only once the Merchant Center account is ready. It lists prices without delivery and gives Google the delivery cost separately.</p>

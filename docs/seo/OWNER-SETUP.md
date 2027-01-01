@@ -38,3 +38,7 @@ The list makes itself: one entry per size and colour at the price of its smalles
 - Thickness of the cake bases, if it should be shown.
 - Certificates (for example food contact), only with the document.
 - Social media links (Admin → Settings → General).
+
+## 5. Google Analytics and Bing
+
+See parts 4 and 5 of `NEXT-PHASE-2027-01.md`. Switch "Enhanced measurement" off when making the web stream.

@@ -32,12 +32,14 @@ app.set("trust proxy", trustProxy());
 app.disable("x-powered-by");
 /* Content security policy. CSP_MODE=enforce blocks what is not listed; anything else only reports it (default), so a missed address can't break
    the shop. Reports arrive at /api/csp-report and show in the server log. Cashfree's script and payment pages are the only outside addresses. */
+/* Google Analytics is loaded by the shop only with the visitor's consent (frontend/src/analytics.js) */
+const GA = ["https://www.googletagmanager.com", "https://*.google-analytics.com", "https://*.analytics.google.com"];
 const CASHFREE = ["https://sdk.cashfree.com", "https://*.cashfree.com"];
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "same-site" },
   contentSecurityPolicy: { reportOnly: process.env.CSP_MODE !== "enforce", useDefaults: false, directives: {
-    defaultSrc: ["'self'"], scriptSrc: ["'self'", ...CASHFREE], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", "data:", "blob:", "https:"], fontSrc: ["'self'", "data:"],
-    mediaSrc: ["'self'", "blob:"], connectSrc: ["'self'", ...CASHFREE], frameSrc: CASHFREE, objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'", ...CASHFREE],
+    defaultSrc: ["'self'"], scriptSrc: ["'self'", ...CASHFREE, GA[0]], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", "data:", "blob:", "https:"], fontSrc: ["'self'", "data:"],
+    mediaSrc: ["'self'", "blob:"], connectSrc: ["'self'", ...CASHFREE, ...GA], frameSrc: CASHFREE, objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'", ...CASHFREE],
     frameAncestors: ["'self'"], reportUri: ["/api/csp-report"] } },
 }));
 /* one address for the shop: www.… moves to the real one (the other way round when PUBLIC_URL itself has www) */

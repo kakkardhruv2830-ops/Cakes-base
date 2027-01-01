@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { byId } from "./data.js";
+import { byId, SITE } from "./data.js";
+import { count, itemOf, trackPage } from "./analytics.js";
 import { BackBar, BuyBar, Dialog, Footer, Header, Menu, Toast } from "./components/Chrome.jsx";
 import { AddressManager } from "./components/Address.jsx";
 import { PinGate } from "./components/PinGate.jsx";
@@ -39,6 +40,7 @@ export default function App() {
   useEffect(() => {
     /* public pages have their own search title; these are for the personal ones */
     setHead({ v, b }, `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" , missing: "Page not found" })[v]} — Papyron`);
+    trackPage(SITE.ga); if (v === "product") count("view_item", { items: [itemOf(byId(b))] });
     document.body.classList.toggle("has-buybar", v === "product");
     setCartOpen(false); setMenuOpen(false); setAddrOpen(false);
     const fromProduct = lastV.current === "product"; lastV.current = v;

@@ -71,8 +71,9 @@ privacy: c => `<p>This policy explains what personal information ${NAME} (PAPYRO
 </ul>
 <p>We also send the pincode you enter to India Post’s pincode service to find your area. Only the pincode is sent, not your name or address.</p>
 <h2>4. Cookies and browser storage</h2>
-<p>We use one cookie to keep you signed in, for up to 30 days. Your browser also stores your cart, delivery pincode and unfinished designs so they are there when you come back. We do not use advertising or tracking cookies. A payment provider may use its own cookies on its payment page.</p>
-<h2>5. How long we keep it</h2>
+<p>We use one cookie to keep you signed in, for up to 30 days. Your browser also stores your cart, delivery pincode and unfinished designs so they are there when you come back. ${c.ga ? "We do not use advertising cookies." : "We do not use advertising or tracking cookies."} A payment provider may use its own cookies on its payment page.</p>
+${c.ga ? `<p>Only if you allow it, Google Analytics counts visits with its own cookies. Google then receives the pages and products you look at, what you add to the cart, and the goods and amount of a paid order, together with technical data such as your browser and approximate area. We do not send it your name, address, email, phone number, pincode or order number. You can change your answer at any time: <button type="button" class="ga-again" data-ga-ask>Choose again</button></p>
+` : ""}<h2>5. How long we keep it</h2>
 <p>We keep your information while you have an account and for as long as we need it for the purposes above. We keep order and invoice records for as long as tax and other laws require.</p>
 <h2>6. How we protect it</h2>
 <p>Only authorised staff can see customer information in our system, and login codes are never stored as readable text. No system is completely secure, so please tell us at once if you think someone has used your account.</p>
@@ -140,4 +141,4 @@ shipping: c => `<p>This policy covers orders placed on this website with ${NAME}
 </ul>`,
 };
 /* c: { mail, tel, address } as ready-made HTML */
-export const legalHtml = (id, c) => `<p class="lgl-up">Last updated: ${UPDATED}</p>\n${BODY[id](c)}\n<div class="lgl-ct"><h2>Contact and complaints</h2><p><b>${NAME}</b><br>${c.address}</p><p>Phone: ${c.tel}<br>Email: ${c.mail}</p></div>`;
+export const legalHtml = (id, c) => `<p class="lgl-up">Last updated: ${id === "privacy" && c.ga ? "1 January 2027" : UPDATED}</p>\n${BODY[id](c)}\n<div class="lgl-ct"><h2>Contact and complaints</h2><p><b>${NAME}</b><br>${c.address}</p><p>Phone: ${c.tel}<br>Email: ${c.mail}</p></div>`;

@@ -55,7 +55,7 @@ export const DEFAULTS = {
     lastTestAt: null, lastTestOk: null, lastTestError: "", lastSuccessAt: null },
   /* which emails go out (Admin → Settings → Email & SMTP). Login codes and messages an admin sends by hand are always on. */
   /* Admin → Settings → Search & Google. feed: the Google product list, off until the owner decides on it. indexNow: tell Bing about changed pages (indexNow.js) */
-  seo: { homeTitle: "", homeDescription: "", google: "", bing: "", feed: false, indexNow: true },
+  seo: { homeTitle: "", homeDescription: "", google: "", bing: "", ga: "", feed: false, indexNow: true },
   emails: { order_confirmed: true, order_in_progress: true, order_out_for_delivery: true, order_delivered: true, order_updates: true, admin_orders: true },
 };
 export async function get(key) {
@@ -91,10 +91,11 @@ export function themeProblems(t) {
 
 /* public site information (no secrets, no internal settings) */
 export async function publicSite() {
-  const [b, theme, brand, ship] = await Promise.all([get("business"), get("theme"), get("brand"), shippingSettings()]);
+  const [b, theme, brand, ship, seo] = await Promise.all([get("business"), get("theme"), get("brand"), shippingSettings(), get("seo")]);
   return {
     business: { name: b.brand || b.legalName, legalName: b.legalName, phone: b.phone, email: b.email, address: b.address, whatsapp: b.whatsapp,
       supportEmail: b.supportEmail, supportPhone: b.supportPhone, supportHours: b.supportHours, social: b.social },
+    ga: process.env.NO_INDEX === "1" || !isProd ? "" : seo.ga || "",   // a test copy never counts visits
     theme, logoUrl: brand.logoUrl, faviconUrl: brand.faviconUrl, logoOpaque: brand.logoOpaque,
     shipping: { mode: ship.mode, fixed: ship.fixedPaise / 100, freeAbove: ship.freeAbovePaise / 100, manualAbove: ship.manualAbovePaise / 100,
       locations: ship.locations, estimate: ship.estimate, note: ship.note, couriers: (ship.couriers || []).map(c => ({ name: c.name, trackingUrl: c.trackingUrl })) },

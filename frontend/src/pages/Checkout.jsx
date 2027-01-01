@@ -2,7 +2,8 @@ import { sizeDot, spSize } from "../size.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiUrl } from "../api.js";
 import { Logo } from "../logo.jsx";
-import { inr2, LOC } from "../data.js";
+import { count, itemOf, trackPurchase } from "../analytics.js";
+import { byId, COLOURS, inr2, LOC } from "../data.js";
 import { REDUCE_UI, useStore } from "../store.jsx";
 import { go, goUp, swap, upLink } from "../nav.js";
 import { designText, linePic, previewUrl } from "../components/CustomLine.jsx";
@@ -117,6 +118,7 @@ async function openCheckout(cart) {
 }
 
 /* ---------- stage 1: delivery address ---------- */
+let begun = "";
 function AddressStage() {
   const { cart, addrs, loadAddrs, deliverTo, setDeliverId, toast } = useStore();
   const [cv, setCv] = useState(null), [err, setErr] = useState(null), [lines, setLines] = useState(null);
@@ -129,6 +131,8 @@ function AddressStage() {
 
   useEffect(() => {
     if (!ss.get(BUY) && !cart.length && !ss.get(CK)) { setErr({ empty: true }); return; }
+    const buy = ss.get(BUY), goods = buy ? [buy] : cart, key = JSON.stringify(goods);   /* counted once for the same goods */
+    if (goods.length && begun !== key) { begun = key; count("begin_checkout", { items: goods.filter(l => byId(l.id)).map(l => itemOf(byId(l.id), { size: l.size, colour: COLOURS[l.colour]?.n || l.colour, qty: l.qty ?? l.packs })) }); }
     openCheckout(cart).then(c => {
       if (c.stage === "PAYMENT") return api(`checkout/${c.id}/back`, { method: "POST" }).then(r => setCv(r.checkout));
       setCv(c);
@@ -468,7 +472,7 @@ function Confirmation({ number }) {
   const [o, setO] = useState(null), [err, setErr] = useState(null);
   useEffect(() => {
     ss.del(CK); ss.del(BUY);
-    api(`orders/${encodeURIComponent(number)}`).then(r => setO(r.order)).catch(e => setErr(e.message));
+    api(`orders/${encodeURIComponent(number)}`).then(r => { setO(r.order); trackPurchase(r.order).catch(() => {}); }).catch(e => setErr(e.message));
     reloadCart();
   }, [number, reloadCart]);
   if (err) return <><Head at={2} back="/account/orders" onBack={upLink} /><div className="form-msg err" role="alert">{err} <a href="/account/orders">See my orders</a></div></>;
