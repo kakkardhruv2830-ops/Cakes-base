@@ -3,9 +3,10 @@ import { PrismaClient } from "@prisma/client";
 import crypto from "node:crypto";
 import path from "node:path";
 import { changed } from "./cache.js";
+import { withPoolLimit } from "./limits.js";
 
 /* the stored invoice PDF is large: it is never read along with an order or a list, only by invoicePdf() */
-export const db = new PrismaClient({ omit: { invoice: { pdf: true } }, log: [{ emit: "event", level: "query" }] });
+export const db = new PrismaClient({ ...(process.env.DATABASE_URL ? { datasourceUrl: withPoolLimit(process.env.DATABASE_URL) } : {}), omit: { invoice: { pdf: true } }, log: [{ emit: "event", level: "query" }] });
 /* slow questions go to the server log, without any customer data (the values are left out). SLOW_QUERY_MS=0 switches this off. */
 const SLOW = +(process.env.SLOW_QUERY_MS ?? 500);
 if (SLOW) db.$on("query", e => { if (e.duration >= SLOW) console.warn(`slow query ${e.duration} ms: ${e.query.slice(0, 300)}`); });

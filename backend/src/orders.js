@@ -11,7 +11,7 @@
 // Paid orders and orders with an issued invoice are never silently re-priced.
 import { bad, db, getSetting, HttpError, nextNumber, PUBLIC_URL, rupees, lockOrder, stockChanged, transact } from "./core.js";
 import { quoteItems, spSize } from "./catalog.js";
-import { foldFreight, freightFor, roundOffOf, roundTotal } from "./freight.js";
+import { deliveryEstimate, foldFreight, freightFor, roundOffOf, roundTotal } from "./freight.js";
 import { esc, layout, sendMail, smtpConfigured, teamTo } from "./mail.js";
 import { addrLines, sendOrderMail } from "./orderMails.js";
 import { invoicePdf, issueInvoice } from "./invoice.js";
@@ -58,6 +58,7 @@ export async function placeOrder(user, body) {
   if (!fr.ok) throw bad(fr.error);
   if (fr.pending && body.paymentMethod === "RAZORPAY") throw bad("Freight for this order will be quoted by us first. Please choose another payment method; you can pay once the freight is confirmed.");
 
+  const estimate = await deliveryEstimate(body.shipping, q.lines);
   const order = await transact(async tx => {
     for (const l of q.lines) {
       const v = l._l.variant;
@@ -76,7 +77,7 @@ export async function placeOrder(user, body) {
       subtotalPaise: q.subtotalPaise, shippingPaise: fr.paise, freightStatus: fr.pending ? "PENDING" : "FINAL", freightNote: fr.pending ? fr.label : "",
       taxPaise: q.taxPaise, taxAddedPaise: q.taxAddedPaise, totalPaise: total, containsSample: q.anySample, stockMode: "RESERVED",
       shippingAddress: JSON.stringify(body.shipping), billingAddress: JSON.stringify(body.billing || body.shipping),
-      customerGstin: body.gstin || "", customerNote: body.note || "", idempotencyKey: body.idempotencyKey,
+      customerGstin: body.gstin || "", customerNote: body.note || "", idempotencyKey: body.idempotencyKey, deliveryEstimate: estimate,
       items: { create: q.lines.map((l, i) => ({ freightPaise: !fr.pending && fr.perLine ? fr.perLine[i] || 0 : 0, productId: l._p.id, variantId: l._l.variant.id, productName: l._p.name, slug: l._p.slug, sku: l.sku,
         sizeLabel: l.size, colourName: l.colourName, custom: l.custom, customId: l.custom ? l.customId || null : null, qty: l.qty, unitPricePaise: l.unitPaise, lineTotalPaise: l.lineTotalPaise, logoPaise: l._l.logoPaise || 0,
         priceIsSample: l._p.priceIsSample, pricesIncludeGst: l._p.pricesIncludeGst, gstRatePct: l._p.gstRatePct, hsnCode: l._p.hsnCode })) },

@@ -60,7 +60,7 @@ Make a backup before every update. How to connect and restart the app depends on
 3. Make a backup (Admin → Settings → Activity & Backups, or the cron command below) and download it.
 4. Upload `backend/` and `frontend/dist/` (same folder layout as in the repository, outside `public_html`). Not `.env`, `node_modules`, `uploads`, `private`, `backups`.
 5. In the app's Terminal: `npm ci --include=dev`, `npx prisma generate`, `npx prisma migrate deploy`.
-6. Restart the app, open `/api/health` (answers `{"ok":true}`), the home page, one product page and `/admin`.
+6. Restart the app, open `/api/health` (answers `{"ok":true}`) and `/api/health/db` (the same when the database answers), the home page, one product page and `/admin`.
 7. Look at the server log for `csp:` lines and errors.
 
 ## 5. Cron jobs

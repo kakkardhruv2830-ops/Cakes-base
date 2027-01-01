@@ -1,9 +1,11 @@
 // The policy texts, for the policy pages in the shop and for search engines (pages.js).
 // Owner's rules (23 Dec 2026): damaged, wrong or missing items reported within 7 days of delivery; cancel within 24 hours if not
-// dispatched (items with logo or text printing can never be cancelled); delivery in 7–10 working days after confirmation; approved
+// dispatched (items with logo or text printing can never be cancelled); delivery in 3 (Delhi NCR), 4 (nearby states) or 7 working days (rest of India) from the
+// day of the order, 2 more with printing (1 Jan 2027; the numbers come from Admin → Settings → Shipping); approved
 // refunds sent in 5–7 working days. Change the text only when the owner changes a rule, and keep the privacy text true to what the site stores.
 export const LEGAL = { terms: "Terms & Conditions", privacy: "Privacy Policy", refunds: "Refund & Cancellation Policy", shipping: "Shipping & Delivery Policy" };
-const UPDATED = "23 December 2026", NAME = "Shree Balaji Agro Industries";
+const UPDATED = "23 December 2026", CHANGED = { shipping: "1 January 2027" }, NAME = "Shree Balaji Agro Industries";
+const wd = n => `${n} working ${n === 1 ? "day" : "days"}`;
 const BODY = {
 terms: c => `<p>These terms apply when you use this website or buy from it. The website is run by ${NAME}, which sells under the PAPYRON brand (“PAPYRON”, “we”, “us”). By creating an account or placing an order you agree to these terms.</p>
 <h2>1. Your account</h2>
@@ -120,12 +122,21 @@ refunds: c => `<p>This policy covers orders placed on this website with ${NAME} 
 shipping: c => `<p>This policy covers orders placed on this website with ${NAME} (PAPYRON).</p>
 <div class="lgl-key">
   <div><b>All over India</b><span>where we deliver</span></div>
-  <div><b>7–10 working days</b><span>after your order is confirmed</span></div>
+  <div><b>${wd(c.days.NCR)}</b><span>to Delhi NCR</span></div>
+  <div><b>${wd(c.days.NORTH)}</b><span>to nearby states</span></div>
+  <div><b>${wd(c.days.REST)}</b><span>to the rest of India</span></div>
 </div>
 <h2>1. Where we deliver</h2>
 <p>We deliver to addresses all over India. We do not take orders for delivery outside India on this website.</p>
 <h2>2. Delivery time</h2>
-<p>Orders are normally delivered within 7–10 working days after they are confirmed. Working days do not include Sundays and public holidays. Weather, strikes, transport problems and remote locations can cause delays. If your order will be late, we will let you know.</p>
+<p>We show you the delivery date for your pincode before you order. It is counted in working days from the day you order:</p>
+<ul>
+  <li>Delhi NCR: ${wd(c.days.NCR)}.</li>
+  <li>Haryana, Punjab, Rajasthan, Uttar Pradesh, Himachal Pradesh, and Jammu and Kashmir, outside Delhi NCR: ${wd(c.days.NORTH)}.</li>
+  <li>Rest of India: ${wd(c.days.REST)}.</li>${c.days.LOGO ? `
+  <li>Orders with logo or text printing need ${c.days.LOGO} more working ${c.days.LOGO === 1 ? "day" : "days"}. If only some products in an order are printed, the whole order comes on the later date.</li>` : ""}
+</ul>
+<p>Sundays are not counted. Public holidays, weather, strikes, transport problems and remote locations can cause delays. If your order will be late, we will let you know.</p>
 <h2>3. Delivery charges</h2>
 <ul>
   <li>Enter your pincode to see prices for your area. Delivery is free on every price marked “Free delivery”: the price shown is the full price and no delivery charge is added at checkout. Prices can differ from one area to another.</li>
@@ -140,5 +151,5 @@ shipping: c => `<p>This policy covers orders placed on this website with ${NAME}
   <li>If a delivery fails because the address is wrong or nobody is available, we will contact you to arrange it again.</li>
 </ul>`,
 };
-/* c: { mail, tel, address } as ready-made HTML */
-export const legalHtml = (id, c) => `<p class="lgl-up">Last updated: ${id === "privacy" && c.ga ? "1 January 2027" : UPDATED}</p>\n${BODY[id](c)}\n<div class="lgl-ct"><h2>Contact and complaints</h2><p><b>${NAME}</b><br>${c.address}</p><p>Phone: ${c.tel}<br>Email: ${c.mail}</p></div>`;
+/* c: { mail, tel, address } as ready-made HTML, and days: the delivery days of the shipping settings */
+export const legalHtml = (id, c) => `<p class="lgl-up">Last updated: ${id === "privacy" && c.ga ? "1 January 2027" : CHANGED[id] || UPDATED}</p>\n${BODY[id](c)}\n<div class="lgl-ct"><h2>Contact and complaints</h2><p><b>${NAME}</b><br>${c.address}</p><p>Phone: ${c.tel}<br>Email: ${c.mail}</p></div>`;

@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { db, getSetting, isProd, setSetting } from "./core.js";
+import { DEFAULT_DAYS } from "./deliveryDate.js";
 import { DEFAULT_NCR_CITIES } from "./zones.js";
 
 /* ---------- secret box (AES-256-GCM, key from SETTINGS_KEY) ---------- */
@@ -48,7 +49,7 @@ export const DEFAULTS = {
     whatsapp: "", supportEmail: "", supportPhone: "", supportHours: "", social: { instagram: "", facebook: "", youtube: "", linkedin: "", x: "" } },
   theme: DEFAULT_THEME,
   brand: { logoUrl: "", faviconUrl: "" },
-  shipping: { mode: "MANUAL", fixedPaise: 0, freeAbovePaise: 0, manualAbovePaise: 0, locations: [], ncrCities: DEFAULT_NCR_CITIES, couriers: [], estimate: "", note: "" },
+  shipping: { mode: "MANUAL", fixedPaise: 0, freeAbovePaise: 0, manualAbovePaise: 0, locations: [], ncrCities: DEFAULT_NCR_CITIES, couriers: [], days: DEFAULT_DAYS, note: "" },
   invoice: { logoUrl: "", legalName: "", address: "", gstin: "", prefix: "", terms: "", bankDetails: "Name: [Bank name]\nBranch: [Branch]\nAcc. Number: [Account number]\nIFSC: [IFSC code]", footer: "", signatureUrl: "" },
   smtp: { enabled: false, host: "", port: 587, encryption: "STARTTLS", user: "", pass: "", fromName: "", fromEmail: "", replyTo: "",
     infoEmail: "", infoPass: "", teamEmail: "",   /* second mailbox on the same server, and where the shop's own alerts go */
@@ -98,7 +99,7 @@ export async function publicSite() {
     ga: process.env.NO_INDEX === "1" || !isProd ? "" : seo.ga || "",   // a test copy never counts visits
     theme, logoUrl: brand.logoUrl, faviconUrl: brand.faviconUrl, logoOpaque: brand.logoOpaque,
     shipping: { mode: ship.mode, fixed: ship.fixedPaise / 100, freeAbove: ship.freeAbovePaise / 100, manualAbove: ship.manualAbovePaise / 100,
-      locations: ship.locations, estimate: ship.estimate, note: ship.note, couriers: (ship.couriers || []).map(c => ({ name: c.name, trackingUrl: c.trackingUrl })) },
+      locations: ship.locations, days: ship.days, note: ship.note, couriers: (ship.couriers || []).map(c => ({ name: c.name, trackingUrl: c.trackingUrl })) },
   };
 }
 export { db };

@@ -157,9 +157,9 @@ function CartPage() {
             {off !== 0 && <div><dt>Round off</dt><dd>{inr2(off)}</dd></div>}
           </dl>
           <div className="sum-tot"><span>Order Total {!quote?.deliveryIncluded && <small>before delivery</small>}</span><b>{total}</b></div>
-          <div className="sum-d cx-est"><Truck size={28} /><span><b>Estimated Delivery</b>{quote?.deliveryEstimate || "Confirmed after your order is processed"}</span>
+          <div className="sum-d cx-est"><Truck size={28} /><span><b>Estimated Delivery</b>{busy ? "…" : quote?.deliveryEstimate || (LOC ? "Confirmed after your order is processed" : "Enter your pincode to see the date")}</span>
             <button type="button" aria-label="About the delivery estimate" aria-expanded={info} aria-controls="cx-info" onClick={() => setInfo(x => !x)}><InfoIco size={20} /></button>
-            <p id="cx-info" hidden={!info}>{quote?.deliveryIncluded ? "Delivery is free. The delivery date depends on your address." : "The delivery charge and date depend on your address. You will see them before you place the order."}</p></div>
+            <p id="cx-info" hidden={!info}>{quote?.deliveryIncluded ? "Delivery is free. The date is for an order placed today, to your pincode. Products printed with a logo take longer, and the whole order comes together." : "The delivery charge and date depend on your address. You will see them before you place the order."}</p></div>
           {anySample && <p className="sum-f"><span className="sample">SAMPLE</span> Prices marked SAMPLE are examples until PAPYRON confirms its price list.</p>}
           {lines.some(l => l.error) && <p className="ci-err" role="alert">Please fix the items marked in red first.</p>}
           {payOn === false && <p className="sum-f cx-nopay" role="note"><b>Online payment is not available yet.</b> You can keep your cart, but an order can't be paid here at the moment. Please <a href="/#bulk">send a bulk enquiry</a> or call us to order.</p>}

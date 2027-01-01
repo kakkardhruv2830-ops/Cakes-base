@@ -24,3 +24,7 @@ test("the first sign of a visitor counts once, and can be called off", () => {
   for (const ev of ["pointermove", "pointerdown", "touchstart", "wheel", "keydown", "scroll"]) { let n = 0; const t = new EventTarget(); onFirstUse(() => n++, t); t.dispatchEvent(new Event(ev)); t.dispatchEvent(new Event(ev)); t.dispatchEvent(new Event("keydown")); assert.equal(n, 1, ev); }
   let n = 0; const t = new EventTarget(); onFirstUse(() => n++, t)(); t.dispatchEvent(new Event("scroll")); assert.equal(n, 0);
 });
+test("leaving the page stops downloads that are still on their way", async () => {
+  const real = globalThis.fetch, signals = []; globalThis.fetch = (u, o) => { signals.push(o?.signal); return new Promise((_ok, no) => o?.signal?.addEventListener("abort", () => no(o.signal.reason))); };
+  try { const s = new FrameSequence(canvas(), man); s.start(); await rest(); assert.ok(signals.length > 5); s.destroy(); await rest(); assert.ok(signals.every(x => x?.aborted)); } finally { globalThis.fetch = real; }
+});

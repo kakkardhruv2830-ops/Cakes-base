@@ -95,7 +95,7 @@ orders.get("/orders/:id", requireAdmin("orders:read"), h(async (req, res) => {
   const arts = await artSummaries(o.items.map(i => i.customId).filter(Boolean));
   const { invoice, ...rest } = o;
   res.json({ order: { ...row(rest, net), invoice: invoice ? row({ ...rest, invoice, items: [] }).invoice : null, customerId: o.userId, paidGross: money(paid), refunded: money(refunded), outstanding: money(dueOf(o.totalPaise, { paid, net })),
-    shippingAddress: JSON.parse(o.shippingAddress), billingAddress: JSON.parse(o.billingAddress), gstin: o.customerGstin, note: o.customerNote, freightNote: o.freightNote,
+    shippingAddress: JSON.parse(o.shippingAddress), billingAddress: JSON.parse(o.billingAddress), gstin: o.customerGstin, note: o.customerNote, freightNote: o.freightNote, deliveryEstimate: o.deliveryEstimate || "",
     tracking: { carrier: o.trackingCarrier, number: o.trackingNumber, url: o.trackingUrl, dispatchedAt: o.dispatchedAt, expectedDeliveryAt: o.expectedDeliveryAt },
     deliveredAt: o.deliveredAt, cancelledAt: o.cancelledAt, next: allowedNext(o.status), nextStages: primaryNext(o.status),
     freightLocked: !!invoice || (net > 0 && o.freightStatus !== "PENDING"), canIssueInvoice: o.status !== "CANCELLED" && o.freightStatus !== "PENDING",

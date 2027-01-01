@@ -787,6 +787,10 @@ html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition
 .pp-cost small{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
 .pp-cost b{font-size:23.5px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--ink)}
 .pp-cost>span{font-size:14px;color:var(--mut)}
+.pp-cost .pp-eta{display:flex;align-items:flex-start;gap:9px;margin-top:8px;font-size:14px;line-height:1.45;color:var(--ink)}
+.pp-cost .pp-eta svg{flex:none;width:20px;height:20px;margin-top:0;color:var(--g)}
+.pp-cost .pp-eta b{font-size:inherit;font-weight:700;letter-spacing:0;line-height:inherit}
+.pp-cost .pp-eta small{display:block;font-size:13px}
 .pp-cost a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:700;color:var(--g)}
 .pp-specs .sample{vertical-align:middle;margin-left:6px}
 /* real price list (owner, 18 Dec 2026) */

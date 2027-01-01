@@ -65,7 +65,7 @@ const links = l => `<ul>${l.map(([u, t]) => `<li><a href="${esc(u)}">${esc(t)}</
 /* products with their photo */
 const prodCards = (l, f) => `<ul class="ssr-c">${l.map(p => { const i = p.raw.images[0]; return `<li>${i ? `<a href="/products/${esc(p.id)}">${img(i.url, p.alt[i.url] || p.name, f)}</a>` : ""}<div><a href="/products/${esc(p.id)}">${esc(p.name)}</a><br>${esc(p.short)}</div></li>`; }).join("")}</ul>`;
 const faqHtml = (l, title = "Questions and answers") => (l.length ? `<h2>${title}</h2>${l.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}` : "");
-const contact = s => { const b = s.business, phone = b.phone || "+91 98118 64847", mail = b.email || "info@papyron.co.in"; return { tel: `<a href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>`, mail: `<a href="mailto:${esc(mail)}">${esc(mail)}</a>`, ga: !!s.ga, address: esc(b.address) }; };
+const contact = s => { const b = s.business, phone = b.phone || "+91 98118 64847", mail = b.email || "info@papyron.co.in"; return { tel: `<a href="tel:${esc(phone.replace(/[^\d+]/g, ""))}">${esc(phone)}</a>`, mail: `<a href="mailto:${esc(mail)}">${esc(mail)}</a>`, ga: !!s.ga, address: esc(b.address), days: s.shipping.days }; };
 /* the text of a policy page, for the shop */
 export async function contentHtml(kind, id) {
   const f = await facts();

@@ -89,6 +89,7 @@ admin.get("/search", requireAdmin(), h(async (req, res) => {
 
 // ---------- settings ----------
 const hex = z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour like #184735.").transform(s => s.toLowerCase());
+const days = min => z.coerce.number({ error: "Enter the delivery days as a whole number." }).int("Enter the delivery days as a whole number.").min(min, "Delivery time: at least 1 day.").max(60, "Delivery time: at most 60 days.");
 const url = z.string().trim().max(200).refine(v => !v || /^https:\/\/[^\s<>"]+$/.test(v), "Links must start with https://").default("");
 const phone = z.string().trim().max(40).refine(v => !v || /^[+0-9 ()-]{6,40}$/.test(v), "Please enter a valid phone number.").default("");
 const emailOpt = z.string().trim().toLowerCase().max(120).refine(v => !v || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v), "Please enter a valid email address.").default("");
@@ -106,7 +107,7 @@ const SCHEMAS = {
     headingFont: z.enum(["serif", "sans"]), buttonStyle: z.enum(["rounded", "soft", "square"]) }),
   shipping: z.object({ mode: z.enum(["ZONE", "FIXED", "FREE", "FREE_ABOVE", "MANUAL"]), fixed: z.coerce.number().min(0).max(1e6).default(0), freeAbove: z.coerce.number().min(0).max(1e8).default(0),
     manualAbove: z.coerce.number().min(0).max(1e8).default(0), locations: z.array(z.string().trim().min(2).max(60)).max(40).default([]), ncrCities: z.array(z.string().trim().min(2).max(60)).max(60).optional(),
-    couriers: z.array(z.object({ name: z.string().trim().min(1).max(60), trackingUrl: url })).max(20).default([]), estimate: z.string().trim().max(200).default(""), note: z.string().trim().max(500).default("") }),
+    couriers: z.array(z.object({ name: z.string().trim().min(1).max(60), trackingUrl: url })).max(20).default([]), days: z.object({ NCR: days(1), NORTH: days(1), REST: days(1), LOGO: days(0) }).optional(), note: z.string().trim().max(500).default("") }),
   seo: z.object({ homeTitle: z.string().trim().max(70, "Home page title: up to 70 characters.").default(""), homeDescription: z.string().trim().max(170, "Home page description: up to 170 characters.").default(""), google: code, bing: code, ga: gaId, feed: z.boolean().default(false), indexNow: z.boolean().default(true) }),
   invoice: z.object({ legalName: z.string().trim().max(120).default(""), address: z.string().trim().max(400).default(""), gstin: z.string().trim().toUpperCase().refine(GSTIN, "That GSTIN doesn't look right.").default(""),
     prefix: z.string().trim().regex(/^([A-Z0-9-]{1,12})?$/, "Invoice prefix: up to 12 capital letters, digits or dashes.").default(""), terms: z.string().trim().max(1500).default(""),
@@ -142,7 +143,7 @@ admin.put("/settings/:key", requireAdmin("settings:write"), h(async (req, res) =
   if (k === "shipping") {
     if (v.mode === "FIXED" && !v.fixed) throw bad("Enter the fixed freight charge.");
     if (v.mode === "FREE_ABOVE" && !(v.fixed && v.freeAbove)) throw bad("Enter the freight charge and the order value above which shipping is free.");
-    v = { mode: v.mode, fixedPaise: paise(v.fixed), freeAbovePaise: paise(v.freeAbove), manualAbovePaise: paise(v.manualAbove), locations: v.locations, ncrCities: v.ncrCities ?? (await get("shipping")).ncrCities, couriers: v.couriers, estimate: v.estimate, note: v.note };
+    v = { mode: v.mode, fixedPaise: paise(v.fixed), freeAbovePaise: paise(v.freeAbove), manualAbovePaise: paise(v.manualAbove), locations: v.locations, ncrCities: v.ncrCities ?? (await get("shipping")).ncrCities, couriers: v.couriers, days: v.days ?? (await get("shipping")).days, note: v.note };
   }
   if (k === "invoice") v = { ...(await get("invoice")), ...v };   /* keep the uploaded logo / signature */
   if (k === "business") v = { ...(await get("business")), ...v };

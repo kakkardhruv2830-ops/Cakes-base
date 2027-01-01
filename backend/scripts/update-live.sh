@@ -60,10 +60,9 @@ fi
 
 say "Building version ${NEW:0:7} in a separate folder (a few minutes, the shop stays online)..."
 clean; git worktree add -q --detach "$NEXT" "$NEW" >> "$LOG" 2>&1 || stop "the new version could not be unpacked"
-( cd "$NEXT/backend" && npm ci --include=dev && npx prisma generate ) >> "$LOG" 2>&1 & B=$!
-( cd "$NEXT/frontend" && npm ci --include=dev && NODE_ENV=production npm run build ) >> "$LOG" 2>&1 & F=$!
-wait $B || { wait $F; stop "the shop's packages could not be installed"; }
-wait $F || stop "the website could not be built"
+# one after the other and with the lowest priority: the shop (and the other customers of this server) go first
+( cd "$NEXT/backend" && nice -n 19 npm ci --include=dev && nice -n 19 npx prisma generate ) >> "$LOG" 2>&1 || stop "the shop's packages could not be installed"
+( cd "$NEXT/frontend" && nice -n 19 npm ci --include=dev && NODE_ENV=production nice -n 19 npm run build ) >> "$LOG" 2>&1 || stop "the website could not be built"
 [ -s "$NEXT/frontend/dist/index.html" ] && [ -d "$NEXT/backend/node_modules" ] || stop "the build is incomplete"
 grep -qsl 'React DevTools' "$NEXT"/frontend/dist/static/*.js && stop "the website was built in slow development mode"
 say "Build is good."
