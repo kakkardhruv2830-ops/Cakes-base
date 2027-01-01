@@ -3,7 +3,7 @@
 // the cost of the size and quantity the customer picked.
 import { db } from "./core.js";
 import { cached } from "./cache.js";
-import { categoryContent, GUIDES, guideList } from "./content.js";
+import { categoryContent, homeFaq, productDesc, productFacts } from "./content.js";
 import { LOGO_ADD_PAISE, LOGO_QTY, ONE_SIZE, stepsFor } from "./packs.js";
 import { photoMap } from "./photos.js";
 import { categorySeo, homeSeo, PAGES, photoAlt, seoDescription, seoTitle } from "./seo.js";
@@ -82,7 +82,7 @@ export function publicProduct(p, names = {}) {
     if (sized) (bySize[i.sizeLabel] ??= []).push(row); else if (!first) more.push(row);
   }
   return {
-    id: p.slug, cat: p.category.name, name: p.name, short: p.short, desc: p.description, range: p.rangeText,
+    id: p.slug, cat: p.category.name, name: p.name, short: p.short, desc: productDesc(p), range: p.rangeText,
     sizes: p.sizes.map(s => [s.label, s.sub]), colours: p.colours.map(c => c.colourKey), mixed: p.mixedColours || undefined,
     logo: p.logoPrint, logoQty: p.logoPrint ? LOGO_QTY : undefined, shape: p.shape || undefined, material: p.material || undefined, img, more, bySize: Object.keys(bySize).length ? bySize : undefined,
     tiered: p.priceMode === "TIERED", sample: p.priceIsSample, gstIncl: p.pricesIncludeGst,
@@ -106,10 +106,10 @@ export const shownProducts = () => cached("products", publishedProducts);
 /* everything the shop needs to start, as ready-made JSON */
 export const catalogJson = () => cached("catalog", async () => {
   const [seo, old, prods, cats, colours] = await Promise.all([get("seo"), db.oldAddress.findMany({ select: { slug: true, product: { select: { slug: true } } } }), publishedProducts(), db.category.findMany({ where: { active: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] }), db.colour.findMany({ orderBy: { key: "asc" } })]);
-  const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).concat(Object.values(GUIDES).map(g => g.photo)).filter(Boolean));
+  const photos = await photoMap(prods.flatMap(p => [...p.images.map(i => i.url), ...p.variants.map(v => v.imageUrl)]).filter(Boolean));
   const names = Object.fromEntries(colours.map(c => [c.key, c.name])), shown = cats.filter(c => prods.some(p => p.categoryId === c.id));
-  const guides = guideList(prods), pages = { ...Object.fromEntries(Object.entries(PAGES).filter(([u]) => !u.startsWith("/guides/") || guides.some(g => u === "/guides/" + g.slug))), "/": homeSeo(seo), ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
-  return JSON.stringify({ products: prods.map(p => publicProduct(p, names)), photos, pages, guides, moved: Object.fromEntries(old.map(o => [o.slug, o.product.slug])), categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug, ...categoryContent(c, prods, names) })),
+  const pages = { ...PAGES, "/": homeSeo(seo), ...Object.fromEntries(shown.map(c => [`/categories/${c.slug}`, categorySeo(c, prods, names)])) };
+  return JSON.stringify({ products: prods.map(p => ({ ...publicProduct(p, names), facts: productFacts(p) })), homeFaq: homeFaq(prods), photos, pages, moved: Object.fromEntries(old.map(o => [o.slug, o.product.slug])), categories: shown.map(c => ({ name: c.name, label: c.label, slug: c.slug, ...categoryContent(c, prods, names) })),
     colours: Object.fromEntries(colours.map(c => [c.key, { n: c.name, c: c.swatch, ...(c.note ? { note: c.note } : {}) }])) });
 });
 

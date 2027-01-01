@@ -1,17 +1,11 @@
-/* guides (/guides) and the information under a category's products */
+/* the introduction of a category, and the information under its products on a product page and on the home page */
 .gd-in{margin-top:10px;max-width:46em;font-size:16px;line-height:1.6;color:var(--mut)}
-.gd-list{display:grid;gap:16px;margin-top:20px}
-.gd-card{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;padding:12px;border:1px solid var(--line-2);border-radius:16px;background:#fff;color:var(--mut)}
-.gd-card:hover,.gd-card:focus-visible{border-color:var(--g)}
-.gd-pic{display:block;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#f7f5f0}
-.gd-pic img{width:100%;height:100%;object-fit:contain;padding:8px}
-.gd-tx{display:grid;gap:6px;font-size:14.5px;line-height:1.5}
-.gd-tx .h3{font:700 17px/1.3 var(--sans);color:var(--ink)}
-.gd-art{padding-bottom:12px}
-.gd-hero{margin:18px 0 22px;border-radius:18px;overflow:hidden;background:#f7f5f0;aspect-ratio:16/10}
-.gd-hero img{width:100%;height:100%;object-fit:contain;padding:14px}
-.gd-more{font:700 22px/1.3 var(--sans);color:var(--ink);margin-top:36px}
-/* category: everything there is to choose from */
+/* product: what it is for, beside the price */
+.pp-facts{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px;line-height:1.5;color:var(--ink)}
+.pp-facts th,.pp-facts td{padding:12px 14px;text-align:left;vertical-align:top}
+.pp-facts th{width:118px;font-weight:600;color:var(--mut);background:var(--bg-2,#f4f7f6)}
+.pp-facts tr+tr>*{border-top:1px solid var(--line)}
+/* category: which one to choose */
 .cat-x{margin-top:48px;padding-top:32px;border-top:1px solid var(--line-2)}
 .cat-x h2{font:700 22px/1.3 var(--sans);color:var(--ink);margin:36px 0 14px}
 .cat-x h2:first-child{margin-top:0}
@@ -27,10 +21,8 @@
 .cat-q summary::-webkit-details-marker{display:none}
 .cat-q summary::after{content:"+";font-size:22px;line-height:1;color:var(--g)}
 .cat-q details[open] summary::after{content:"–"}
-.cat-q p{padding:0 0 16px;font-size:16px;line-height:1.6;color:var(--mut)}
-@media (min-width:600px){
-  .gd-list{grid-template-columns:1fr 1fr}
-}
+.cat-q p{white-space:pre-line;padding:0 0 16px;font-size:16px;line-height:1.6;color:var(--mut)}
+.home-q{display:grid;gap:20px}
 @media (min-width:768px){
   .cat-t thead{display:table-header-group}
   .cat-t tr{display:table-row}
@@ -38,7 +30,5 @@
   .cat-t td[data-l]::before{content:none}
 }
 @media (min-width:1024px){
-  .gd-list{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .gd-card{grid-template-columns:1fr;align-content:start}
-  .gd-pic{aspect-ratio:16/10}
+  .home-q{grid-template-columns:1fr 1.6fr;gap:64px;align-items:start}
 }

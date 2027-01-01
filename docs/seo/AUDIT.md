@@ -21,7 +21,7 @@ It went live on its own domain on 29 December 2026, one day before this audit. A
 | 9 | Unit price in the product data could be misread | products | ₹7 beside ₹350 | High | Price says it is for the pack, compared per piece | Fixed |
 | 10 | Sizes and colours unknown to Google | products | only one product and one price | Medium | Every size and colour with its own price, stock, photo and address | Fixed |
 | 11 | Company address as one line of text | home, about, contact | structured data | Low | Proper postal address, return policy added | Fixed |
-| 12 | No helpful articles | – | – | Medium | 7 guides at /guides | Fixed |
+| 12 | No helpful articles | – | – | Medium | 7 guides at /guides (removed 1 January 2027, owner) | Removed |
 | 13 | Home heading didn't say what is sold | / | "Crafted for cakes, …" | Medium | A small line above it, inside the same heading; design kept | Fixed |
 | 14 | Category page first drew all products, then the category | /categories/* | layout shift 0.09 | Medium | Right category at once | Fixed |
 | 15 | Page jumped while a product opened | products | layout shift 0.159 | Medium | Space kept free; files asked for earlier | Fixed |

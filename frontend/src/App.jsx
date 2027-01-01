@@ -15,11 +15,11 @@ import { useRoute, useStore } from "./store.jsx";
 
 const Simple = () => import("./pages/Simple.jsx");
 const Products = page(Simple, "Products"), About = page(Simple, "About"), Contact = page(Simple, "Contact"), Missing = page(Simple, "Missing"), Product = page(() => import("./pages/Product.jsx"), "ProductView"), Cart = page(() => import("./pages/Cart.jsx"), "CartView"),
-  Design = page(() => import("./pages/Design.jsx"), "DesignView"), Legal = page(() => import("./pages/Legal.jsx"), "LegalView"), Guides = page(() => import("./pages/Guides.jsx"), "GuidesView"), Auth = page(() => import("./pages/Auth.jsx"), "AuthView"),
+  Design = page(() => import("./pages/Design.jsx"), "DesignView"), Legal = page(() => import("./pages/Legal.jsx"), "LegalView"), Auth = page(() => import("./pages/Auth.jsx"), "AuthView"),
   Checkout = page(() => import("./pages/Checkout.jsx"), "CheckoutView"), Account = page(() => import("./pages/Account.jsx"), "AccountView");
 
 /* the file of the page being opened first, so the first screen sent by the server is followed by the real page at once */
-export const firstPage = path => { const [, a, b] = path.split("/"), C = a === "products" && b ? Product : { products: Products, categories: Products, about: About, contact: Contact, legal: Legal, guides: Guides }[a]; return C?.load().catch(() => {}); };
+export const firstPage = path => { const [, a, b] = path.split("/"), C = a === "products" && b ? Product : { products: Products, categories: Products, about: About, contact: Contact, legal: Legal }[a]; return C?.load().catch(() => {}); };
 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
@@ -38,7 +38,7 @@ export default function App() {
   /* every route change: title, buy bar, close overlays, then scroll (to a home section or the top) */
   useEffect(() => {
     /* public pages have their own search title; these are for the personal ones */
-    setHead({ v, b }, `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", guides: "Guides", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" , missing: "Page not found" })[v]} — Papyron`);
+    setHead({ v, b }, `${({ products: "Products", product: (byId(b) || {}).name, design: "Logo base designer", about: "About", contact: "Contact", login: "Log in", signup: "Create account", legal: LEGAL[legalId(b)], checkout: { payment: "Payment", confirmation: "Order confirmed" }[b] || "Checkout", account: { orders: c ? (d === "track" ? "Track order" : "Order details") : "My orders", addresses: "Saved addresses", wishlist: "Wishlist" }[b] || "My profile", cart: "Shopping cart" , missing: "Page not found" })[v]} — Papyron`);
     document.body.classList.toggle("has-buybar", v === "product");
     setCartOpen(false); setMenuOpen(false); setAddrOpen(false);
     const fromProduct = lastV.current === "product"; lastV.current = v;
@@ -74,7 +74,6 @@ export default function App() {
         <View of={Contact} on={v === "contact"} />
         <View of={Missing} on={v === "missing"} product={route.v === "product"} />
         <View of={Legal} on={v === "legal"} kind={b} />
-        <View of={Guides} on={v === "guides"} slug={b} />
         <View of={Auth} on={v === "login" || v === "signup"} v={v} b={b} n={n} />
         <View of={Cart} on={v === "cart"} />
         <View of={Checkout} on={v === "checkout"} stage={b} id={c} n={n} />

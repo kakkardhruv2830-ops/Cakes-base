@@ -1,5 +1,7 @@
 # Keywords, measuring and the first 90 days
 
+> Replaced on 1 January 2027 by [ORGANIC-GROWTH-2027-01.md](ORGANIC-GROWTH-2027-01.md). The guide pages named below were taken off the site at the owner's wish.
+
 ## Which page answers which search
 
 Phrases come from the products and from how sellers in India describe them. **No search volumes or positions are given, because we have no source for them.** Search Console will show the real ones.

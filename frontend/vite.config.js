@@ -10,7 +10,7 @@ const early = { name: "early-files", enforce: "post", transformIndexHtml: { orde
   if (!bundle) return;
   const find = n => Object.values(bundle).find(c => c.type === "chunk" && c.facadeModuleId?.replace(/\\/g, "/").endsWith("/src/" + n)), files = new Map();
   const add = (file, page, css) => { const x = files.get(file) || { css, pages: new Set() }; x.pages.add(page); files.set(file, x); };
-  for (const [name, page] of [["App.jsx", "all"], ["store.jsx", "all"], ["pages/Product.jsx", "Product"], ["pages/Simple.jsx", "Simple"], ["pages/Legal.jsx", "Legal"], ["pages/Guides.jsx", "Guides"]]) {
+  for (const [name, page] of [["App.jsx", "all"], ["store.jsx", "all"], ["pages/Product.jsx", "Product"], ["pages/Simple.jsx", "Simple"], ["pages/Legal.jsx", "Legal"]]) {
     const c = find(name); if (!c) continue;
     for (const f of [c, ...c.imports.map(i => bundle[i])]) if (f?.type === "chunk" && !f.isEntry) { add(f.fileName, page); for (const s of f.viteMetadata?.importedCss || []) add(s, page, true); }
   }

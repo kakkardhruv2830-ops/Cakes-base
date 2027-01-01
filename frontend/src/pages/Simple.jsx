@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { CAT_X, CATS, catSlug, GUIDES, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
-import { GuideCards } from "./Guides.jsx";
+import { CAT_X, CATS, catSlug, EMAIL, FACTS, P, PHONE, REDUCE, TEL } from "../data.js";
+import "../info.css";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { EnquiryNote, useEnquiry } from "../components/EnquiryNote.jsx";
 import { Search } from "../icons.jsx";
@@ -10,15 +10,13 @@ import { finds } from "../search.js";
 import { quiet } from "../nav.js";
 
 
-/* under a category's products: all sizes, colours and packs, common questions and guides */
+/* under a category's products: which one to choose, and common questions */
 function CategoryInfo({ x }) {
-  const guides = GUIDES.filter(g => x.guides?.includes(g.slug));
   return <div className="cat-x">
-    <h2>Sizes, colours and packs</h2>
-    <table className="cat-t"><thead><tr><th>Product</th><th>Sizes</th><th>Colours</th><th>Pieces per pack (depends on size)</th></tr></thead>
-      <tbody>{x.rows.map(r => <tr key={r.id}><td><a href={`/products/${r.id}`}>{r.name}</a></td><td data-l="Sizes">{r.sizes}</td><td data-l="Colours">{r.colours}</td><td data-l="Pieces per pack (depends on size)">{r.packs}</td></tr>)}</tbody></table>
+    {x.rows.length > 0 && <><h2>Which one to choose</h2>
+      <table className="cat-t"><thead><tr><th>Product</th><th>Best for</th><th>Good to know</th>{x.rows[0].sizes && <th>Sizes</th>}</tr></thead>
+        <tbody>{x.rows.map(r => <tr key={r.id}><td><a href={`/products/${r.id}`}>{r.name}</a></td><td data-l="Best for">{r.best}</td>{r.know ? <td data-l="Good to know">{r.know}</td> : <td />}{r.sizes && <td data-l="Sizes">{r.sizes}</td>}</tr>)}</tbody></table></>}
     {x.faq.length > 0 && <><h2>Questions and answers</h2><div className="cat-q">{x.faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></>}
-    {guides.length > 0 && <><h2>Guides</h2><GuideCards list={guides} h="h3" /></>}
   </div>;
 }
 
@@ -53,7 +51,7 @@ export function Products({ on, cat, n }) {
         {list.length ? list.map((p, i) => <ProductCard key={`${p.id}-${nonce}`} p={p} i={i} anim={nonce > 0} />) : <p className="empty">No products match.</p>}
       </div>
       {list.some(p => p.sample) && <p className="note-s">Prices marked SAMPLE are examples from Indian wholesale listings — final rates depend on quantity and printing.</p>}
-      {info?.rows?.length > 0 && !q && <CategoryInfo x={info} />}
+      {info && info.rows.length + info.faq.length > 0 && !q && <CategoryInfo x={info} />}
     </div></section>
   );
 }

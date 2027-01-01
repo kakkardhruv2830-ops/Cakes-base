@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-/* The text of a guide or policy page. The server writes it (backend/src/content.js, legalText.js), so there is one copy
+/* The text of a policy page. The server writes it (backend/src/legalText.js), so there is one copy
    for the page a search engine reads and the page a customer sees. It holds no text typed by visitors. */
 const GOT = new Map();
 export function ServerText({ path }) {

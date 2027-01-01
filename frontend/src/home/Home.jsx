@@ -1,9 +1,16 @@
 import { useEffect, useRef } from "react";
-import { REDUCE } from "../data.js";
+import { HOME_FAQ, REDUCE } from "../data.js";
+import "../info.css";
 import { HeroShowcase } from "./HeroShowcase.jsx";
 import { Range } from "./Range.jsx";
 import { Shop } from "./Shop.jsx";
 import { Compare, LogoPrint } from "./CompareLogo.jsx";
+
+/* 7 · QUESTIONS */
+const Questions = () => (HOME_FAQ.length ? <section className="sec" id="s-faq" aria-labelledby="fqH"><div className="wrap home-q">
+  <h2 className="h2" id="fqH">FAQ</h2>
+  <div className="cat-q">{HOME_FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+</div></section> : null);
 
 export function Home({ on }) {
   const root = useRef(null);
@@ -29,6 +36,7 @@ export function Home({ on }) {
       <Shop />
       <Compare />
       <LogoPrint />
+      <Questions />
     </section>
   );
 }

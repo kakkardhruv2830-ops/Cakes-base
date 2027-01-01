@@ -2,6 +2,7 @@ import { dotSize, hasSize, sizeKey } from "../size.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { byId, catSlug, COLOURS, defOf, FACTS, fixQty, altOf, pic, picOf, inr, isOffline, isReal, P, priceErr, PHONE, REDUCE, SIZE_SCALE, startQty, TEL, unitOf, deliveryOf, gstText, inclText } from "../data.js";
+import "../info.css";
 import { BulkCall, PriceTag, qtyLabel, QtyPick } from "../components/ProductCard.jsx";
 import { Arrows, Bag, Box, Leaf, Pen, Phone, Star, Tick } from "../icons.jsx";
 import { usePrice, useStore } from "../store.jsx";
@@ -180,12 +181,10 @@ export function Product({ p }) {
               {p.logo ? <a className="btn btn-o" href={`/design/${p.id}`}><Pen />Customize with logo</a> : <button className="btn btn-o" type="button" onClick={toBulkForm}>Bulk Orders</button>}</div>
           </div>
           <div className="pp-trust">{trust.map(([ic, [t, d]]) => <div key={t}><span>{ic}</span><p><b>{t}</b>{d}</p></div>)}</div>
-          <div className="pp-tabs">
+          {p.facts?.length > 0 && <div className="pp-tabs">
             <h2 className="pp-dh" id="ppDetH">Details</h2>
-            <div className="pp-panel pp-specs" aria-labelledby="ppDetH">
-              <div><span>Category</span><b>{p.cat}</b></div>{p.material && <div><span>Material</span><b>{p.material}</b></div>}
-              {p.range && <div><span>Sizes</span><b>{p.range}</b></div>}<div><span>Colours</span><b>{p.colours.map(c => COLOURS[c].n).join(", ")}{p.mixed ? " (mixed)" : ""}</b></div></div>
-          </div>
+            <table className="pp-facts" aria-labelledby="ppDetH"><tbody>{p.facts.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody></table>
+          </div>}
         </div>
       </div>
       <section className="pp-rel" aria-labelledby="ppRelH">

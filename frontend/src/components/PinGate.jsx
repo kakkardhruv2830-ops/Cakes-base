@@ -43,7 +43,7 @@ export function PinForm({ onDone, idp = "pin" }) {
 /* asked on the first visit and kept until changed (header location button); not on the sign-in or policy pages */
 export function PinGate({ route }) {
   const loc = useLoc(), { authReady, user, deliverTo } = useStore();
-  const skip = ["login", "legal", "guides"].includes(route.v) || (user && deliverTo?.pincode);
+  const skip = ["login", "legal"].includes(route.v) || (user && deliverTo?.pincode);
   useEffect(() => {
     if (loc || skip || !authReady) return;
     document.body.style.overflow = "hidden";

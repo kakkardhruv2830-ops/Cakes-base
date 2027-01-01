@@ -1,7 +1,7 @@
 import { fixOldAddress, go, quiet } from "./nav.js";
 import { sizeDot, spSize } from "./size.js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { catName, byId, COLOURS, fixQty, GUIDES, isOffline, newId, tiersOf, unitOf } from "./data.js";
+import { catName, byId, COLOURS, fixQty, isOffline, newId, tiersOf, unitOf } from "./data.js";
 import { LEGAL } from "./legal.js";
 /* the new shop animations (fly to cart, checkmarks) respect the device's reduced-motion setting */
 export const REDUCE_UI = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -180,7 +180,7 @@ export function StoreProvider({ children }) {
 /* page address → what to show: "/products/round-cake-base" → { v:"product", b:"round-cake-base" };
    "/account/orders/PAP-000001" → { v:"account", b:"orders", c:"PAP-000001" }; "/#range" → { v:"home", a:"s", b:"range" } */
 const VIEWS = { "": "home", products: "products", design: "design", about: "about", contact: "contact", login: "login", signup: "signup",
-  legal: "legal", guides: "guides", checkout: "checkout", account: "account", cart: "cart" };
+  legal: "legal", checkout: "checkout", account: "account", cart: "cart" };
 const dec = x => { try { return decodeURIComponent(x); } catch { return x; } };
 export function parsePath(path, hash = "") {
   const [a = "", b, c, d] = path.replace(/^\/+|\/+$/g, "").split("/").map(dec);
@@ -188,7 +188,6 @@ export function parsePath(path, hash = "") {
   if (a === "categories") { const name = catName(b); return name && !c ? { v: "products", a, b: name } : { v: "missing", a }; }
   if (a === "products" && b) return c ? { v: "missing", a } : { v: "product", a: "product", b };
   if (a === "legal" && b && !Object.hasOwn(LEGAL, b)) return { v: "missing", a };
-  if (a === "guides" && b && (c || !GUIDES.some(g => g.slug === b))) return { v: "missing", a };
   return { v: VIEWS[a] || "missing", a, b, c, d };
 }
 /* an old web address of a renamed product opens the product and shows the new address */

@@ -80,11 +80,15 @@ it("other usual addresses and www lead to the one real address", async () => {
   const w = await site.get("/products/x?size=8-inch", { host: "www.papyron.example" }); assert.equal(w.status, 301); assert.equal(w.headers.location, URL_ + "/products/x?size=8-inch");
   assert.equal((await site.get("//evil.example/a", { host: "www.papyron.example" })).headers.location, URL_ + "//evil.example/a"); assert.equal((await site.get("/", { host: "papyron.example" })).status, 200); assert.equal((await site.get("/api/site", { host: "www.other.example" })).status, 200);
 });
-it("policies and guides: the server page and the shop show the same full text", async () => {
+it("policies: the server page and the shop show the same full text", async () => {
   for (const id of ["terms", "privacy", "refunds", "shipping"]) { const { html } = (await site.get("/api/content/legal/" + id)).json(); assert.ok(html.length > 1500, id); assert.ok((await page("/legal/" + id)).includes(html)); }
-  const { guides } = (await site.get("/api/catalog")).json(), map = await page("/sitemap.xml");
-  for (const g of guides) { const h = await page("/guides/" + g.slug), { html } = (await site.get("/api/content/guides/" + g.slug)).json(); assert.ok(h.includes(html)); assert.equal(type(h, "Article").headline, g.title); assert.equal((h.match(/<h1/g) || []).length, 1); assert.ok(map.includes(`/guides/${g.slug}<`)); assert.ok(!/undefined|\$\{/.test(html), g.slug); for (const [, to] of html.matchAll(/href="(\/[^"]*)"/g)) assert.equal((await site.get(to)).status, 200, to); }
-  for (const u of ["/api/content/legal/none", "/api/content/legal/__proto__", "/api/content/guides/none", "/api/content/x/terms", "/guides/none", "/guides/a/b"]) assert.equal((await site.get(u)).status, 404, u);
+  for (const u of ["/api/content/legal/none", "/api/content/legal/__proto__", "/api/content/guides/cake-board-size-guide", "/api/content/x/terms", "/guides/none", "/guides/a/b"]) assert.equal((await site.get(u)).status, 404, u);
+});
+it("there are no guide pages (owner, 1 Jan 2027): nothing names them, and their old addresses lead to the matching products", async () => {
+  const cat = (await site.get("/api/catalog")).json(), live = c => (cat.categories.some(x => x.slug === c) ? "/categories/" + c : "/products");
+  for (const [u, to] of [["/guides", "/products"], ["/guides/", "/products"], ["/guides/cake-board-size-guide", live("cake-bases")], ["/guides/logo-printed-cake-bases", live("cake-bases")], ["/guides/round-or-square-cake-base", live("cake-bases")], ["/guides/cake-board-or-drum-board", live("drum-boards")], ["/guides/pastry-base-shapes", live("pastry-bases")], ["/guides/kraft-or-white-paper-containers", live("paper-containers")], ["/guides/buying-bakery-packaging-in-bulk", "/products"]]) {
+    const r = await site.get(u); assert.equal(r.status, 301, u); const at = r.headers.location; if (at !== "/guides") assert.equal(at, to, u); assert.ok(at === "/guides" || (await site.get(at)).status === 200, at); }
+  for (const u of ["/", "/products", "/sitemap.xml", "/api/catalog", ...cat.categories.map(c => "/categories/" + c.slug), ...cat.products.map(p => "/products/" + p.id)]) assert.ok(!/\/guides|>Guides</.test((await site.get(u)).text), u);
 });
 it("every link on the public pages works", async () => {
   const seen = new Set(["/"]), todo = ["/"]; for (const u of todo) { const r = await site.get(u); assert.equal(r.status, 200, u); const body = r.text.slice(r.text.indexOf('<div class="ssr">')); for (const [, to] of body.matchAll(/href="(\/[^"#?]*)"/g)) if (!seen.has(to)) { seen.add(to); todo.push(to); } }

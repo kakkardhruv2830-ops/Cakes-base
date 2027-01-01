@@ -14,8 +14,10 @@ export const P=[];
 export const CATS=["All"];
 /* web addresses of the categories, and the search texts of the public pages */
 const SLUG={};export const PAGES={};
-/* the heading, introduction, size table, questions and guides of each category, and the list of guides (backend/src/content.js) */
-export const CAT_X={};export const GUIDES=[];
+/* the heading, introduction, size table and questions of each category (backend/src/content.js) */
+export const CAT_X={};
+/* the questions on the home page */
+export const HOME_FAQ=[];
 export const catSlug=name=>SLUG[name];export const catName=slug=>CATS.find(c=>SLUG[c]===slug);
 export const FACTS=[["Food-grade board","Made for direct contact with food."],["Strong & rigid","Stays flat under heavy and tiered cakes."],["Custom printing","Your bakery’s logo on cake bases."],["Bulk supply","Wholesale quantities for trade buyers."]];
 /* home: tabbed families — every line is taken from the product data above */
@@ -126,7 +128,7 @@ export async function loadCatalog(){
   Object.assign(COLOURS,j.colours);
   P.splice(0,P.length,...j.products);Object.assign(PH,j.photos);AVIF=await avif;
   CATS.splice(0,CATS.length,"All",...j.categories.map(c=>c.name));
-  for(const c of j.categories){CAT_L[c.name]=c.label;SLUG[c.name]=c.slug;CAT_X[c.name]=c;}GUIDES.splice(0,GUIDES.length,...j.guides);Object.assign(PAGES,j.pages);Object.assign(RENAMED,j.moved);
+  for(const c of j.categories){CAT_L[c.name]=c.label;SLUG[c.name]=c.slug;CAT_X[c.name]=c;}HOME_FAQ.splice(0,HOME_FAQ.length,...(j.homeFaq||[]));Object.assign(PAGES,j.pages);Object.assign(RENAMED,j.moved);
   SF.splice(0,SF.length,["All","All"],...j.categories.map(c=>[c.name,c.label]));
   if(!LOC)for(const p of P)if(p.entry&&asks(p))PC.set(priceKey(p,p.entry.size,p.entry.n),p.entry.u);
   await site;
