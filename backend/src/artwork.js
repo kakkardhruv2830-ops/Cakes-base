@@ -14,6 +14,7 @@ import path from "node:path";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { DATA_DIR, getSetting } from "./core.js";
+import { queue } from "./limits.js";
 
 export const PRIVATE_DIR = path.join(DATA_DIR, "private");
 export const ART_DIR = path.join(PRIVATE_DIR, "artwork");
@@ -287,8 +288,11 @@ export async function previewImage(pl, maskBuf, ink, ar, size = 900) {
 }
 
 /* ---------- the whole upload: keep the original, make a raster, extract the logo ---------- */
+/* One logo needs a lot of memory for a moment and a processor for itself, so logos are prepared one after the other. */
+const inLine = queue({ atOnce: 1, waiting: +(process.env.ARTWORK_WAITING || 8) });
 /* returns { status, note, pages, page, width, height } and writes the files */
-export async function processArtwork(id, buf, ext, page = 1) {
+export const processArtwork = (...a) => inLine(() => prepare(...a));
+async function prepare(id, buf, ext, page = 1) {
   const dir = path.join(ART_DIR, id); mkdirSync(dir, { recursive: true });
   /* an SVG is cleaned before anything is kept, so even the production download holds no scripts or links */
   if (ext === "svg") buf = Buffer.from(sanitizeSvg(buf.toString("utf8")), "utf8");

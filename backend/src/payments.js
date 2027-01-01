@@ -23,7 +23,7 @@ payments.post("/razorpay/order", loadCustomer, requireCustomer, h(async (req, re
   if (o.freightStatus === "PENDING") throw bad("We are still confirming the freight for this order. You can pay once it is confirmed.");
   let p = await db.payment.findFirst({ where: { orderId: o.id, provider: "razorpay", status: "CREATED" } });
   if (!p) {
-    const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", headers: { Authorization: auth(), "Content-Type": "application/json" },
+    const r = await fetch("https://api.razorpay.com/v1/orders", { method: "POST", signal: AbortSignal.timeout(12000), headers: { Authorization: auth(), "Content-Type": "application/json" },
       body: JSON.stringify({ amount: o.totalPaise, currency: "INR", receipt: o.number }) });
     const j = await r.json();
     if (!r.ok) throw new HttpError(502, "The payment service didn't respond. Please try again.", { detail: j?.error?.description });
