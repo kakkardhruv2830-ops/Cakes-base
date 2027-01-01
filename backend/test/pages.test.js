@@ -32,6 +32,12 @@ it("structured data shows the price a customer pays, GST included, and the small
   assert.ok(!JSON.stringify(ld(h)).match(/aggregateRating|review/i)); assert.deepEqual(type(h, "BreadcrumbList").itemListElement.map(x => x.name), ["Home", cat.name, a.name]);
   const home = (await site.get("/")).text; assert.ok(type(home, "Organization").name); assert.equal(type(home, "WebSite").url, URL_ + "/");
 });
+it("every public page links to the home page by the brand's name, in the shop's header and footer too", async () => {
+  for (const u of ["/", "/categories/" + cat.slug, "/products/" + a.slug, "/about"]) assert.match((await site.get(u)).text, /<a href="\/">PAPYRON Home<\/a>/, u);
+  assert.match((await site.get("/")).text, /<a class="brand" href="\/" aria-label="PAPYRON home">/);
+  const jsx = (await import("node:fs")).readFileSync(new URL("../../frontend/src/components/Chrome.jsx", import.meta.url), "utf8");
+  assert.ok(jsx.includes('<a className="brand" href="/" aria-label="PAPYRON home">')); assert.match(jsx, /className="fbot"><span>© 2026 <a href="\/">PAPYRON<\/a> Bakery/);
+});
 it("a search for the brand finds the home page: name, title, address, logo and icon", async () => {
   const r = await site.get("/"), h = r.text, w = type(h, "WebSite"), o = type(h, "Organization");
   assert.equal(w.name, "PAPYRON"); assert.deepEqual(w.publisher, { "@id": o["@id"] }); assert.equal(o.name, "PAPYRON"); assert.ok(o.logo.startsWith(URL_ + "/"));
